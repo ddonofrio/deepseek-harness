@@ -72,6 +72,19 @@ export const guideEn = {
     '> Create a “Code review” mode based on Standard mode. Have it prioritize potential bugs and test gaps, cite file paths and lines, and ask before modifying files. Save it as a selectable preset.',
     'Expected output: a custom preset for new tasks. These review instructions guide the agent; permission settings determine which actions it can execute.',
   ].join('\n\n'),
+  guidePairIntro: 'Choose Pair of coders mode when starting a new task. Describe what you want to build; the design lead inspects the codebase and delegates every implementation to a coding agent with a clear goal.',
+  guidePairExplanation: [
+    '### How it works',
+    'The design lead analyzes the request, reads and inspects the codebase, and decomposes the work into clear implementation goals. It never edits, writes, or deletes a file: it delegates each implementation to a coding subagent on the full Standard tool set. The coding agent creates and changes the files.',
+    '### When to choose it',
+    'Use it when you want design and file writing to stay separate — one agent owns the plan and architecture, the other owns the implementation. It is useful for larger features where a clear design before coding reduces rework.',
+  ].join('\n\n'),
+  guidePairUsage: [
+    '### Build a new feature',
+    '> Add a button that lets me export the current session as a Markdown file. Design the change, then delegate the implementation to the coding agent with the exact files and behavior. Expected output: the feature working and the files it changed.',
+    '### Refactor a subsystem',
+    '> Read the session projection code in this project. Propose how to restructure it, then delegate the refactor to the coding agent with clear goals for each file. Expected output: the refactored code and a summary of what changed.',
+  ].join('\n\n'),
 }
 
 /** Keys merged into the feature’s ordinary locale seat. */
@@ -151,6 +164,19 @@ export const guideZh: Record<PresetGuideKey, string> = {
     '> 基于标准模式创建「代码审查」模式，优先检查潜在错误和测试缺口，指出文件与行号，修改文件前先询问我。保存成可选择的预设。',
     '预期产出：可在新任务中选择的自定义模式。审查要求用于指导 Agent，实际可执行的操作仍由权限设置决定。',
   ].join('\n\n'),
+  guidePairIntro: '新建任务时选择「双人协作模式」。说明要构建什么：一个 Agent 负责设计和检查代码，把每块实现以明确的目标委托给一个编码 Agent。',
+  guidePairExplanation: [
+    '### 工作方式',
+    '设计 Agent 分析请求、读取并检查代码库，把工作分解为明确的实现目标。它自己不编辑、写入或删除任何文件，而是把每块实现委托给一个使用完整标准工具集的子 Agent。编码 Agent 负责创建和修改文件。',
+    '### 什么时候选',
+    '当你想让设计和文件编写分开时选择它：一个 Agent 负责计划和架构，另一个负责实现。对于较大的功能，编码前先有清晰设计可以减少返工。',
+  ].join('\n\n'),
+  guidePairUsage: [
+    '### 构建一个新功能',
+    '> 添加一个按钮，让我把当前会话导出为 Markdown 文件。设计这个改动，然后把实现以确切的文件和行为委托给编码 Agent。预期产出：功能可用，以及它修改的文件。',
+    '### 重构一个子系统',
+    '> 阅读本项目中的会话投影代码。提出重构方案，然后把重构以每个文件的明确目标委托给编码 Agent。预期产出：重构后的代码，以及改动说明。',
+  ].join('\n\n'),
 }
 
 /** Japanese copy, checked against the English keys. */
@@ -174,6 +200,9 @@ export const guideJa = {
   'guideCordisIntro': '新しいタスクにはクリエイターモードを選びます。実現したい機能、表示される場所、確認方法を説明してください。',
   'guideCordisExplanation': '### 作成できるもの\n\nクリエイターモードは DSH のカスタマイズに重点を置いています。読み取り専用のランタイム検査と dsh-doc のガイドを標準モードと共有しています。エージェントは機能や UI を追加するプラグインを作成することも、特定の作業向けにツールとプロンプトを組み合わせたプリセットを作成することもできます。\n\n### プラグインとモード\n\nプラグインはツール、サービス接続、UI エントリなど、DSH に機能を追加します。モードはエージェントプリセットであり、ツールを選択し、タスク内でのエージェントの動作を定義します。プラグインはカスタムプリセットに含めることができます。\n\n### 結果を反映させる方法\n\nソースコードを生成するだけでなく、エージェントにインストールと確認を依頼してください。プラグインは変更内容によっては即座に読み込まれるか、再起動が必要になる場合があります。新しく作成したプリセットは、新しいタスクを始めるときに選択されます。',
   'guideCordisUsage': '### UI を追加する\n\n> サイドバーにプロジェクトメモのエントリを追加する DSH プラグインを作成してください。このワークスペース内の Markdown ファイルを閲覧でき、選択したメモをプレビューできるようにしてください。インストールしてページが開くことを確認してください。\n\n期待される出力: 動作するエントリとプレビューページを備えた、インストール済みのプラグイン。残っている有効化手順があればそれも含みます。\n\n### ツールを追加する\n\n> このプロジェクトのテストレポートを読み、失敗したテストを要約するツールを備えたプラグインを作成してください。登録し、サンプルのレポートで確認してください。\n\n期待される出力: 呼び出し可能なツールを備えたプラグインと、確認済みのサンプル呼び出し。\n\n### 独自のモードを作成する\n\n> 標準モードをベースに「コードレビュー」モードを作成してください。潜在的なバグとテストの不足を優先し、ファイルパスと行番号を示し、ファイルを変更する前に確認を求めるようにしてください。選択可能なプリセットとして保存してください。\n\n期待される出力: 新しいタスク用のカスタムプリセット。これらのレビュー指示はエージェントを導くものであり、実行できる操作は権限設定によって決まります。',
+  'guidePairIntro': '新しいタスクにはコードペアモードを選びます。実現したいことを説明してください。設計エージェントはコードベースを調べ、実装をすべて明確な目標を持つ codingエージェントに委譲します。',
+  'guidePairExplanation': '### 仕組み\n\n設計エージェントは依頼を分析し、コードベースを読み取り・調査し、仕事を明確な実装目標に分割します。ファイルの編集・書き込み・削除はせず、各実装を標準ツール全套備の codingサブエージェントに委譲します。codingエージェントがファイルの作成と変更を行います。\n\n### 選ぶべき場面\n\n設計とファイル書き分けを分けたい場合に使用します。一つのエージェントが計画とアーキテクチャを、もう一つが実装を担います。大きな機能では、コーディング前に明確な設計があると返作業を減せます。',
+  'guidePairUsage': '### 新機能を作成する\n\n> 現在のセッションを Markdown ファイルとして出力するボタンを追加してください。変更を設計し、実装を正確なファイルと動作で codingエージェントに委譲してください。\n\n期待される出力: 動作する機能と、変えたファイル。\n\n### サブシステムをリファクターする\n\n> このプロジェクトのセッション投影コードを読んでください。再構成案を提案し、リファクターを各ファイルの明確な目標で codingエージェントに委譲してください。\n\n期待される出力: リファクター後のコードと、変更の要約。',
 } satisfies Record<keyof typeof guideEn, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -247,8 +276,21 @@ export const guideEs = {
     'Resultado esperado: un complemento con una herramienta invocable y una llamada de muestra verificada.',
     '### Crear mi propio modo',
     '> Cree un modo de “Revisión de código” basado en el modo Estándar. Haga que priorice posibles errores y pruebe las lagunas, cite rutas y líneas de archivos y pregunte antes de modificar archivos. Guárdelo como un ajuste preestablecido seleccionable.',
-    'Resultado esperado: un ajuste preestablecido personalizado para nuevas tareas. Estas instrucciones de revisión guían al agente; La configuración de permisos determina qué acciones puede ejecutar.',
+    'Resultado esperado: un ajuste preestableido personalizado para nuevas tareas. Estas instrucciones de revisión guían al agente; La configuración de permisos determina qué acciones puede ejecutar.',
   ].join('\n\n\n\n'),
+  guidePairIntro: 'Elige el modo par de codeadores al iniciar una nueva tarea. Describe lo que quieres construir; el líder de diseño inspecciona el código y delega toda la implementación a un agente de código con un objetivo claro.',
+  guidePairExplanation: [
+    '### Cómo funciona',
+    'El líder de diseño analiza la petición, lee e inspecciona el código y descompone el trabajo en objetivos claros de implementación. Nunca edita, escribe ni elimina un archivo: delega cada implementación a un subagente de código sobre el conjunto de herramientas estándar completo. El agente de código crea y cambia los archivos.',
+    '### Cuándo elegirlo',
+    'Úsilo cuando quieras que el diseño y la escritura de archivos estén separados: un agente dueño del plan y la arquitectura, el otro de la implementación. Es útil para funciones grandes donde un diseño claro antes del código reduce el trabajo en repetición.',
+  ].join('\n\n'),
+  guidePairUsage: [
+    '### Construir una nueva función',
+    '> Añade un botón que me permita exportar la sesión actual como un archivo Markdown. Diseña el cambio, luego delega la implementación al agente de código con los archivos y la acción exactos. Resultado esperado: la función funcionando y los archivos que cambió.',
+    '### Reestructurar un subsistema',
+    '> Lee el código de proyección de sesión en este proyecto. Propón cómo reestructurarlo, luego delega la reestructuración al agente de código con objetivos claros para cada archivo. Resultado esperado: el código reestructurado y un resumen de lo que cambió.',
+  ].join('\n\n'),
 } satisfies typeof guideEn
 
 /** French dictionary, checked against the English keys. */
@@ -324,6 +366,19 @@ export const guideFr = {
     '> Créer un mode « Revue de code » basé sur le mode Standard. Demandez-lui de prioriser les bogues potentiels et de tester les lacunes, de citer les chemins et les lignes des fichiers et de demander avant de modifier les fichiers. Enregistrez-le en tant que préréglage sélectionnable.',
     "Résultat attendu : un préréglage personnalisé pour les nouvelles tâches. Ces instructions de révision guident l'agent ; les paramètres d'autorisation déterminent les actions qu'il peut exécuter.",
   ].join('\n\n\n\n'),
+  guidePairIntro: 'Choisissez le mode paire de développeurs lorsque vous démarrez une nouvelle tâche. Décrivez ce que vous voulez construire ; le chef de conception inspecte le code et délègue toute l’implémentation à un agent de rédaction de code avec un objectif clair.',
+  guidePairExplanation: [
+    '### Comment ça marche',
+    'Le chef de conception analyse la demande, lit et inspecte le code, et décompose le travail en objectifs clairs d’implémentation. Il ne modifie, n’écrit ni ne supprime jamais un fichier : il délègue chaque implémentation à un subagent de rédaction de code sur l’ensemble d’outils Standard complet. L’agent de rédaction crée et modifie les fichiers.',
+    '### Quand le choisir',
+    'Utilisez-le quand vous voulez que la conception et l’écriture de fichiers restent séparées — un agent détient le plan et l’architecture, l’autre détient l’implémentation. C’est utile pour les grandes fonctions où une conception claire avant le code réduit les travaux répétés.',
+  ].join('\n\n'),
+  guidePairUsage: [
+    '### Construire une nouvelle fonction',
+    '> Ajoutez un bouton qui vous permette d’exporter la session actuelle comme un fichier Markdown. Concevez le changement, puis délègue l’implémentation à l’agent de rédaction de code avec les fichiers et l’action clairs. Résultat attendu : la fonction qui fonctionne et les fichiers qu’elle a modifiés.',
+    '### Restructurer un subsystème',
+    '> Lisez le code de projection de session dans ce projet. Proposez comment restructurer-le, puis délègue la restructuration à l’agent de rédaction de code avec des objectifs clairs pour chaque fichier. Résultat attendu : le code restructuré et un résumé de ce qui a changé.',
+  ].join('\n\n'),
 } satisfies typeof guideEn
 
 /** German dictionary, checked against the English keys. */
@@ -399,6 +454,19 @@ export const guideDe = {
     '> Erstellen Sie einen „Code Review“-Modus basierend auf dem Standardmodus. Lassen Sie potenzielle Fehler priorisieren und Lücken testen, geben Sie Dateipfade und -zeilen an und fragen Sie nach, bevor Sie Dateien ändern. Speichern Sie es als auswählbare Voreinstellung.',
     'Erwartete Ausgabe: eine benutzerdefinierte Voreinstellung für neue Aufgaben. Diese Überprüfungsanweisungen leiten den Agenten; Berechtigungseinstellungen bestimmen, welche Aktionen ausgeführt werden können.',
   ].join('\n\n\n\n'),
+  guidePairIntro: 'Wählen Sie den Modus Code-Paar, wenn Sie eine neue Aufgabe starten. Beschreiben Sie, was Sie erstellen möchten; der Design-Leiter inspiziert den Code und delegiert die gesamte Implementierung einem Code-Agent mit einem klaren Ziel.',
+  guidePairExplanation: [
+    '### Wie es funktioniert',
+    'Der Design-Leiter analysiert die Anfrage, liest und inspiziert den Code und teilt die Arbeit in klare Implementierungsziele auf. Er bearbeitet, schreibt oder löcht keine Datei: er delegiert jede Implementierung einem Sub-Agent auf dem vollen Standard-Tool-Set. Der Code-Agent erstellt und ändert die Dateien.',
+    '### Wann man es wählt',
+    'Wählen Sie es, wenn Design und Das Schreiben von Dateien getrennt bleiben sollen — ein Agent besitzt Plan und Architektur, der andere die Implementierung. Es ist nützlich für größere Funktionen, bei denen klarer Entwurf vor der Codierung die Wiederholungsarbeit reduziert.',
+  ].join('\n\n'),
+  guidePairUsage: [
+    '### Eine neue Funktion erstellen',
+    '> Fügen Sie einen Button hinzu, der mich die aktuelle Session als Markdown-Datei exportieren lässt. Entwerfen Sie die Änderung, dann delegieren Sie die Implementierung dem Code-Agent mit den genauen Dateien und dem Verhalten. Erwartete Ausgabe: die funktionierende Funktion und die Dateien, die sie geändert hat.',
+    '### Ein Subsystem refaktorisieren',
+    '> Lesen Sie den Session-Projection-Code in diesem Projekt. Schlagen Sie vor, wie Sie ihn umstrukturieren, dann delegieren Sie die Refaktorisierung dem Code-Agent mit klaren Zielen für jede Datei. Erwartete Ausgabe: der refaktorierte Code und eine Zusammenfassung der Änderungen.',
+  ].join('\n\n'),
 } satisfies typeof guideEn
 
 /** Russian dictionary, checked against the English keys. */
@@ -474,6 +542,19 @@ export const guideRu = {
     '> Создайте режим «Проверка кода» на основе стандартного режима. Попросите его определить приоритетность потенциальных ошибок и проверить пробелы, указать пути и строки к файлам и спросить, прежде чем изменять файлы. Сохраните его как выбираемую предустановку.',
     'Ожидаемый результат: индивидуальная настройка для новых задач. Эти инструкции по проверке помогут агенту; настройки разрешений определяют, какие действия он может выполнять.',
   ].join('\n\n\n\n'),
+  guidePairIntro: 'Выбирайте режим пары кодеров при запуске новой задачи. Опишите, что вы хотите построить; лидер по дизайну осматривает код и делегирует всю реализацию агенту написания кода с четкой целью.',
+  guidePairExplanation: [
+    '### Как это работает',
+    'Лидер по дизайну анализирует запрос, читает и осматривает код и разбивает работу на четкие цели реализации. Он никогда не редактирует, не пишет и не удаляет файл: делегирует каждую реализацию субагенту написания кода на полном наборе инструментов Standard. Агент написания кода создает и изменяет файлы.',
+    '### Когда выбирать',
+    'Используйте его, когда вы хотите, чтобы дизайн и написание файлов оставались разделены — один агент владеет планом и архитектурой, другой — реализацией. Это полезно для крупных функций, где четкий дизайн перед кодированием сокращает повторную работу.',
+  ].join('\n\n'),
+  guidePairUsage: [
+    '### Построить новую функцию',
+    '> Добавьте кнопку, которая позволяет экспортировать текущую сессю в файл Markdown. Опишите изменение, затем делегируйте реализацию агенту написания кода с точными файлами и поведением. Ожидаемый результат: работающая функция и файлы, которые она изменила.',
+    '### Рефакторить подсистему',
+    '> Прочитайте код проекции сессии в этом проекте. Предложите, как его реструктурировать, затем делегируйте рефактор агенту написания кода с четкими целями для каждого файла. Ожидаемый результат: реструктурированный код и резюме изменений.',
+  ].join('\n\n'),
 } satisfies typeof guideEn
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -549,4 +630,17 @@ export const guidePt = {
     '> Crie um modo “Revisão de código” baseado no modo Padrão. Faça com que ele priorize possíveis bugs e teste lacunas, cite caminhos e linhas de arquivos e pergunte antes de modificar arquivos. Salve-o como uma predefinição selecionável.',
     'Resultado esperado: uma predefinição personalizada para novas tarefas. Estas instruções de revisão orientam o agente; as configurações de permissão determinam quais ações ele pode executar.',
   ].join('\n\n\n\n'),
+  guidePairIntro: 'Escolha o modo par de programadores ao iniciar uma nova tarefa. Descreva o que você quer construir; o líder de projeto inspeciona o código e delega toda a implementação a um agente de escrita de código com um objetivo claro.',
+  guidePairExplanation: [
+    '### Como funciona',
+    'O líder de projeto analisa o pedido, lê e inspeciona o código e decompon o trabalho em objetivos claros de implementação. Nunca edita, escreve nem elimina um arquivo: delega cada implementação a um subagente de escrita de código sobre o conjunto completo de ferramentas Standard. O agente de escrita cria e altera os arquivos.',
+    '### Quando escolher',
+    'Use-o quando você quer que o projeto e a escrita de arquivos fiquem separados — um agente detém o plano e a arquitetura, o outro detém a implementação. É útil para funções grandes onde um projeto claro antes da código reduz o trabalho em repetição.',
+  ].join('\n\n'),
+  guidePairUsage: [
+    '### Construir uma nova função',
+    '> Adicione um botão que me permita exportar a sessão atual como um arquivo Markdown. Projunte a alteração, depois delega a implementação ao agente de escrita de código com os arquivos e a ação claros. Resultado esperado: a função funcionando e os arquivos que ela alterou.',
+    '### Restrururar um subsistema',
+    '> Leia o código de projeção de sessão neste projeto. Proponha como reestrutá-lo, depois delega a reestruração ao agente de escrita de código com objetivos claros para cada arquivo. Resultado esperado: o código reestrurado e um resumo do que mudou.',
+  ].join('\n\n'),
 } satisfies typeof guideEn
