@@ -573,7 +573,7 @@ export class SubagentManager {
     const message = createAgentMessage(sender, agentAddress(this.pathOf(sender, root), sender.id), content)
     const activation = this.resident.get(sender.id)
     return this.deliverToMember(root, targetId, [...message.content], {
-      signal: options.signal, delivery: 'steer', source: message.source,
+      signal: options.signal, delivery: options.delivery ?? 'steer', source: message.source,
       authorize: () => { this.assertAdmitting(sender) },
       onAccepted: () => {
         if (activation?.kind === 'local' && activation.ancestors.at(-1) === targetId) {

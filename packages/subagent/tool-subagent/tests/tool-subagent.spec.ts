@@ -11,7 +11,7 @@ import Loader from '@deepseek-ai/cordis-plugin-loader'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ToolCallId, ReasoningEffortId } from '@deepseek-ai/dsh-llm/types'
-import { TOOL_ABORTED_BEFORE_DISPATCH } from '@deepseek-ai/dsh-tools'
+import { TOOL_ABORTED_BEFORE_DISPATCH, type ToolExecutionToken } from '@deepseek-ai/dsh-tools'
 import { assembleContextFor } from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
@@ -26,6 +26,7 @@ import { TestSessionQueryEngine } from '../../../session-query/session-query/tes
 import * as mock from './scripted-provider.ts'
 import type { Config as toolConfig } from '../src/index.ts'
 import * as tool from '../src/index.ts'
+import SubagentModelSelectionConfig from '../src/model-selection-settings.ts'
 import { Session, type SessionId } from '@deepseek-ai/dsh-session'
 import {
   callSubagent,
@@ -725,8 +726,9 @@ describe('dsh-tool-subagent local activation', () => {
 
   /** Boot the real continuable stack without any model-facing follow-up adapter. */
   async function continuableSetup(
-    { modelSelection = false, codingPair = false, maxDepth }: Pick<toolConfig, 'modelSelection' | 'codingPair' | 'maxDepth'> = {},
+    options: Pick<toolConfig, 'modelSelection' | 'modelDiscovery' | 'codingPair' | 'maxDepth' | 'agentOptions'> = {},
   ) {
+    const { modelSelection, codingPair } = options
     const ctx = new Context()
     const root = mkdtempSync(path.join(tmpdir(), 'dsh-tool-subagent-continuable-'))
     fixtures.push({ ctx, root })
@@ -735,9 +737,9 @@ describe('dsh-tool-subagent local activation', () => {
     await ctx.plugin(AgentLoop, { agents: [] })
     await mountWorkingDirectoryFixture(ctx)
     await ctx.plugin(SubagentRuntime)
-    await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
+    const spawn = await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
     if (codingPair) await ctx.plugin(TestSessionQueryEngine)
-    await ctx.plugin(tool, { provider: 'spawn', modelSelection, codingPair, ...maxDepth === undefined ? {} : { maxDepth } })
+    const toolFiber = await ctx.plugin(tool, { provider: 'spawn', ...options })
     ctx.llm.registerAdapter(['mock'], new MockAdapter([
       textResponse('continuable answer'),
     ], modelSelection ? {
@@ -748,14 +750,14 @@ describe('dsh-tool-subagent local activation', () => {
       defaultEffort: brandString<ReasoningEffortId>('low'),
     } : undefined))
     const parent = await ctx.agentLoop.create(brandString<SessionId>('parent'), { provider: 'mock', model: 'mock' })
-    return { ctx, parent }
+    return { ctx, parent, spawn, toolFiber }
   }
 
   async function startCodingPartner(ctx: Context, parent: Agent) {
     const toolSet = await ctx.tools.resolve({ agent: parent, modelSelection: { provider: 'mock', model: 'mock' }, signal: testToolSignal })
     try {
       return await executeToolFixture(ctx, { agent: parent, name: 'subagent', signal: testToolSignal,
-        toolSet, callId: brandString<ToolCallId>('handoff'), arguments: { description: 'Review drafts', prompt: 'Edit draft B.' } })
+        toolSet, callId: brandString<ToolCallId>('handoff'), arguments: { prompt: 'Edit draft B.', lead_scope: 'I will edit draft A.' } })
     } finally { toolSet.dispose() }
   }
 
@@ -811,11 +813,17 @@ describe('dsh-tool-subagent local activation', () => {
       content: [{ type: 'text', text: 'Include both files.' }], source: { kind: 'user' },
     }), options)
 
-    const call = (name: string, args: Record<string, string>, agent?: Agent) => executeToolFixture(ctx, {
-      name, arguments: args, signal: testToolSignal, callId: brandString<ToolCallId>(name), ...agent ? { agent } : {},
-    })
-    expect((await call('send_message', { message: 'Hello' })).error?.info?.code).toBe('TOOL_CONTEXT_UNAVAILABLE')
-    expect((await call('send_message', { message: 'Hello' }, parent)).error?.info?.code).toBe('AGENT_NAME_NOT_FOUND')
+    const send = ctx.tools.get('send_message')!
+    const args = { message: 'Hello' }
+    const callId = brandString<ToolCallId>('message')
+    const exec = {
+      name: send.name, arguments: args, signal: testToolSignal, callId, rootCallId: callId,
+      token: Symbol('message') as ToolExecutionToken, deferContext: vi.fn(), concludeTurn: vi.fn(),
+    }
+    await expect(send.execute(args, exec)).rejects.toMatchObject({ code: 'TOOL_CONTEXT_UNAVAILABLE' })
+    const assign = ctx.tools.get('subagent')!
+    await expect(assign.execute({ prompt: 'Edit B.', lead_scope: 'Edit A.' }, exec)).rejects.toMatchObject({ code: 'TOOL_CONTEXT_UNAVAILABLE' })
+    await expect(send.execute(args, { ...exec, agent: parent })).rejects.toMatchObject({ code: 'AGENT_NAME_NOT_FOUND' })
     const started = await startCodingPartner(ctx, parent)
     expect(started.isError, text(started)).toBe(false)
     await ctx.subagents.waitForTreeWork(parent)
@@ -826,12 +834,98 @@ describe('dsh-tool-subagent local activation', () => {
       ? event.data.content.filter(block => block.type === 'text').map(block => block.text) : [])
     expect(deliveries).toContain(JSON.stringify({ leader_conversation: [
       { user: 'Keep my note.' }, { lead: 'I will check it.' }, { tool: 'read' }, { user: 'Include both files.' },
-    ], assignment: 'Edit draft B.' }))
+    ], assignment: 'Edit draft B.', lead_scope: 'I will edit draft A.' }))
   })
 
   it('keeps the zero delegation depth configured for a coding pair', async () => {
     const { ctx, parent } = await continuableSetup({ codingPair: true, maxDepth: 0 })
     expect((await startCodingPartner(ctx, parent)).error?.info?.code).toBe('DEPTH_EXCEEDED')
+  })
+
+  function inspectWorkspace(ctx: Context, agent: Agent) {
+    for (const name of ['read', 'glob']) ctx.tools.register(defineContentToolFixture({
+      name, description: 'Inspect the workspace.', parameters: {}, execute: async () => [],
+    }))
+    return async (turn: number, step: number) => {
+      agent.session.append('step/start', { turn, step })
+      const result = await executeToolFixture(ctx, {
+        agent, name: 'glob', arguments: {}, signal: testToolSignal, callId: brandString<ToolCallId>(`inspect-${turn}-${step}`),
+      })
+      expect(result.isError, text(result)).toBe(false)
+      agent.session.append('step/end', { turn, step })
+    }
+  }
+
+  it('keeps file discovery available between the initial inspection and the handoff', async () => {
+    const { ctx, parent, toolFiber } = await continuableSetup({ codingPair: true })
+    const inspect = inspectWorkspace(ctx, parent)
+    const contexts = (await ctx.systemPrompt.assemble(assembleContextFor(parent))).contexts
+    expect(contexts.find(value => value.name === 'coding-partner')?.text).toContain('waiting for its first assignment')
+    expect((await ctx.systemPrompt.assemble()).contexts.some(value => value.name === 'coding-partner' && value.text)).toBe(false)
+    parent.session.append('turn/start', { turn: 1 })
+    await inspect(1, 1)
+    expect(ctx.tools.get('read', parent)).toBeUndefined()
+    expect((await ctx.systemPrompt.assemble(assembleContextFor(parent))).contexts.find(value => value.name === 'coding-partner')?.text).toContain('Initial inspection complete')
+    await inspect(1, 2)
+    expect(ctx.tools.get('glob', parent)).toBeUndefined()
+    expect(ctx.tools.get('subagent', parent)).toBeDefined()
+    parent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    expect(ctx.tools.get('read', parent)).toBeDefined()
+    parent.session.append('turn/start', { turn: 2 })
+    await inspect(2, 1)
+    await toolFiber.dispose()
+    expect(ctx.tools.get('read', parent)).toBeDefined()
+  })
+
+  it.each(['depth', 'provider'] as const)('preserves workspace tools when delegation is unavailable due to %s', async (cause) => {
+    const { ctx, parent, spawn } = await continuableSetup({ codingPair: true, maxDepth: cause === 'depth' ? 0 : 1 })
+    if (cause === 'provider') await spawn.dispose()
+    const contexts = (await ctx.systemPrompt.assemble(assembleContextFor(parent))).contexts
+    expect(contexts.some(value => value.name === 'coding-partner' && value.text)).toBe(false)
+    parent.session.append('turn/start', { turn: 1 })
+    await inspectWorkspace(ctx, parent)(1, 1)
+    expect(ctx.tools.get('read', parent)).toBeDefined()
+  })
+
+  it('asks for the two shares and inherits the lead model even when other routes are available', async () => {
+    const { ctx, parent } = await continuableSetup({
+      codingPair: true, modelSelection: true, modelDiscovery: true, agentOptions: { maxTokens: 321 },
+    })
+    await liveConfig(ctx, SubagentModelSelectionConfig, { enabled: true, allowedModels: [{ provider: 'review', model: 'alternate' }] })
+    const schemas = ctx.tools.schemas(parent)
+    expect(schemas.map(tool => tool.name)).not.toContain('list_subagent_models')
+    const parameters = schemas.find(tool => tool.name === 'subagent')!.parameters
+    expect(Object.keys(parameters.properties ?? {})).toEqual(['prompt', 'lead_scope'])
+    expect(parameters.required).toEqual(['prompt', 'lead_scope'])
+    const childOptions = vi.fn()
+    ctx.on('subagent/start', ({ id }) => { childOptions(ctx.agents.get(id)?.options) })
+    const started = await startCodingPartner(ctx, parent)
+    expect(started.value).toEqual({ kind: 'activation', name: 'coder' })
+    expect(text(started)).toContain('I will edit draft A.')
+    expect(childOptions).toHaveBeenCalledWith(expect.objectContaining({ provider: 'mock', model: 'mock', maxTokens: 321 }))
+    await ctx.subagents.waitForTreeWork(parent)
+  })
+
+  it('admits concurrent handoffs in order after an earlier one fails', async () => {
+    const { ctx, parent } = await continuableSetup({ codingPair: true, modelSelection: true })
+    parent.options.provider = 'batch'
+    ctx.llm.registerAdapter(['batch'], new MockAdapter([
+      textResponse('Docs reviewed.'), textResponse('Code reviewed.'), textResponse('All reviewed.'),
+    ]))
+    const toolSet = await ctx.tools.resolve({ agent: parent, modelSelection: { provider: 'batch', model: 'mock' }, signal: testToolSignal })
+    try {
+      vi.spyOn(ctx.sessionQuery, 'observeSession').mockRejectedValueOnce(new Error('Conversation unavailable'))
+      const results = await Promise.all(['First', 'Docs', 'Code'].map(prompt => executeToolFixture(ctx, {
+        agent: parent, toolSet, name: 'subagent', callId: brandString<ToolCallId>(prompt), signal: testToolSignal,
+        arguments: { prompt, lead_scope: 'Inspect the CLI.' },
+      })))
+      expect(results[0]?.error?.message).toBe('Conversation unavailable')
+      expect(results.slice(1).map(result => result.value)).toEqual([
+        { kind: 'activation', name: 'coder' }, { kind: 'queued', name: 'coder' },
+      ])
+      expect(text(results[2]!)).toContain("Queued assignment for coder's next turn.")
+      await ctx.subagents.waitForTreeWork(parent)
+    } finally { toolSet.dispose() }
   })
 
   it('passes the turn to the same partner for a clarification and a later assignment', async () => {
@@ -848,9 +942,14 @@ describe('dsh-tool-subagent local activation', () => {
       }
       return next()
     })
-    const call = (agent: Agent, name: string, args = {}) => executeToolFixture(ctx, {
-      agent, name, arguments: args, callId: brandString<ToolCallId>(name), signal: testToolSignal,
-    })
+    const call = async (agent: Agent, name: string, args = {}) => {
+      const toolSet = await ctx.tools.resolve({ agent, modelSelection: { provider: 'mock', model: 'mock' }, signal: testToolSignal })
+      try {
+        return await executeToolFixture(ctx, {
+          agent, toolSet, name, arguments: args, callId: brandString<ToolCallId>(name), signal: testToolSignal,
+        })
+      } finally { toolSet.dispose() }
+    }
     const start = {
       parent, provider: 'spawn', name: 'coder', delivery: 'parent' as const, prompt: [], label: 'Review', signal: testToolSignal,
     }
@@ -871,7 +970,10 @@ describe('dsh-tool-subagent local activation', () => {
       expect((await call(parent, 'inspect')).isError).toBe(false)
       const snapshot = ctx.sessionProjections.snapshot(parent.session)
       vi.spyOn(ctx.sessionProjections, 'snapshot').mockReturnValueOnce({ ...snapshot, values: {} })
-      expect((await call(parent, 'inspect')).error?.info?.code).toBe('SUBAGENT_CONTROL_PROJECTIONS_UNAVAILABLE')
+      const guarded = await executeToolFixture(ctx, {
+        agent: parent, name: 'inspect', arguments: {}, callId: brandString<ToolCallId>('inspect'), signal: testToolSignal,
+      })
+      expect(guarded.error?.info?.code).toBe('SUBAGENT_CONTROL_PROJECTIONS_UNAVAILABLE')
     } finally { release.resolve(undefined); off() }
   })
 

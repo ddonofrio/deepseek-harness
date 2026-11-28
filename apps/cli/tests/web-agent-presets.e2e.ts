@@ -292,7 +292,17 @@ describe('the shipped Web composition', () => {
 
   it('shares a pair workspace with one continuing coder and routes clarifications to the lead', async () => {
     const model = 'coding-pair-test'
-    const adapter = new MinimalCompactionAdapter()
+    const adapter = new class extends MinimalCompactionAdapter {
+      override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+        if (this.requests.length > 0) { yield* super.stream(options); return }
+        this.requests.push(options)
+        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+        yield { type: 'block-end', index: 0, block: {
+          type: 'tool-call', id: brandString<ToolCallId>('overview'), name: 'glob', arguments: '{"pattern":"**/unused-pair-sample.txt"}',
+        } }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+      }
+    }()
     const unregister = ctx.llm.registerAdapter([model], adapter)
     onTestFinished(unregister)
     const root = await ctx.agents.create({
@@ -327,13 +337,31 @@ describe('the shipped Web composition', () => {
     try {
       await say('Keep my unfinished edits.')
       const leadTools = adapter.requests[0]?.tools?.map(tool => tool.name)
-      expect(leadTools).toEqual(expect.arrayContaining(['subagent', 'send_message', 'write', 'edit']))
+      expect(leadTools).toEqual(expect.arrayContaining(['subagent', 'write', 'edit']))
+      expect(leadTools).not.toContain('send_message')
       expect(leadTools).not.toContain('subagent_fork')
       expect(leadTools).not.toContain('workflow')
-      const assignment = { description: 'Review existing tests', prompt: 'Inspect tests only.' }
-      const starts = await Promise.all([call(lead, 'subagent', assignment), call(lead, 'subagent', assignment)])
-      expect(starts.filter(result => !result.isError), JSON.stringify(starts)).toHaveLength(1)
+      expect(leadTools).not.toContain('list_subagent_models')
+      expect(JSON.stringify(adapter.requests[0]?.messages)).toContain('waiting for its first assignment')
+      const afterInspection = adapter.requests.findLast(request => request.purpose === undefined)?.tools?.map(tool => tool.name)
+      expect(afterInspection).toEqual(expect.arrayContaining(['subagent', 'glob']))
+      for (const name of ['read', 'read_image', 'grep', 'write', 'edit', 'apply_patch', 'bash', 'pwsh']) expect(afterInspection).not.toContain(name)
+      expect(toolParameterNames(ctx, lead, 'subagent')).toEqual(['lead_scope', 'prompt'])
+      const assignments = ['Review the docs.', 'Inspect the code.', 'Check the website.']
+      const toolSet = await ctx.tools.resolve({ agent: lead, modelSelection: { provider: model, model }, signal })
+      try {
+        const batch = await ctx.tools.execute({ agent: lead, signal, toolSet, calls: assignments.map(prompt => ({
+          type: 'tool-call', id: brandString<ToolCallId>(randomUUID()), name: 'subagent',
+          arguments: JSON.stringify({ prompt, lead_scope: 'I will inspect the CLI.' }),
+        })) })
+        expect(batch.results.map(({ result }) => result.value)).toEqual([
+          { kind: 'activation', name: 'coder' }, { kind: 'queued', name: 'coder' }, { kind: 'queued', name: 'coder' },
+        ])
+        expect(batch.concluded).toBe(true)
+      } finally { toolSet.dispose() }
       const coder = await ready.promise
+      expect(coder.options).toMatchObject({ provider: model, model })
+      expect(ctx.sessionProjections.snapshot(lead.session).values.subagentCatalog?.map(child => child.id)).toEqual([coder.id])
       const start = { label: 'Extra agent', provider: 'spawn', name: 'coder', parent: lead, signal, delivery: 'parent' as const, prompt: [] }
       await expect(ctx.subagents.startActivation({ ...start, name: 'other' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
       await expect(ctx.subagents.startActivation({ ...start, provider: 'fork' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
@@ -343,29 +371,34 @@ describe('the shipped Web composition', () => {
       expect((await call(coder, 'send_message', { message: 'Which tests are in scope?' })).isError).toBe(false)
       await lead.whenIdle()
       expect(JSON.stringify(adapter.requests.at(-1)?.messages)).toContain('Which tests are in scope?')
+      const nextTools = adapter.requests.at(-1)?.tools?.map(tool => tool.name)
+      expect(nextTools).toContain('send_message')
+      expect(nextTools).not.toContain('subagent')
       await say('Include the CLI tests.')
-      expect((await call(lead, 'send_message', { message: 'Review the CLI tests next.' })).isError).toBe(false)
       release.resolve(undefined)
-      await coder.whenIdle()
       await ctx.subagents.waitForTreeWork(lead)
       expect(ctx.agents.get(coder.id)).toBeUndefined()
+      expect((await call(lead, 'send_message', { message: 'Review the CLI tests next.' })).isError).toBe(false)
+      await ctx.subagents.waitForTreeWork(lead)
       expect((await call(lead, 'send_message', { message: 'Report the final finding.' })).isError).toBe(false)
       await ctx.subagents.waitForTreeWork(lead)
       using cut = await ctx.sessionQuery.observeSession(coder.id, { projectionMode: 'none' })
-      const handoffs = cut.events.flatMap(event => event.type === 'user/message' && event.data.source.kind === 'agent-message'
-        ? event.data.content.flatMap(block => block.type === 'text' && block.text.startsWith('{"leader_conversation"')
-          ? [JSON.parse(block.text) as object] : [])
-        : [])
-      expect(handoffs).toHaveLength(3)
-      expect(handoffs[0]).toMatchObject({ assignment: assignment.prompt, leader_conversation: [{ user: 'Keep my unfinished edits.' }, { lead: 'Ready.' }] })
-      expect(handoffs[1]).toHaveProperty('assignment', 'Review the CLI tests next.')
-      expect(handoffs[1]).toHaveProperty('leader_conversation', expect.arrayContaining([
+      let turn = 0
+      const handoffs = cut.events.flatMap((event) => {
+        if (event.type === 'turn/start') turn = event.data.turn
+        if (event.type !== 'user/message' || event.data.source.kind !== 'agent-message') return []
+        return event.data.content.flatMap(block => block.type === 'text' && block.text.startsWith('{"leader_conversation"')
+          ? [{ turn, ...JSON.parse(block.text) as { assignment: string; leader_conversation: object[] } }] : [])
+      })
+      expect(handoffs.map(({ turn, assignment }) => [turn, assignment])).toEqual([
+        [1, assignments[0]], [2, assignments[1]], [3, assignments[2]],
+        [4, 'Review the CLI tests next.'], [5, 'Report the final finding.'],
+      ])
+      expect(handoffs[0]?.leader_conversation).toEqual([{ user: 'Keep my unfinished edits.' }, { tool: 'glob' }, { lead: 'Ready.' }])
+      expect(handoffs[3]?.leader_conversation).toEqual(expect.arrayContaining([
         { user: 'Keep my unfinished edits.' }, { user: 'Include the CLI tests.' },
       ]))
-      expect(handoffs[2]).toHaveProperty('assignment', 'Report the final finding.')
       await expect(ctx.subagents.startActivation(start)).rejects.toMatchObject({ code: 'DUPLICATE_AGENT_NAME' })
-      const duplicate = await call(lead, 'subagent', assignment)
-      expect(duplicate.isError, JSON.stringify(duplicate)).toBe(true)
     } finally {
       release.resolve(undefined)
       off()

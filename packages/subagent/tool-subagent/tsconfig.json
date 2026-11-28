@@ -27,6 +27,9 @@
       "path": "../../preset/agent-preset-registry"
     },
     {
+      "path": "../../core/scope"
+    },
+    {
       "path": "../../core/session"
     },
     {

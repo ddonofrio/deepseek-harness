@@ -75,8 +75,6 @@
             config:
               provider: spawn
               codingPair: true
-              modelSelection: true
-              modelDiscovery: true
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo

@@ -245,6 +245,8 @@ interface SubagentSettledMessageSource {
 interface SubagentSendMessageOptions {
   /** Caller cancellation, owning the operation only until inbox acceptance. */
   readonly signal: AbortSignal
+  /** Queue a separate turn or steer the current one. Omission steers. */
+  readonly delivery?: SubagentDelivery
 }
 ```
 
@@ -535,15 +537,15 @@ async resolveName(caller: Agent, name: string, signal: AbortSignal): Promise<Ses
 async waitForTreeWork(root: Agent): Promise<boolean>
 
 /**
- * Steer one model-authored message to another member of the same subagent tree.
- * A running target receives it at its next step; an idle target starts a turn.
+ * Deliver one model-authored message to another member of the same subagent tree.
+ * A running target receives steering at its next step and queued assignments in separate turns. An idle target starts a turn.
  * A cold target resumes under its runtime subagent tree root without restoring
  * its creation ancestors. Sender identity is rechecked before inbox acceptance; cancellation
  * stops only pre-acceptance work and never retracts an accepted message.
  * @param sender - exact live root or resident continuable Agent originating the message.
  * @param targetId - another root or continuable member's durable Session id.
  * @param content - model-authored content to deliver.
- * @param options - caller cancellation before inbox acceptance.
+ * @param options - inbox destination and caller cancellation before acceptance.
  * @returns the accepted message's inbox id.
  * @throws when the target is outside the tree, cannot resume, or rejects input.
  */

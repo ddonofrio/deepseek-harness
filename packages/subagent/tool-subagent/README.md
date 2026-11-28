@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to give an agent a named tool that delegates work to a configured backend. Every call starts a managed activation and returns the child's name; the runtime owns completion notices and cleanup. Local children support messages and restoration, while external backends execute one task and return their final answer through the completion notice. Supported backends can expose approved child LLM routes. Each instance can select a child preset and depth limit.
+Use this package to give an agent a named tool that delegates work to a configured backend. By default, a call starts a managed activation and returns the child's name; the runtime owns completion notices and cleanup. Local children support messages and restoration, while external backends execute one task and return their final answer through the completion notice. Supported backends can expose approved child LLM routes. Each instance can select a child preset and depth limit.
 
 ## Table of Contents
 
@@ -58,13 +58,15 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 ### Managed delegation
 
-The optional `name` argument names the child, unique among the caller's children and cannot be `lead`; omission selects `agent-1`, `agent-2`, and so on. The [subagent runtime](../subagent/README.md#agent-names) owns the name rule and its errors. Every call returns `started subagent <name>` after the runtime accepts the child, where `<name>` is the child's full name from the root, such as `reviewer/checker`. Top-level calls persist `{ kind: 'activation', name: <name> }` in result presentation metadata; nested Code dispatches retain it in the corresponding `tool/ptc-dispatch` event's `meta` field. It does not wait for the child's result. The activation owns the work independently of the completed tool call; the runtime sends a completion notice and releases execution resources.
+The optional `name` argument names the child, unique among the caller's children and cannot be `lead`; omission selects `agent-1`, `agent-2`, and so on. The [subagent runtime](../subagent/README.md#agent-names) owns the name rule and its errors. A successful start returns `started subagent <name>` after the runtime accepts the child, where `<name>` is the child's full name from the root, such as `reviewer/checker`. Top-level calls persist `{ kind: 'activation', name: <name> }` in result presentation metadata; nested Code dispatches retain it in the corresponding `tool/ptc-dispatch` event's `meta` field. It does not wait for the child's result. The activation owns the work independently of the completed tool call; the runtime sends a completion notice and releases execution resources.
 
 For every backend, the runtime automatically delivers the completion notice if the calling Agent is still online when the child finishes. The notice includes the final answer unless the child sent that Agent a message just before finishing. Local Spawn and Fork children can also send messages, accept more work through `send_message` while active, or resume after settling. Codex, Claude Code, ACP, and DSH SDK backends do not accept follow-up messages.
 
 `maxDepth` caps recursion (`0` forbids delegation); omission reads the current Host `subagent.maxDepth` setting, initially `1`, at each delegation. A numeric depth requires a provider with the `depthLimit` capability; `'provider-managed'` leaves the budget to an out-of-process provider. The tool stays visible at the cap; each attempted start checks the calling agent's current depth and rejects with an errored result.
 
-Pair of coders uses separate [lead](pair-of-coders/system/lead.md) and [partner](pair-of-coders/system/coder.md) instructions. The lead can start one partner named `coder`. Both use the pair’s `send_message` to reach each other. An accepted handoff ends the sender’s turn. While the partner works, the lead can send clarifications. Each lead handoff carries the current `assignment` and one `leader_conversation` field containing all public user and lead text and tool names in order, including the current turn and exchanges before compaction. Tool arguments, results and reasoning are excluded.
+Pair of coders uses separate [lead](pair-of-coders/system/lead.md) and [partner](pair-of-coders/system/coder.md) instructions. The lead starts its only partner, `coder`, with the partner's assignment in `prompt` and its own files or questions in `lead_scope`. Both agents receive the lead's scope. Before delegation the lead can run an initial inspection, including a shell command to check the shared worktree. After that tool batch, the lead can use one more batch of path lookups with `glob`. It then hands off the first assignment or seeks a user decision. Detailed file and shell work resumes on handoff or in a new turn. The partner uses the lead's model. If one reply contains several creation calls, the first starts the partner. Each further call returns a `queued` receipt and delivers its assignment to that partner in a separate turn, in order. Once the partner exists, `send_message` replaces `subagent` for questions, answers and new work.
+
+An accepted handoff ends the sender’s turn. While the partner works, the lead can send clarifications. Each lead handoff carries the current `assignment` and one `leader_conversation` field containing all public user and lead text and tool names in order, including the current turn and exchanges before compaction. Tool arguments, results and reasoning are excluded.
 
 <a id="selecting-a-child-preset"></a>
 ### Selecting a child preset
@@ -160,7 +162,7 @@ The optional `list_subagent_models` definition reads the current Host route sett
 
 #### Token effect
 
-One fixed discovery schema is present wherever `modelDiscovery` is enabled, regardless of the Host setting or the owning instance’s `modelSelection` option; the shipped Web and Desktop presets include it, while headless, SDK, and ACP profiles do not. Route metadata enters the transcript only when the model calls the tool.
+Outside Pair of coders, one fixed discovery schema is present wherever `modelDiscovery` is enabled, regardless of the Host setting or the owning instance’s `modelSelection` option; the shipped Web and Desktop presets include it, while headless, SDK, and ACP profiles do not. Route metadata enters the transcript only when the model calls the tool.
 
 #### KV Cache effect
 
@@ -212,7 +214,7 @@ Depth changes do not alter the system prompt or tool schemas. Updated runtime co
 
 #### What the model sees
 
-The `description` guidance asks for 3–5 words in the language of the user’s current request. The call retains the task description and prompt. Success returns `started subagent <name>`; startup rejection, including a duplicate or invalid `name`, returns an error. Child execution details are delivered separately from this acknowledgement.
+The `description` guidance asks for 3–5 words in the language of the user’s current request. The call retains the task description and prompt. Starting a child returns `started subagent <name>`. A startup rejection, including a duplicate or invalid `name`, returns an error. Child execution details are delivered separately from this acknowledgement.
 
 #### Token effect
 

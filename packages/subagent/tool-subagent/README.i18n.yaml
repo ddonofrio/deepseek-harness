@@ -9,8 +9,8 @@
   en: 686fb5136bef0a3b
   zh: d25d6569174a01b5
 /deepseek-ai-dsh-tool-subagent/summary:
-  en: 5167763e0cf03963
-  zh: b73dc896a972c1f8
+  en: cbcc51eb48978415
+  zh: bce92f1656a1733e
 /deepseek-ai-dsh-tool-subagent/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
@@ -21,8 +21,8 @@
   en: dea18081155c181a
   zh: 975a42e49ea74521
 /deepseek-ai-dsh-tool-subagent/use-this-package/managed-delegation:
-  en: c821e2cb056e6e03
-  zh: a5f82463d109cdb6
+  en: f5cf242284d18369
+  zh: 60d2251f5c664138
 /deepseek-ai-dsh-tool-subagent/use-this-package/selecting-a-child-preset:
   en: e28a206c65151ec0
   zh: 1372242076549ca4
@@ -72,8 +72,8 @@
   en: 3884165fa3c6118d
   zh: dca7f94713e64b22
 /deepseek-ai-dsh-tool-subagent/model-experience/model-selection-and-discovery/token-effect:
-  en: f0b6cc7441998c26
-  zh: 376cfb972c1bfe0a
+  en: 910a9eec8f6edc86
+  zh: e1347dd7afa8806d
 /deepseek-ai-dsh-tool-subagent/model-experience/model-selection-and-discovery/kv-cache-effect:
   en: 7dc47a34d5574fbd
   zh: bd7bd2a4da2f8ae2
@@ -111,8 +111,8 @@
   en: 45854c8f4da73af7
   zh: 7a9803ca8c03c40f
 /deepseek-ai-dsh-tool-subagent/model-experience/start-result/what-the-model-sees:
-  en: 1a7740d71a8ce2ad
-  zh: 259baa9e51b40d24
+  en: ecbb4d5dc9ac9a1d
+  zh: a91369f48f3c91e8
 /deepseek-ai-dsh-tool-subagent/model-experience/start-result/token-effect:
   en: 807d71626c81c858
   zh: ba4b85709fa46c84

@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用本包可为 agent 提供具名工具，把工作委派给配置的后端。每次调用都会启动受管理的 activation 并返回子任务的名称；运行时负责完成通知与清理。本地子任务支持消息和恢复，外部后端执行一次任务，并通过完成通知返回最终回答。受支持的后端可以公开获准的子级 LLM 路由。每个实例可选择子级 preset 和深度限制。
+使用本包可为 agent 提供具名工具，把工作委派给配置的后端。默认情况下，每次调用都会启动受管理的 activation 并返回子任务的名称；运行时负责完成通知与清理。本地子任务支持消息和恢复，外部后端执行一次任务，并通过完成通知返回最终回答。受支持的后端可以公开获准的子级 LLM 路由。每个实例可选择子级 preset 和深度限制。
 
 ## 目录
 
@@ -58,13 +58,15 @@ kind: "package-reference"
 
 ### 受管理的委派
 
-可选的 `name` 参数为子任务命名，在调用方的子级之间唯一，且不能为 `lead`；省略时依次选择 `agent-1`、`agent-2` 等。[subagent 运行时](../subagent/README.zh.md#agent-names)定义名称规则及其错误。运行时接受子任务后，每次调用都会返回 `started subagent <name>`，其中 `<name>` 是子任务从根开始的完整名称，例如 `reviewer/checker`。顶层调用在结果展示 metadata 中持久化 `{ kind: 'activation', name: <name> }`；嵌套 Code 派发将其保存在对应 `tool/ptc-dispatch` 事件的 `meta` 字段中。调用不等待子任务结果。activation 独立于已完成的工具调用拥有这项工作；运行时发送完成通知并释放执行资源。
+可选的 `name` 参数为子任务命名，在调用方的子级之间唯一，且不能为 `lead`；省略时依次选择 `agent-1`、`agent-2` 等。[subagent 运行时](../subagent/README.zh.md#agent-names)定义名称规则及其错误。运行时成功启动子任务后返回 `started subagent <name>`，其中 `<name>` 是子任务从根开始的完整名称，例如 `reviewer/checker`。顶层调用在结果展示 metadata 中持久化 `{ kind: 'activation', name: <name> }`；嵌套 Code 派发将其保存在对应 `tool/ptc-dispatch` 事件的 `meta` 字段中。调用不等待子任务结果。activation 独立于已完成的工具调用拥有这项工作；运行时发送完成通知并释放执行资源。
 
 所有后端都由运行时自动递送完成通知，前提是子任务结束时调用方 Agent 仍在线。通知包含最终回答，除非子任务在结束前刚向该 Agent 发过消息。本地 Spawn 和 Fork 子任务还可以发送消息，在活跃期间通过 `send_message` 接受更多工作，或在结束后恢复。Codex、Claude Code、ACP 与 DSH SDK 后端不接受后续消息。
 
 `maxDepth` 限制递归深度（`0` 禁止委派）；省略时，每次委派读取 Host 当前的 `subagent.maxDepth` 设置，初始值为 `1`。数值深度要求提供方具备 `depthLimit` 能力；`'provider-managed'` 把预算留给进程外提供方。工具在达到上限时仍然可见；每次尝试启动都会检查调用 agent 的当前深度，被拒绝时返回出错的工具结果。
 
-双人协作模式使用独立的[主导 Agent 指令](pair-of-coders/system/lead.md)和[搭档指令](pair-of-coders/system/coder.md)。主导 Agent 可以启动一个名为 `coder` 的搭档，双方通过此模式的 `send_message` 联系。成功交接会结束发送方的回合，搭档工作时主导 Agent 仍可发送消息。每次从主导 Agent 交接时，`assignment` 包含当前任务，`leader_conversation` 按顺序保留全部用户和主导 Agent 的公开文字以及工具名称，包括当前回合和压缩之前的对话。工具参数、结果和推理不会进入该字段。
+双人协作模式使用独立的[主导 Agent 指令](pair-of-coders/system/lead.md)和[搭档指令](pair-of-coders/system/coder.md)。主导 Agent 启动唯一的搭档 `coder` 时，在 `prompt` 中写明搭档的任务，在 `lead_scope` 中列出自己负责的文件或问题。双方都能看到主导 Agent 的分工。搭档使用主导 Agent 的模型。委派之前，主导 Agent 可以先检查工作区，也可以用 shell 命令查看共享工作树的状态。这批工具调用结束后，主导 Agent 还可以用 `glob` 再查找一批路径，然后交接首个任务或请用户做决定。交接后或下一回合开始时，主导 Agent 可以继续读取和编辑文件、运行 shell 命令。如果一次回复包含多个创建调用，首个调用会启动搭档。后续每次调用都会返回 `queued` 回执，任务按顺序交给同一搭档，每回合一个。搭档启动后，`send_message` 取代 `subagent`，双方可以提问、回答和交办新任务。
+
+成功交接会结束发送方的回合，搭档工作时主导 Agent 仍可发送消息。每次从主导 Agent 交接时，`assignment` 包含当前任务，`leader_conversation` 按顺序保留全部用户和主导 Agent 的公开文字以及工具名称，包括当前回合和压缩之前的对话。工具参数、结果和推理不会进入该字段。
 
 <a id="selecting-a-child-preset"></a>
 ### 选择子级 preset
@@ -160,7 +162,7 @@ kind: "package-reference"
 
 #### Token 影响
 
-启用 `modelDiscovery` 的组合中存在一份固定发现 schema，不受 Host 设置或所属实例的 `modelSelection` 选项影响；随附 Web 与 Desktop preset 包含它，headless、SDK 和 ACP profile 不包含。只有模型调用工具时，路由元数据才进入 transcript。
+除双人协作模式外，启用 `modelDiscovery` 的组合中存在一份固定发现 schema，不受 Host 设置或所属实例的 `modelSelection` 选项影响；随附 Web 与 Desktop preset 包含它，headless、SDK 和 ACP profile 不包含。只有模型调用工具时，路由元数据才进入 transcript。
 
 #### KV Cache 影响
 
@@ -212,7 +214,7 @@ Delegation depth for `subagent`: current 1, maximum 1, remaining levels 0. Do no
 
 #### 模型看到什么
 
-`description` 提示要求使用用户当前请求的语言，用 3–5 个词描述任务。调用保留任务描述与提示词。成功返回 `started subagent <name>`；启动被拒绝（包括 `name` 重复或无效）则返回错误。子任务执行详情独立于这条确认交付。
+`description` 提示要求使用用户当前请求的语言，用 3–5 个词描述任务。调用保留任务描述与提示词。成功启动子任务会返回 `started subagent <name>`；启动被拒绝（包括 `name` 重复或无效）则返回错误。子任务执行详情独立于这条确认交付。
 
 #### Token 影响
 

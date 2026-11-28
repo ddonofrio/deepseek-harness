@@ -1,8 +1,7 @@
 /**
  * Model-facing delegation through one configured `ctx.subagents` provider.
  * Provider lifecycle controls tool registration and context-sensitive schema
- * wording. Every delegation starts a managed activation and returns its child
- * id; the subagent runtime owns result delivery and resource cleanup.
+ * wording. The subagent runtime owns child activation, message delivery and cleanup.
  * @module @deepseek-ai/dsh-tool-subagent
  */
 
@@ -13,7 +12,6 @@ import { defineTool, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition, ToolRegistrationOptions } from '@deepseek-ai/dsh-tools'
 import type { AgentOptions } from '@deepseek-ai/dsh-agent'
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm/types'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import {
   assertSubagentMaxDepth,
   delegationDepthOf,
@@ -30,7 +28,7 @@ import {
 } from './model-selection.ts'
 import type { DelegationModelRequest } from './model-selection.ts'
 import { registerListSubagentModels } from './list-models.ts'
-import { CODER_NAME, registerCodingPair } from './pair-of-coders.ts'
+import { registerCodingPair } from './pair-of-coders.ts'
 import { SubagentPresetSelection, type PresetSelectionConfig, type PresetSelectionRequest } from './preset-selection.ts'
 // Retains the released Session event declaration in emitted declarations.
 import './model-selection-state.ts'
@@ -167,13 +165,13 @@ export function apply(ctx: Context, config: Config): void {
   if (config.codingPair && (toolName !== 'subagent' || presets.configured)) {
     throw new Error('tool-subagent: codingPair requires the subagent tool name and an inherited preset')
   }
-  const handoff = config.codingPair ? registerCodingPair(ctx, config.provider) : undefined
+  const pair = config.codingPair ? registerCodingPair(ctx, config.provider, config.maxDepth, config.agentOptions?.maxTokens) : undefined
 
-  const modelSelectionEnabled = config.modelSelection === true
+  const modelSelectionEnabled = !pair && config.modelSelection === true
 
   const assertSubagentProviderConfiguration = (subagentProvider: SubagentProvider): void => {
     presets.assertProvider(subagentProvider)
-    if (handoff && (subagentProvider.inheritsParentContext
+    if (pair && (subagentProvider.inheritsParentContext
       || !subagentProvider.prepareContinuable || !subagentProvider.capabilities.depthLimit)) {
       throw new Error('tool-subagent: codingPair requires a fresh continuable provider with a depth limit')
     }
@@ -203,8 +201,8 @@ export function apply(ctx: Context, config: Config): void {
   const initialProvider = ctx.subagents.getProvider(config.provider)
   if (initialProvider !== undefined) assertSubagentProviderConfiguration(initialProvider)
 
-  const availability: ToolRegistrationOptions = handoff ? { when: ({ agent }) => delegationDepthOf(agent) === 0 } : {}
-  if (config.modelDiscovery === true) registerListSubagentModels(ctx, availability)
+  const availability: ToolRegistrationOptions = pair ? { when: ({ agent }) => pair.canStart(agent) } : {}
+  if (!pair && config.modelDiscovery === true) registerListSubagentModels(ctx, {})
 
   // Load order and HMR replacement can change provider availability while
   // this fiber remains active.
@@ -218,11 +216,9 @@ export function apply(ctx: Context, config: Config): void {
       : 'your current model and reasoning effort'
     // Discovery visibility is per Agent; only a same-instance owner is known to exist at mount.
     const providerSource = config.modelDiscovery === true ? ' Use a provider id listed by `list_subagent_models`.' : ''
-    const definition = defineTool({
+    const definition = pair?.tool ?? defineTool({
       name: toolName,
-      description: handoff
-        ? 'Start your one coding partner. Use send_message for every later handoff.'
-        : wording.description
+      description: wording.description
         + ' This tool starts an independently managed subagent and immediately returns its name. If you are still online when it finishes, the runtime automatically delivers its completion notice. The notice includes the final answer unless the child sent you a message just before finishing.'
         + (subagentProvider.prepareContinuable !== undefined
           ? ' Use `send_message` to steer it while running or continue its conversation after it finishes.'
@@ -237,19 +233,15 @@ export function apply(ctx: Context, config: Config): void {
           description: 'A short (3-5 word) description of the delegated task, for display. '
             + "Use the language of the user's current request.",
         },
-        ...handoff ? {} : {
-          name: {
-            type: 'string' as const,
-            description: 'Optional short name for the subagent, unique among the subagents you create: lower-case letters, '
-              + 'digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on.',
-          },
+        name: {
+          type: 'string' as const,
+          description: 'Optional short name for the subagent, unique among the subagents you create: lower-case letters, '
+            + 'digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on.',
         },
         prompt: {
           type: 'string',
           required: true,
-          description: handoff
-            ? 'The first assignment, its scope, current workspace state and completion check. The conversation is attached automatically.'
-            : wording.promptDescription,
+          description: wording.promptDescription,
         },
         ...presets.choices === undefined ? {} : {
           agent_preset: {
@@ -286,7 +278,7 @@ export function apply(ctx: Context, config: Config): void {
         render: (_args, value) => [{ type: 'text', text: `started subagent ${value.name}` }],
         presentationMeta: (_args, value) => ({ kind: value.kind, name: value.name }),
       },
-      isConcurrencySafe: () => !handoff,
+      isConcurrencySafe: () => true,
       async execute(args, exec) {
         const parent = exec.agent
         if (!parent) {
@@ -335,31 +327,21 @@ export function apply(ctx: Context, config: Config): void {
           }
         }
         exec.signal.throwIfAborted()
-        const configuredDepth = ctx.subagents.resolveMaxDepth(config.maxDepth)
-        const maxDepth = handoff ? Math.min(configuredDepth ?? 1, 1) : configuredDepth
-        const request = {
-          prompt: handoff ? await handoff(parent, args.prompt, exec.signal) : [{ type: 'text', text: args.prompt }] as ContentBlock[],
-          parent,
+        const maxDepth = ctx.subagents.resolveMaxDepth(config.maxDepth)
+        const started = await ctx.subagents.startActivation({
+          parent, provider: config.provider, label: args.description, signal: exec.signal, delivery: 'parent',
+          prompt: [{ type: 'text', text: args.prompt }],
+          ...args.name === undefined ? {} : { name: args.name },
           ...agentPreset === undefined ? {} : { agentPreset },
           ...requestedChildAgentOptions !== undefined ? { agentOptions: requestedChildAgentOptions } : {},
           ...maxDepth !== undefined ? { maxDepth } : {},
-        }
-
-        const started = await ctx.subagents.startActivation({
-          provider: config.provider,
-          label: args.description,
-          ...handoff ? { name: CODER_NAME } : args.name === undefined ? {} : { name: args.name },
-          ...request,
-          signal: exec.signal,
-          delivery: 'parent',
         })
-        if (handoff) exec.concludeTurn()
         return { kind: 'activation' as const, name: started.name }
       },
     })
     const disposeTool = ctx.effect(() => {
       const unregister = ctx.tools.register(definition, availability)
-      if (!handoff) delegationTools.add(definition)
+      if (!pair) delegationTools.add(definition)
       return () => {
         delegationTools.delete(definition)
         unregister()
@@ -385,7 +367,7 @@ export function apply(ctx: Context, config: Config): void {
     // A backend fiber may activate later; a misspelled provider remains visible in this log.
     ctx.logger.info(`subagent provider "${config.provider}" not registered yet; the "${config.toolName ?? 'subagent'}" tool will register when it appears`)
   }
-  if (handoff) return
+  if (pair) return
   ctx.systemPrompt.section({
     name: `tool:${toolName}`,
     order: ctx.systemPrompt.getSectionOrder('TOOL_SUBAGENT'),
