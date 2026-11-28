@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.2/pi-ai-stream-idle-timeout/guide.md
+/:
+  en: 87f8b2ff406b6baf
+  zh: 1e3dfe5d8401f5d7
+/pi-ai-idle-timeouts-retry-automatically:
+  en: 04279744e8931522
+  zh: 2438f943c22466e4
+/pi-ai-idle-timeouts-retry-automatically/change:
+  en: 029223a49809e7e4
+  zh: 0a5ad9197ab8850c
+/pi-ai-idle-timeouts-retry-automatically/migration:
+  en: afa375c240589a9d
+  zh: 5f4ec0eb5b44ee67

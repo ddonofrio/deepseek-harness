@@ -3,7 +3,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { Fiber } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import LlmRuntime, { createUserMessage, type ToolCallId, EMPTY_RESPONSE_CODE, LlmAdapter, LlmError, expandAssistantStream, resolveRetryPolicy  } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { createUserMessage, type ToolCallId, EMPTY_RESPONSE_CODE, STREAM_IDLE_TIMEOUT_CODE, LlmAdapter, LlmError, expandAssistantStream, resolveRetryPolicy  } from '@deepseek-ai/dsh-llm'
 import type {
   AlwaysRetryPolicyConfig,
   BackoffConfig,
@@ -204,6 +204,44 @@ describe('retry projection', () => {
 })
 
 describe('provider-routed retry policy', () => {
+  it('retries stream idle timeouts without the normal retry limit and records each attempt', async () => {
+    vi.useFakeTimers()
+    const adapter = new ScriptedAdapter([
+      new LlmError('stream idle timeout', STREAM_IDLE_TIMEOUT_CODE),
+      new LlmError('stream idle timeout', STREAM_IDLE_TIMEOUT_CODE),
+      textResponse('done'),
+    ])
+    ;({ ctx: context } = await harness(adapter, {
+      mock: normalConfig({ maxRetries: 0, backoff: { initialDelayMs: 25, maxDelayMs: 25 } }),
+    }))
+    const warning = vi.spyOn(context.logger, 'warn').mockImplementation(() => undefined)
+    const agent = await context.agentLoop.create(brandString<SessionId>('idle-timeout-retry'), {
+      provider: 'mock',
+      model: 'mock',
+    })
+    const firstRetry = waitForRetry(context, agent, 1)
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    const first = await firstRetry
+    expect(first.data).toMatchObject({ mode: 'always', retry: 1, failure: { code: STREAM_IDLE_TIMEOUT_CODE } })
+
+    const secondRetry = waitForRetry(context, agent, 2)
+    await vi.advanceTimersByTimeAsync(25)
+    const second = await secondRetry
+    expect(second.data).toMatchObject({
+      mode: 'always', retry: 2, retryId: first.data.retryId,
+      failure: { code: STREAM_IDLE_TIMEOUT_CODE },
+    })
+
+    const idle = waitForIdle(context, agent)
+    await vi.advanceTimersByTimeAsync(25)
+    await idle
+    expect(adapter.requests).toHaveLength(3)
+    expect(agent.session.snapshotEvents().filter(item => item.type === 'llm/retry')).toHaveLength(2)
+    expect(warning).toHaveBeenCalledTimes(2)
+    expect(warning.mock.calls.map(([, , retry]) => retry)).toEqual([1, 2])
+  })
+
   it('records the scheduled delay before retrying the request', async () => {
     vi.useFakeTimers()
     const adapter = new ScriptedAdapter([

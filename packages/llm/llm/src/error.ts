@@ -60,6 +60,7 @@ export const LLM_FAILURE_CODES = {
   REQUEST_HEADERS: {},
   SERVER: { retryChoice: true },
   STREAM_CLOSED: { retryChoice: true },
+  STREAM_IDLE_TIMEOUT: { retryChoice: true },
   TIMEOUT: { retryChoice: true },
   TRANSPORT: { retryChoice: true },
   UNKNOWN: {},
@@ -98,6 +99,9 @@ export const ACCOUNT_QUOTA_EXCEEDED_CODE = 'ACCOUNT_QUOTA' satisfies BuiltinLlmF
  * to repeat.
  */
 export const EMPTY_RESPONSE_CODE = 'EMPTY_RESPONSE' satisfies BuiltinLlmFailureCode
+
+/** Canonical failure for a model stream that emitted no data before its idle deadline. */
+export const STREAM_IDLE_TIMEOUT_CODE = 'STREAM_IDLE_TIMEOUT' satisfies BuiltinLlmFailureCode
 
 /**
  * Canonical provider-neutral code for a credential that was supplied but

@@ -10,7 +10,7 @@ import type { Context, Events } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { z as zod } from 'zod'
 import type { Agent, RequestErrorAction } from '@deepseek-ai/dsh-agent'
-import type { LlmFailure, ResolvedRetryPolicy } from '@deepseek-ai/dsh-llm'
+import { STREAM_IDLE_TIMEOUT_CODE, type LlmFailure, type ResolvedRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { RetryId } from './brand.ts'
@@ -195,6 +195,32 @@ export async function apply(ctx: Context, config: Config = {}, internals: RetryI
     if (policy === undefined) return next()
     const llmRetryProjectionHandle = await projectionReady
     if (signal.aborted || ctx.fiber.uid === null || lifetime.signal.aborted) return
+    const idleTimeout = failure.code === STREAM_IDLE_TIMEOUT_CODE
+    const effectivePolicy: ResolvedRetryPolicy = idleTimeout
+      ? {
+        mode: 'always',
+        initialDelayMs: policy.initialDelayMs,
+        maxDelayMs: policy.maxDelayMs,
+        jitterRatio: policy.jitterRatio,
+      }
+      : policy
+    if (idleTimeout) {
+      const policyKey = retryPolicyKey(effectivePolicy)
+      const previous = llmRetryProjectionHandle.stateOf(agent.session)[retryStateKey(provider, policyKey)]
+      const retry = (previous?.retry ?? 0) + 1
+      ctx.logger.warn(
+        'llm-retry: provider "%s" stream idle timeout; scheduling retry %d: %s',
+        provider,
+        retry,
+        failure.message,
+      )
+      return backoff(
+        agent, turn, step, failure, provider, effectivePolicy, policyKey, retry,
+        previous?.retryId ?? brandString<RetryId>(randomUUID()),
+        localDelay(effectivePolicy, retry, random),
+        signal,
+      )
+    }
     if (policy.mode === 'always') {
       const fusedSignal = AbortSignal.any([signal, lifetime.signal])
       // The loop and plugin lifetime stay open until delegated recovery settles.

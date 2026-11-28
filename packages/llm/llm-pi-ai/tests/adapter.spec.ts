@@ -540,7 +540,7 @@ describe('PiAiAdapter provider routing', () => {
     vi.useRealTimers()
 
     const result = await pending
-    expect(result.finish).toMatchObject({ kind: 'error', failure: { code: 'TIMEOUT' } })
+    expect(result.finish).toMatchObject({ kind: 'error', failure: { code: 'STREAM_IDLE_TIMEOUT' } })
     await server.responseClosed
 
     expect(server.paths).toEqual(['/chat/completions'])
