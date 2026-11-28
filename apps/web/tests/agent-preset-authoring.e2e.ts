@@ -16,7 +16,10 @@ describe('web e2e: preset roster guidance', () => {
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ profile: { packages: [] } })
+    scaffold = await launchWebScaffold({
+      profile: { packages: [] },
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+    })
     browser = await chromium.launch()
     page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
     tripwire = watchConsole(page)
@@ -29,7 +32,7 @@ describe('web e2e: preset roster guidance', () => {
 
   it('shows the shipped roster with mode help and a read-only view, and no editing actions', async () => {
     onTestFailed(() => saveFailureShot(page, 'preset-roster-section'))
-    await expect.poll(() => page.locator('[data-agent-preset-id]').count()).toBe(4)
+    await expect.poll(() => page.locator('[data-agent-preset-id]').count()).toBe(5)
     const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(join(EXPECTED, 'section.expected.md'), snapshot, mode)
     expect(snapshot).toContain('让 Agent 帮我创建预设模式')
@@ -53,6 +56,13 @@ describe('web e2e: preset roster guidance', () => {
       await page.keyboard.press('Escape')
       await sharedGuide.waitFor({ state: 'detached' })
     }
+    await settings.getByRole('button', { name: '模式说明: 双人协作模式', exact: true }).click()
+    const pair = page.getByRole('dialog', { name: '双人协作模式', exact: true })
+    await pair.getByText(/每次交接都包含你与主导 Agent 的对话/).waitFor()
+    await pair.getByRole('tab', { name: '如何使用', exact: true }).click()
+    await pair.getByRole('heading', { name: '导出会话', exact: true }).waitFor()
+    await page.keyboard.press('Escape')
+    await pair.waitFor({ state: 'detached' })
     const trigger = settings.getByRole('button', { name: '模式说明: PTC 模式', exact: true })
     await trigger.click()
     const guide = page.getByRole('dialog', { name: 'PTC 模式', exact: true })

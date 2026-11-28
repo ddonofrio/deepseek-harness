@@ -6071,6 +6071,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [],
   },
   {
+    name: 'subagent/authorize-start',
+    mode: 'bail',
+    signature: '\'subagent/authorize-start\'(this: Scoped<SubagentRuntime>, spec: Readonly<SubagentActivationSpec>): SubagentError | void',
+    summary: 'A caller\'s composition may deny a child start before it reserves a name or capacity.',
+    description: 'A caller\'s composition may deny a child start before it reserves a name or capacity.',
+    parameters: [{ name: 'spec', description: 'requested child, provider, parent and delivery recipient.' }],
+  },
+  {
     name: 'subagent/end',
     mode: 'emit',
     signature: '\'subagent/end\'(this: Scoped<SubagentRuntime>, info: SubagentRunEndInfo): void',
@@ -10789,6 +10797,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SubagentDescendantListEntry',
     declaration: 'export type SubagentDescendantListEntry = SubagentListEntry & {\n    readonly parentId: SessionId;\n    readonly depth: number;\n    readonly path?: string;\n};',
+  },
+  {
+    name: 'SubagentError',
+    declaration: 'export class SubagentError extends HarnessError {\n    override readonly code: SubagentErrorCode;\n    constructor(message: string, code: SubagentErrorCode, options?: ErrorOptions);\n}',
+  },
+  {
+    name: 'SubagentErrorCode',
+    declaration: 'export type SubagentErrorCode = \'CODING_PARTNER_BUSY\' | \'UNSUPPORTED_CAPABILITY\' | \'DUPLICATE_PROVIDER\' | \'NO_PROVIDER\' | \'PROVIDER_CHANGED\' | \'PRESET_UNAVAILABLE\' | \'PRESET_SELECTION_DISABLED\' | \'PRESET_NOT_ALLOWED\' | \'MODEL_SELECTION_DISABLED\' | \'INVALID_MODEL_SELECTION_SETTINGS\' | \'MODEL_ROUTE_NOT_ALLOWED\' | \'LLM_PROVIDER_NOT_FOUND\' | \'MODEL_DOES_NOT_SUPPORT_IMAGES\' | \'DEPTH_EXCEEDED\' | \'INVALID_DEPTH\' | \'INVALID_CWD\' | \'WORKING_DIRECTORY_UNAVAILABLE\' | \'UNAUTHORIZED\' | \'ACTIVATION_LIMIT_REACHED\' | \'ACTIVATION_CLOSING\' | \'ACTIVATION_TEARDOWN_FAILED\' | \'DUPLICATE_CHILD\' | \'DRAINING\' | \'INPUT_CLOSED\' | \'STRUCTURED_OUTPUT_PENDING_INPUT\' | \'CANCELLED\' | \'NOT_RESUMABLE\' | \'NOT_CONTINUABLE\' | \'CONTINUATION_UNAVAILABLE\' | \'PERSISTENCE_UNAVAILABLE\' | \'INVALID_AGENT_NAME\' | \'DUPLICATE_AGENT_NAME\' | \'AGENT_NAME_NOT_FOUND\' | \'SUBAGENT_CONTROL_QUERY_UNAVAILABLE\' | \'SUBAGENT_CONTROL_PROJECTIONS_UNAVAILABLE\' | \'SUBAGENT_CONTROL_SESSION_STORE_UNAVAILABLE\';',
   },
   {
     name: 'SubagentInterruptAuthority',

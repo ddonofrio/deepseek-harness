@@ -62,8 +62,7 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   presetCordisDescription:
     'Customize DSH through conversation. Let the agent write plugins that add features or UI, or combine tools and prompts to create your own mode.',
   presetPairName: 'Pair of coders mode',
-  presetPairDescription:
-    'One agent designs and inspects the codebase but never edits a file. It delegates every implementation to a coding agent with a clear goal, so design and file writing stay separate.',
+  presetPairDescription: 'Two agents take turns investigating and editing the same codebase. The lead verifies the combined result.',
 
   inUse: 'New task default',
 
@@ -106,7 +105,7 @@ export const zh: Record<AgentPresetSettingsKey, string> = {
   presetCordisName: '创造模式',
   presetCordisDescription: '用对话定制 DSH：让 Agent 编写插件，添加新功能或界面；也能组合工具和提示词，创建自己的模式。',
   presetPairName: '双人协作模式',
-  presetPairDescription: '一个 Agent 负责设计和检查代码，但不编辑任何文件，它把每块实现以明确的目标委托给一个编码 Agent，让设计和文件编写分开。',
+  presetPairDescription: '两个 Agent 轮流调查和修改同一代码库，由主导 Agent 验证最终结果。',
 
   inUse: '新任务默认',
 
@@ -153,7 +152,7 @@ export const ja = {
   'presetCordisName': 'クリエイターモード',
   'presetCordisDescription': '会話を通じて DSH をカスタマイズします。機能や UI を追加するプラグインをエージェントに書させたり、ツールとプロンプトを組み合わせて独自のモードを作成したりできます。',
   'presetPairName': 'コードペアモード',
-  'presetPairDescription': '1つのエージェントはコードを設計・調査するがファイルは編集せず、実装をすべて明確な目標を持つ coding エージェントに委譲します。設計とファイル作成が分かります。',
+  'presetPairDescription': '2 人のエージェントが交代で同じコードベースを調査・編集し、リーダーが最終結果を検証します。',
   'inUse': '新しいタスクの既定',
   'noDescription': '説明はありません。',
   'brokenBadge': '読み込みに失敗',
@@ -194,8 +193,7 @@ export const es = {
   presetCordisDescription:
     'Personaliza DSH a través de la conversación. Deje que el agente escriba complementos que agreguen funciones o interfaz de usuario, o combine herramientas e indicaciones para crear su propio modo.',
   presetPairName: 'Modo par de codeadores',
-  presetPairDescription:
-    'Un agente diseña e inspecciona el código pero nunca edita un archivo; delega toda la implementación a un agente de código con un objetivo claro, así el diseño y la escritura de archivos quedan separados.',
+  presetPairDescription: 'Dos agentes se turnan para investigar y editar el mismo repositorio. El líder verifica el resultado final.',
 
   inUse: 'Nueva tarea predeterminada',
 
@@ -242,8 +240,7 @@ export const fr = {
   presetCordisDescription:
     "Personnalisez DSH via la conversation. Laissez l'agent écrire des plugins qui ajoutent des fonctionnalités ou une interface utilisateur, ou combinez des outils et des invites pour créer votre propre mode.",
   presetPairName: 'Mode paire de développeurs',
-  presetPairDescription:
-    "Un agent conçoit et inspecte le code mais n'edit jamais de fichier : il déligue toute l'implémentation à un agent de rédaction de code avec un objectif clair, donc la conception et l'écriture de fichiers restent séparées.",
+  presetPairDescription: 'Deux agents se relaient pour examiner et modifier le même dépôt. Le responsable vérifie le résultat final.',
 
   inUse: 'Nouvelle tâche par défaut',
 
@@ -290,8 +287,7 @@ export const de = {
   presetCordisDescription:
     'Passen Sie DSH durch Gespräche an. Lassen Sie den Agenten Plugins schreiben, die Funktionen oder Benutzeroberflächen hinzufügen, oder kombinieren Sie Tools und Eingabeaufforderungen, um Ihren eigenen Modus zu erstellen.',
   presetPairName: 'Modus Code-Paar',
-  presetPairDescription:
-    'Ein Agent entwirft und inspiziert den Code, bearbeitet aber niemals eine Datei; er delegiert die gesamte Implementierung einem Code-Agent mit einem klaren Ziel, sodass Entwurf und Dateischreibung getrennt bleiben.',
+  presetPairDescription: 'Zwei Agenten untersuchen und bearbeiten abwechselnd denselben Code. Der leitende Agent prüft das Gesamtergebnis.',
 
   inUse: 'Neuer Aufgabenstandard',
 
@@ -338,8 +334,7 @@ export const ru = {
   presetCordisDescription:
     'Настройте DSH через разговор. Позвольте агенту писать плагины, которые добавляют функции или пользовательский интерфейс, или комбинируйте инструменты и подсказки для собственного режима.',
   presetPairName: 'Режим пары кодеров',
-  presetPairDescription:
-    'Один агент проектирует и проверяет код, но никогда не редактирует файл: он делегирует всю реализацию агенту написания кода с четкой целью, так что проектирование и написание файлов остаются разделены.',
+  presetPairDescription: 'Два агента по очереди исследуют и правят один репозиторий. Ведущий агент проверяет общий результат.',
   inUse: 'Новая задача по умолчанию',
 
   noDescription: 'Нет описания.',
@@ -385,8 +380,7 @@ export const pt = {
   presetCordisDescription:
     'Personalize DSH por meio de conversa. Deixe o agente escrever plug-ins que adicionem recursos ou UI, ou combine ferramentas e prompts para criar seu próprio modo.',
   presetPairName: 'Modo par de programadores',
-  presetPairDescription:
-    'Um agente projeta e inspeciona o código, mais nunca edita um arquivo: ele delega toda a implementação a um agente de escrita de código com um objetivo claro, então a projeção e a escrita de arquivos ficam separadas.',
+  presetPairDescription: 'Dois agentes se revezam para investigar e editar o mesmo repositório. O líder verifica o resultado final.',
 
   inUse: 'Novo padrão de tarefa',
 

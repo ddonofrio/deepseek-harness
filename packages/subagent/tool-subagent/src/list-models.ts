@@ -5,7 +5,7 @@ import type LlmRuntime from '@deepseek-ai/dsh-llm'
 import type { LlmProviderInfo } from '@deepseek-ai/dsh-llm'
 import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
 import { parentAgentOptionsForDelegation, SubagentError } from '@deepseek-ai/dsh-subagent'
-import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
+import type { ToolRegistrationOptions, ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type { ModelSelectionPolicy } from './model-selection.ts'
 import type {} from './model-selection-settings.ts'
 import { hasText } from './model-selection.ts'
@@ -97,8 +97,9 @@ async function listSubagentModels(
 /**
  * Register discovery of the child models the Host setting authorizes.
  * @param ctx - Context carrying the tool registry, LLM service, and optional Host model-selection setting.
+ * @param options - step-time availability shared with the calling role's delegation tool.
  */
-export function registerListSubagentModels(ctx: Context): void {
+export function registerListSubagentModels(ctx: Context, options?: ToolRegistrationOptions): void {
   ctx.tools.register(defineTool({
     name: 'list_subagent_models',
     description:
@@ -126,5 +127,5 @@ export function registerListSubagentModels(ctx: Context): void {
         ...hasText(args.model) ? { model: args.model } : {},
       }, exec)
     },
-  }))
+  }), options)
 }

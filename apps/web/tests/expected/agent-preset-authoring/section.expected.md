@@ -44,5 +44,13 @@
       - 'button "模式说明: 创造模式"': 模式说明
       - 'button "如何使用: 创造模式"': 如何使用
       - 'button "查看配置: 创造模式"': 查看配置
+    - listitem:
+      - 'button "设为新任务默认: 双人协作模式"':
+        - text: 双人协作模式 内置
+        - code: pair
+        - text: 两个 Agent 轮流调查和修改同一代码库，由主导 Agent 验证最终结果。
+      - 'button "模式说明: 双人协作模式"': 模式说明
+      - 'button "如何使用: 双人协作模式"': 如何使用
+      - 'button "查看配置: 双人协作模式"': 查看配置
   - heading "自定义" [level=3]
   - button "让 Agent 帮我创建预设模式"

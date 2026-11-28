@@ -335,6 +335,16 @@ describe('package payload constraints', () => {
   })
 
   it.each([
+    ['packages/subagent/tool-subagent', 'pair-of-coders/system/*.md'],
+    ['packages/bundle/web-app', 'presets/pair.patch.yml'],
+  ])('requires the published coding pair resource in %s', (dir, requiredFile) => {
+    const manifest = JSON.parse(readFileSync(new URL(`../${dir}/package.json`, import.meta.url), 'utf8')) as WorkspaceManifest['manifest']
+    expect(checkWorkspaceManifest({ dir, manifest })).toEqual([])
+    expect(checkWorkspaceManifest({ dir, manifest: { ...manifest, files: manifest.files!.filter(file => file !== requiredFile) } }))
+      .toEqual([expect.stringContaining('package.json files must be')])
+  })
+
+  it.each([
     { exports: { './locale/*.json': './locale/*.json' }, resources: ['locale/*.json'] },
     { exports: { './search/locale/*.json': './resources/search/*.json' }, resources: ['resources/search/*.json'] },
     { exports: { './locale/en.json': './locale/en.json', './locale/zh.json': './locale/zh.json' }, resources: ['locale/en.json', 'locale/zh.json'] },

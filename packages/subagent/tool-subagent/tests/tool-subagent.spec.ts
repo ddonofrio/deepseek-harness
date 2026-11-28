@@ -1,5 +1,5 @@
 import { ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
-import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
+import { defineContentToolFixture, executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { mountWorkingDirectoryFixture } from '../../subagent/tests/working-directory-fixture.ts'
 import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +9,7 @@ import path from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ToolCallId, ReasoningEffortId } from '@deepseek-ai/dsh-llm/types'
 import { TOOL_ABORTED_BEFORE_DISPATCH } from '@deepseek-ai/dsh-tools'
 import { assembleContextFor } from '@deepseek-ai/dsh-agent'
@@ -21,6 +22,7 @@ import type { SubagentStartRequest } from '@deepseek-ai/dsh-subagent'
 import * as SubagentSpawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { loadStoredSession } from '../../subagent/tests/persistence-helpers.ts'
+import { TestSessionQueryEngine } from '../../../session-query/session-query/tests/test-service.ts'
 import * as mock from './scripted-provider.ts'
 import type { Config as toolConfig } from '../src/index.ts'
 import * as tool from '../src/index.ts'
@@ -58,6 +60,17 @@ async function delegationGuidance(ctx: Context, agent?: Agent): Promise<string[]
  */
 
 describe('dsh-tool-subagent', () => {
+
+  it('requires an inherited pair preset, the shared conversation service and a continuable provider', async () => {
+    await expect(setup({ provider: 'mock', codingPair: true, toolName: 'renamed' })).rejects.toThrow('subagent tool name')
+    await expect(setup({ provider: 'mock', codingPair: true })).rejects.toThrow('requires sessionQuery')
+    const ctx = await projectedContext()
+    await ctx.plugin(TestSessionQueryEngine)
+    await mountWorkingDirectoryFixture(ctx)
+    await ctx.plugin(SubagentRuntime)
+    await mock.mountScriptedProvider(ctx, { name: 'mock' })
+    await expect(ctx.plugin(tool, { provider: 'mock', codingPair: true })).rejects.toThrow('requires a fresh continuable provider')
+  })
 
   it('rejects configured child agent options at mount when the provider cannot apply them', async () => {
     await expect(setup(
@@ -711,7 +724,9 @@ describe('dsh-tool-subagent local activation', () => {
   })
 
   /** Boot the real continuable stack without any model-facing follow-up adapter. */
-  async function continuableSetup(modelSelection = false) {
+  async function continuableSetup(
+    { modelSelection = false, codingPair = false, maxDepth }: Pick<toolConfig, 'modelSelection' | 'codingPair' | 'maxDepth'> = {},
+  ) {
     const ctx = new Context()
     const root = mkdtempSync(path.join(tmpdir(), 'dsh-tool-subagent-continuable-'))
     fixtures.push({ ctx, root })
@@ -721,7 +736,8 @@ describe('dsh-tool-subagent local activation', () => {
     await mountWorkingDirectoryFixture(ctx)
     await ctx.plugin(SubagentRuntime)
     await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
-    await ctx.plugin(tool, { provider: 'spawn', modelSelection })
+    if (codingPair) await ctx.plugin(TestSessionQueryEngine)
+    await ctx.plugin(tool, { provider: 'spawn', modelSelection, codingPair, ...maxDepth === undefined ? {} : { maxDepth } })
     ctx.llm.registerAdapter(['mock'], new MockAdapter([
       textResponse('continuable answer'),
     ], modelSelection ? {
@@ -735,8 +751,16 @@ describe('dsh-tool-subagent local activation', () => {
     return { ctx, parent }
   }
 
+  async function startCodingPartner(ctx: Context, parent: Agent) {
+    const toolSet = await ctx.tools.resolve({ agent: parent, modelSelection: { provider: 'mock', model: 'mock' }, signal: testToolSignal })
+    try {
+      return await executeToolFixture(ctx, { agent: parent, name: 'subagent', signal: testToolSignal,
+        toolSet, callId: brandString<ToolCallId>('handoff'), arguments: { description: 'Review drafts', prompt: 'Edit draft B.' } })
+    } finally { toolSet.dispose() }
+  }
+
   it.each([undefined, 'high'] as const)('starts the explicitly selected parent model with effort %s', async (effort) => {
-    const { ctx, parent } = await continuableSetup(true)
+    const { ctx, parent } = await continuableSetup({ modelSelection: true })
     parent.options.reasoningEffort = brandString<ReasoningEffortId>('high')
     let child: Agent | undefined
     ctx.on('subagent/start', (info) => { child = ctx.agents.get(info.id) })
@@ -759,6 +783,96 @@ describe('dsh-tool-subagent local activation', () => {
       name: 'subagent',
       arguments: { description: 'do work', prompt: 'Reply OK' },
     })).toEqual({ kind: 'parallel' })
+  })
+
+  it('hands off every public message across a surface replacement and only the names of tools', async () => {
+    const { ctx, parent } = await continuableSetup({ codingPair: true, maxDepth: 'provider-managed' })
+    const options = { surfaceOp: 'append' } as const
+    parent.session.append('turn/start', { turn: 1 })
+    const first = parent.session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'Keep my note.' }], source: { kind: 'user' },
+    }), options)
+    parent.session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'Internal replacement.' }], source: { kind: 'test' },
+    }), { surfaceOp: { op: 'replace', startSeq: first.seq, endSeq: first.seq }, sourceEventSeqs: [first.seq] })
+    parent.session.append('assistant/message', {
+      turn: 1, step: 1, stream: [], message: createMessage({ role: 'assistant', source: { kind: 'model', provider: 'mock', model: 'mock' },
+        content: [{ type: 'reasoning', text: 'Only reasoning.' }] }),
+    }, options)
+    parent.session.append('assistant/message', {
+      turn: 1, step: 1, stream: [], message: createMessage({ role: 'assistant', source: { kind: 'model', provider: 'mock', model: 'mock' },
+        content: [{ type: 'reasoning', text: 'Private thought.' }, { type: 'text', text: 'I will check it.' }] }),
+    }, options)
+    parent.session.append('tool/call', {
+      turn: 1, step: 1, callId: brandString<ToolCallId>('check'), name: 'read', arguments: '{"secret":1}',
+    })
+    parent.session.append('user/message', createUserMessage({ content: [], source: { kind: 'user' } }), options)
+    parent.session.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: 'Include both files.' }], source: { kind: 'user' },
+    }), options)
+
+    const call = (name: string, args: Record<string, string>, agent?: Agent) => executeToolFixture(ctx, {
+      name, arguments: args, signal: testToolSignal, callId: brandString<ToolCallId>(name), ...agent ? { agent } : {},
+    })
+    expect((await call('send_message', { message: 'Hello' })).error?.info?.code).toBe('TOOL_CONTEXT_UNAVAILABLE')
+    expect((await call('send_message', { message: 'Hello' }, parent)).error?.info?.code).toBe('AGENT_NAME_NOT_FOUND')
+    const started = await startCodingPartner(ctx, parent)
+    expect(started.isError, text(started)).toBe(false)
+    await ctx.subagents.waitForTreeWork(parent)
+    const [child] = ctx.sessionProjections.snapshot(parent.session).values.subagentCatalog ?? []
+    expect(child).toMatchObject({ mode: 'continuable', name: 'coder' })
+    using cut = await ctx.sessionQuery.observeSession(child!.id, { projectionMode: 'none' })
+    const deliveries = cut.events.flatMap(event => event.type === 'user/message' && event.data.source.kind === 'agent-message'
+      ? event.data.content.filter(block => block.type === 'text').map(block => block.text) : [])
+    expect(deliveries).toContain(JSON.stringify({ leader_conversation: [
+      { user: 'Keep my note.' }, { lead: 'I will check it.' }, { tool: 'read' }, { user: 'Include both files.' },
+    ], assignment: 'Edit draft B.' }))
+  })
+
+  it('keeps the zero delegation depth configured for a coding pair', async () => {
+    const { ctx, parent } = await continuableSetup({ codingPair: true, maxDepth: 0 })
+    expect((await startCodingPartner(ctx, parent)).error?.info?.code).toBe('DEPTH_EXCEEDED')
+  })
+
+  it('passes the turn to the same partner for a clarification and a later assignment', async () => {
+    const { ctx, parent } = await continuableSetup({ codingPair: true })
+    ctx.tools.register(defineContentToolFixture({
+      name: 'inspect', description: 'Inspect shared work.', parameters: {}, execute: async () => [],
+    }))
+    const ready = Promise.withResolvers<Agent>()
+    const release = Promise.withResolvers<undefined>()
+    const off = ctx.on('agent/pre-step', async ({ agent }, next) => {
+      if (agent.session.header.parentSession === parent.id) {
+        ready.resolve(agent)
+        await release.promise
+      }
+      return next()
+    })
+    const call = (agent: Agent, name: string, args = {}) => executeToolFixture(ctx, {
+      agent, name, arguments: args, callId: brandString<ToolCallId>(name), signal: testToolSignal,
+    })
+    const start = {
+      parent, provider: 'spawn', name: 'coder', delivery: 'parent' as const, prompt: [], label: 'Review', signal: testToolSignal,
+    }
+    try {
+      expect((await call(parent, 'inspect')).isError).toBe(false)
+      await expect(ctx.subagents.startActivation({ ...start, delivery: 'caller' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+      await expect(ctx.subagents.startActivation({ ...start, name: 'extra' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+      await ctx.subagents.startActivation(start)
+      const coder = await ready.promise
+      await expect(ctx.subagents.startActivation({ ...start, parent: coder })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+      await expect(ctx.subagents.startActivation(start)).rejects.toMatchObject({ code: 'DUPLICATE_AGENT_NAME' })
+      expect((await call(parent, 'inspect')).error?.info?.code).toBe('CODING_PARTNER_BUSY')
+      expect((await call(coder, 'inspect')).isError).toBe(false)
+      expect((await call(coder, 'send_message', { message: 'Which file?' })).isError).toBe(false)
+      expect((await call(parent, 'send_message', { message: 'The second draft.' })).isError).toBe(false)
+      release.resolve(undefined)
+      await ctx.subagents.waitForTreeWork(parent)
+      expect((await call(parent, 'inspect')).isError).toBe(false)
+      const snapshot = ctx.sessionProjections.snapshot(parent.session)
+      vi.spyOn(ctx.sessionProjections, 'snapshot').mockReturnValueOnce({ ...snapshot, values: {} })
+      expect((await call(parent, 'inspect')).error?.info?.code).toBe('SUBAGENT_CONTROL_PROJECTIONS_UNAVAILABLE')
+    } finally { release.resolve(undefined); off() }
   })
 
   it('starts a local activation and returns only its name in the tool receipt', async () => {

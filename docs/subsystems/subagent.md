@@ -652,6 +652,25 @@ Source: [`packages/subagent/subagent/src/index.ts`](../../packages/subagent/suba
 
 ### `subagent/*` events
 
+<a id="subagentauthorize-start--bail"></a>
+
+#### `subagent/authorize-start` — bail
+
+A caller's composition may deny a child start before it reserves a name or capacity.
+
+```ts cordis-catalog
+/**
+ * A caller's composition may deny a child start before it reserves a name or capacity.
+ * @param spec - requested child, provider, parent and delivery recipient.
+ * @mode bail
+ */
+'subagent/authorize-start'(this: Scoped<SubagentRuntime>, spec: Readonly<SubagentActivationSpec>): SubagentError | void
+```
+
+Types: [Scoped](scope.md)
+
+Source: [`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
+
 <a id="subagentend--emit"></a>
 
 #### `subagent/end` — emit

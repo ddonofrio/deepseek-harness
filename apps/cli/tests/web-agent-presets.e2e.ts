@@ -282,12 +282,95 @@ describe('the shipped Web composition', () => {
     }
   })
 
-  it('supplies both shipped presets, and only those, from the system root', async () => {
+  it('supplies the shipped presets from the system root', async () => {
     const listed = await ctx.agentPresets.list()
 
-    expect(listed.map(preset => preset.id).sort()).toEqual(['cordis', 'minimal', 'ptc', 'standard'])
+    expect(listed.map(preset => preset.id).sort()).toEqual(['cordis', 'minimal', 'pair', 'ptc', 'standard'])
     expect(listed.every(preset => !('path' in preset))).toBe(true)
     expect(ctx.agentPresets.defaultId).toBe('standard')
+  })
+
+  it('shares a pair workspace with one continuing coder and routes clarifications to the lead', async () => {
+    const model = 'coding-pair-test'
+    const adapter = new MinimalCompactionAdapter()
+    const unregister = ctx.llm.registerAdapter([model], adapter)
+    onTestFinished(unregister)
+    const root = await ctx.agents.create({
+      sessionId: brandString<SessionId>(randomUUID()),
+      meta: { agentPreset: 'pair' },
+      agentOptions: { provider: model, model },
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'pair').then(() => undefined),
+    })
+    const lead = root.agent
+    const ready = Promise.withResolvers<Agent>()
+    const release = Promise.withResolvers<undefined>()
+    const off = ctx.on('agent/pre-step', async ({ agent }, next) => {
+      if (agent.session.header.parentSession === lead.id) {
+        ready.resolve(agent)
+        await release.promise
+      }
+      return next()
+    })
+    const signal = new AbortController().signal
+    const call = async (agent: Agent, name: string, args: Record<string, string>) => {
+      const toolSet = await ctx.tools.resolve({ agent, modelSelection: { provider: model, model }, signal })
+      try {
+        return await executeToolFixture(ctx, {
+          agent, name, arguments: args, callId: brandString<ToolCallId>(randomUUID()), signal, toolSet,
+        })
+      } finally { toolSet.dispose() }
+    }
+    const say = async (text: string) => {
+      lead.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+      await lead.whenIdle()
+    }
+    try {
+      await say('Keep my unfinished edits.')
+      const leadTools = adapter.requests[0]?.tools?.map(tool => tool.name)
+      expect(leadTools).toEqual(expect.arrayContaining(['subagent', 'send_message', 'write', 'edit']))
+      expect(leadTools).not.toContain('subagent_fork')
+      expect(leadTools).not.toContain('workflow')
+      const assignment = { description: 'Review existing tests', prompt: 'Inspect tests only.' }
+      const starts = await Promise.all([call(lead, 'subagent', assignment), call(lead, 'subagent', assignment)])
+      expect(starts.filter(result => !result.isError), JSON.stringify(starts)).toHaveLength(1)
+      const coder = await ready.promise
+      const start = { label: 'Extra agent', provider: 'spawn', name: 'coder', parent: lead, signal, delivery: 'parent' as const, prompt: [] }
+      await expect(ctx.subagents.startActivation({ ...start, name: 'other' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+      await expect(ctx.subagents.startActivation({ ...start, provider: 'fork' })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+      await expect(ctx.subagents.startActivation({ ...start, parent: coder })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+      expect((await call(lead, 'read', { file_path: 'unopened.txt' })).error?.info?.code).toBe('CODING_PARTNER_BUSY')
+
+      expect((await call(coder, 'send_message', { message: 'Which tests are in scope?' })).isError).toBe(false)
+      await lead.whenIdle()
+      expect(JSON.stringify(adapter.requests.at(-1)?.messages)).toContain('Which tests are in scope?')
+      await say('Include the CLI tests.')
+      expect((await call(lead, 'send_message', { message: 'Review the CLI tests next.' })).isError).toBe(false)
+      release.resolve(undefined)
+      await coder.whenIdle()
+      await ctx.subagents.waitForTreeWork(lead)
+      expect(ctx.agents.get(coder.id)).toBeUndefined()
+      expect((await call(lead, 'send_message', { message: 'Report the final finding.' })).isError).toBe(false)
+      await ctx.subagents.waitForTreeWork(lead)
+      using cut = await ctx.sessionQuery.observeSession(coder.id, { projectionMode: 'none' })
+      const handoffs = cut.events.flatMap(event => event.type === 'user/message' && event.data.source.kind === 'agent-message'
+        ? event.data.content.flatMap(block => block.type === 'text' && block.text.startsWith('{"leader_conversation"')
+          ? [JSON.parse(block.text) as object] : [])
+        : [])
+      expect(handoffs).toHaveLength(3)
+      expect(handoffs[0]).toMatchObject({ assignment: assignment.prompt, leader_conversation: [{ user: 'Keep my unfinished edits.' }, { lead: 'Ready.' }] })
+      expect(handoffs[1]).toHaveProperty('assignment', 'Review the CLI tests next.')
+      expect(handoffs[1]).toHaveProperty('leader_conversation', expect.arrayContaining([
+        { user: 'Keep my unfinished edits.' }, { user: 'Include the CLI tests.' },
+      ]))
+      expect(handoffs[2]).toHaveProperty('assignment', 'Report the final finding.')
+      await expect(ctx.subagents.startActivation(start)).rejects.toMatchObject({ code: 'DUPLICATE_AGENT_NAME' })
+      const duplicate = await call(lead, 'subagent', assignment)
+      expect(duplicate.isError, JSON.stringify(duplicate)).toBe(true)
+    } finally {
+      release.resolve(undefined)
+      off()
+      await root.dispose()
+    }
   })
 
   it.each(['standard', 'cordis', 'ptc'] as const)('keeps interruption disabled in %s with Team mode off or on', async (preset) => {

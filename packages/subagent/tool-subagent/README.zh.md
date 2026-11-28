@@ -52,6 +52,7 @@ kind: "package-reference"
 | `agentPreset` | — | 独立子级 preset 的默认 id；要求进程内 spawn |
 | `allowedAgentPresets` | — | 非空 preset-id 白名单，作为模型可选的 `agent_preset` 枚举；与 `agentPreset` 同时配置时必须包含后者 |
 | `maxDepth` | Host 设置（`1`） | 绝对委派深度上限（`0` 禁止委派）；`'provider-managed'` 不向进程外提供方发送上限 |
+| `codingPair` | `false` | 同一预设中的两个 Agent 轮流工作。需要新建可继续运行的子级、`sessionQuery` 和名为 `subagent` 的工具 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-tool-subagent)是每个受支持字段及其 JSDoc 的穷尽式真源。
 
@@ -62,6 +63,8 @@ kind: "package-reference"
 所有后端都由运行时自动递送完成通知，前提是子任务结束时调用方 Agent 仍在线。通知包含最终回答，除非子任务在结束前刚向该 Agent 发过消息。本地 Spawn 和 Fork 子任务还可以发送消息，在活跃期间通过 `send_message` 接受更多工作，或在结束后恢复。Codex、Claude Code、ACP 与 DSH SDK 后端不接受后续消息。
 
 `maxDepth` 限制递归深度（`0` 禁止委派）；省略时，每次委派读取 Host 当前的 `subagent.maxDepth` 设置，初始值为 `1`。数值深度要求提供方具备 `depthLimit` 能力；`'provider-managed'` 把预算留给进程外提供方。工具在达到上限时仍然可见；每次尝试启动都会检查调用 agent 的当前深度，被拒绝时返回出错的工具结果。
+
+双人协作模式使用独立的[主导 Agent 指令](pair-of-coders/system/lead.md)和[搭档指令](pair-of-coders/system/coder.md)。主导 Agent 可以启动一个名为 `coder` 的搭档，双方通过此模式的 `send_message` 联系。成功交接会结束发送方的回合，搭档工作时主导 Agent 仍可发送消息。每次从主导 Agent 交接时，`assignment` 包含当前任务，`leader_conversation` 按顺序保留全部用户和主导 Agent 的公开文字以及工具名称，包括当前回合和压缩之前的对话。工具参数、结果和推理不会进入该字段。
 
 <a id="selecting-a-child-preset"></a>
 ### 选择子级 preset

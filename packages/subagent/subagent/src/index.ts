@@ -137,6 +137,12 @@ declare module '@deepseek-ai/cordis' {
 
   interface Events {
     /**
+     * A caller's composition may deny a child start before it reserves a name or capacity.
+     * @param spec - requested child, provider, parent and delivery recipient.
+     * @mode bail
+     */
+    'subagent/authorize-start'(this: Scoped<SubagentRuntime>, spec: Readonly<SubagentActivationSpec>): SubagentError | void
+    /**
      * A provider became resolvable in the registry.
      * @param provider - the registered provider.
      * @mode emit
@@ -282,6 +288,8 @@ export class SubagentRuntime extends TypertRemoteService {
     if (this.ctx.get('agents')?.get(spec.parent.id) !== spec.parent) {
       throw new SubagentError('subagent creation requires the exact live parent agent', 'UNAUTHORIZED')
     }
+    const denial = this.ctx.bail(scopeTarget(this, spec.parent), 'subagent/authorize-start', spec)
+    if (denial) throw denial
     if (spec.outputSchema !== undefined) assertObjectJsonSchema(spec.outputSchema)
     const prepare = provider.prepareContinuable?.bind(provider)
     if (prepare !== undefined) {

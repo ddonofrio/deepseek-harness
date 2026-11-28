@@ -239,7 +239,8 @@ describe('provider-routed retry policy', () => {
     expect(adapter.requests).toHaveLength(3)
     expect(agent.session.snapshotEvents().filter(item => item.type === 'llm/retry')).toHaveLength(2)
     expect(warning).toHaveBeenCalledTimes(2)
-    expect(warning.mock.calls.map(([, , retry]) => retry)).toEqual([1, 2])
+    expect(warning).toHaveBeenNthCalledWith(1, expect.any(String), 'mock', 1, 'stream idle timeout')
+    expect(warning).toHaveBeenNthCalledWith(2, expect.any(String), 'mock', 2, 'stream idle timeout')
   })
 
   it('records the scheduled delay before retrying the request', async () => {
