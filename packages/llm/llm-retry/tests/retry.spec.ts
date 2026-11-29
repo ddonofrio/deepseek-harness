@@ -204,6 +204,86 @@ describe('retry projection', () => {
 })
 
 describe('provider-routed retry policy', () => {
+  it('retries HTTP 400 twice at fixed one-second intervals without a provider policy', async () => {
+    vi.useFakeTimers()
+    const adapter = new ScriptedAdapter([
+      new LlmError('model is reloading', 'INVALID_REQUEST', { status: 400, providerRetryAfterMs: 9_000 }),
+      new LlmError('model is still reloading', 'PI_AI_ERROR', { status: 400 }),
+      textResponse('done'),
+    ])
+    ;({ ctx: context } = await harness(adapter, { mock: undefined }))
+    const agent = await context.agentLoop.create(brandString<SessionId>('http-400-recovered'), {
+      provider: 'mock',
+      model: 'mock',
+    })
+    const firstRetry = waitForRetry(context, agent, 1)
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    const first = await firstRetry
+    expect(first.data).toMatchObject({
+      mode: 'normal',
+      retry: 1,
+      maxRetries: 2,
+      delayMs: 1_000,
+      failure: { code: 'INVALID_REQUEST', status: 400, providerRetryAfterMs: 9_000 },
+    })
+
+    const secondRetry = waitForRetry(context, agent, 2)
+    await vi.advanceTimersByTimeAsync(1_000)
+    const second = await secondRetry
+    expect(second.data).toMatchObject({
+      mode: 'normal',
+      retry: 2,
+      maxRetries: 2,
+      delayMs: 1_000,
+      retryId: first.data.retryId,
+      policyKey: first.data.policyKey,
+      failure: { code: 'PI_AI_ERROR', status: 400 },
+    })
+
+    const idle = waitForIdle(context, agent)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await idle
+    expect(adapter.requests).toHaveLength(3)
+    expect(agent.session.snapshotEvents().filter(event => event.type === 'llm/retry')).toHaveLength(2)
+  })
+
+  it('fails after three HTTP 400 attempts even under an always policy', async () => {
+    vi.useFakeTimers()
+    const adapter = new ScriptedAdapter([
+      new LlmError('model is reloading one', 'INVALID_REQUEST', { status: 400 }),
+      new LlmError('model is reloading two', 'INVALID_REQUEST', { status: 400 }),
+      new LlmError('model is reloading three', 'INVALID_REQUEST', { status: 400 }),
+    ])
+    ;({ ctx: context } = await harness(adapter, { mock: alwaysConfig() }))
+    const agent = await context.agentLoop.create(brandString<SessionId>('http-400-exhausted'), {
+      provider: 'mock',
+      model: 'mock',
+    })
+    const firstRetry = waitForRetry(context, agent, 1)
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await firstRetry
+    const secondRetry = waitForRetry(context, agent, 2)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await secondRetry
+
+    const idle = waitForIdle(context, agent)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await idle
+    expect(adapter.requests).toHaveLength(3)
+    expect(agent.session.snapshotEvents().filter(event => event.type === 'llm/retry')).toHaveLength(2)
+    expect(agent.session.snapshotEvents().at(-1)).toMatchObject({
+      type: 'turn/end',
+      data: {
+        reason: {
+          kind: 'error',
+          error: { message: 'model is reloading three', code: 'INVALID_REQUEST', status: 400 },
+        },
+      },
+    })
+  })
+
   it('retries stream idle timeouts without the normal retry limit and records each attempt', async () => {
     vi.useFakeTimers()
     const adapter = new ScriptedAdapter([

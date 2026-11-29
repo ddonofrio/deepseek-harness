@@ -36,7 +36,12 @@ export function mapUsage(usage: PiUsage): TokenUsage {
 // The body can quote another hop's status, such as a gateway 500 that embeds its
 // upstream's 401, so when a message leads with a status the status rules read
 // only that status; other wordings scan the whole message.
-const LEADING_HTTP_STATUS = /^[45]\d\d\b/
+const LEADING_HTTP_STATUS = /^(?:HTTP\s+)?([45]\d\d)\b/
+
+function leadingHttpStatus(message: string): number | undefined {
+  const value = LEADING_HTTP_STATUS.exec(message)?.[1]
+  return value === undefined ? undefined : Number(value)
+}
 
 // XXX(pi-ai upstream): pi-ai flattens the caught error to `error.message`
 // (api/anthropic-messages.js: `errorMessage = error instanceof Error ?
@@ -47,7 +52,7 @@ const LEADING_HTTP_STATUS = /^[45]\d\d\b/
 // If pi-ai ever forwards the original Error (or a fetch/dispatcher hook that lets
 // us capture the cause ourselves), classify on `code`/`cause` instead of text.
 function classifyPiAiError(message: string): BuiltinLlmFailureCode {
-  const statusSource = LEADING_HTTP_STATUS.exec(message)?.[0] ?? message
+  const statusSource = LEADING_HTTP_STATUS.exec(message)?.[1] ?? message
   if (/\b(?:401|403)\b/.test(statusSource)) return 'AUTH'
   if (isQuotaExceededError(message)) return QUOTA_EXCEEDED_CODE
   if (/\b429\b/.test(statusSource) || /rate.?limit/i.test(message)) return 'RATE_LIMIT'
@@ -86,6 +91,9 @@ function classifyPiAiError(message: string): BuiltinLlmFailureCode {
  *   to non-retryable `PI_AI_ERROR` failures.
  */
 export function mapStopReason(message: AssistantMessage, contextWindow?: number): FinishReason {
+  const status = message.stopReason === 'error' && message.errorMessage !== undefined
+    ? leadingHttpStatus(message.errorMessage)
+    : undefined
   const piAiOverflow = isContextOverflow(message, contextWindow)
   const harnessOverflow = message.stopReason === 'error'
     && message.errorMessage !== undefined
@@ -96,6 +104,7 @@ export function mapStopReason(message: AssistantMessage, contextWindow?: number)
       failure: {
         message: message.errorMessage ?? `pi-ai detected context overflow for model "${message.model}"`,
         code: CONTEXT_WINDOW_EXCEEDED_CODE,
+        ...status === undefined ? {} : { status },
       },
     }
   }
@@ -130,7 +139,14 @@ export function mapStopReason(message: AssistantMessage, contextWindow?: number)
     }
     case 'error': {
       const text = message.errorMessage ?? 'pi-ai stream error'
-      return { kind: 'error', failure: { message: text, code: classifyPiAiError(text) } }
+      return {
+        kind: 'error',
+        failure: {
+          message: text,
+          code: classifyPiAiError(text),
+          ...status === undefined ? {} : { status },
+        },
+      }
     }
   }
 }

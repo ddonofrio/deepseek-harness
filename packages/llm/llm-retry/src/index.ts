@@ -10,7 +10,7 @@ import type { Context, Events } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { z as zod } from 'zod'
 import type { Agent, RequestErrorAction } from '@deepseek-ai/dsh-agent'
-import { STREAM_IDLE_TIMEOUT_CODE, type LlmFailure, type ResolvedRetryPolicy } from '@deepseek-ai/dsh-llm'
+import { STREAM_IDLE_TIMEOUT_CODE, type LlmFailure, type ResolvedNormalRetryPolicy, type ResolvedRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { RetryId } from './brand.ts'
@@ -21,6 +21,16 @@ export { RetryId } from './brand.ts'
 
 export const name = 'llm-retry'
 export const inject = ['agents', 'sessionProjections']
+
+const HTTP_BAD_REQUEST_RETRY_POLICY: ResolvedNormalRetryPolicy = Object.freeze({
+  mode: 'normal',
+  maxRetries: 2,
+  retryableCodes: Object.freeze(['HTTP_STATUS_400']),
+  initialDelayMs: 1_000,
+  maxDelayMs: 1_000,
+  jitterRatio: 0,
+})
+const HTTP_BAD_REQUEST_POLICY_KEY = retryPolicyKey(HTTP_BAD_REQUEST_RETRY_POLICY)
 
 /** This policy executor has no config; providers own `retryPolicy`. */
 export type Config = Readonly<Record<string, never>>
@@ -192,9 +202,31 @@ export async function apply(ctx: Context, config: Config = {}, internals: RetryI
     { agent, turn, step, provider, failure, retryPolicy: policy, signal }: Parameters<Events['agent/request-error']>[0],
     next: () => Promise<RequestErrorAction>,
   ): Promise<RequestErrorAction> {
-    if (policy === undefined) return next()
+    if (policy === undefined && failure.status !== 400) return next()
     const llmRetryProjectionHandle = await projectionReady
     if (signal.aborted || ctx.fiber.uid === null || lifetime.signal.aborted) return
+    if (failure.status === 400) {
+      const previous = llmRetryProjectionHandle.stateOf(agent.session)[
+        retryStateKey(provider, HTTP_BAD_REQUEST_POLICY_KEY)
+      ]
+      const previousRetry = previous?.retry ?? 0
+      if (previousRetry >= HTTP_BAD_REQUEST_RETRY_POLICY.maxRetries) return
+      const retry = previousRetry + 1
+      return backoff(
+        agent,
+        turn,
+        step,
+        failure,
+        provider,
+        HTTP_BAD_REQUEST_RETRY_POLICY,
+        HTTP_BAD_REQUEST_POLICY_KEY,
+        retry,
+        previous?.retryId ?? brandString<RetryId>(randomUUID()),
+        HTTP_BAD_REQUEST_RETRY_POLICY.initialDelayMs,
+        signal,
+      )
+    }
+    if (policy === undefined) return next()
     const idleTimeout = failure.code === STREAM_IDLE_TIMEOUT_CODE
     const effectivePolicy: ResolvedRetryPolicy = idleTimeout
       ? {

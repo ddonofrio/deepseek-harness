@@ -919,11 +919,11 @@ describe('mapStopReason / mapUsage', () => {
     expect(mapStopReason(assistant({
       stopReason: 'error',
       errorMessage: 'HTTP 400: input exceeds the model context window limit',
-    }))).toMatchObject({ kind: 'error', failure: { code: CONTEXT_WINDOW_EXCEEDED_CODE } })
+    }))).toMatchObject({ kind: 'error', failure: { code: CONTEXT_WINDOW_EXCEEDED_CODE, status: 400 } })
     expect(mapStopReason(assistant({
       stopReason: 'error',
       errorMessage: 'HTTP 400: request too large for model context',
-    }))).toMatchObject({ kind: 'error', failure: { code: CONTEXT_WINDOW_EXCEEDED_CODE } })
+    }))).toMatchObject({ kind: 'error', failure: { code: CONTEXT_WINDOW_EXCEEDED_CODE, status: 400 } })
     expect(mapStopReason(assistant({
       stopReason: 'error',
       errorMessage: 'HTTP 400: invalid input: temperature exceeds maximum allowed value',
@@ -949,8 +949,9 @@ describe('mapStopReason / mapUsage', () => {
     ['a leading 401', '401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}', 'AUTH'],
     ['a leading 429', '429 Too Many Requests: slow down', 'RATE_LIMIT'],
   ] as const)('classifies %s by its leading response status', (_label, errorMessage, code) => {
+    const status = Number(/^[45]\d\d/.exec(errorMessage)?.[0])
     expect(mapStopReason(assistant({ stopReason: 'error', errorMessage })))
-      .toEqual({ kind: 'error', failure: { message: errorMessage, code } })
+      .toEqual({ kind: 'error', failure: { message: errorMessage, code, status } })
   })
 
   it.each([

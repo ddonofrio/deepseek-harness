@@ -471,7 +471,7 @@ describe('PiAiAdapter provider routing', () => {
     const server = await mockServer([{ status, body: JSON.stringify({ error: { message: `provider ${status}` } }) }])
     const ctx = await harness(server.url)
     const result = await assemble(ctx, { model: 'deepseek-flash', messages: [] })
-    expect(result.finish).toMatchObject({ kind: 'error', failure: { code } })
+    expect(result.finish).toMatchObject({ kind: 'error', failure: { code, status } })
     expect(server.paths).toEqual(['/chat/completions'])
   })
 
@@ -495,7 +495,7 @@ describe('PiAiAdapter provider routing', () => {
       },
     })
     const result = await assemble(ctx, { provider: 'gateway', model: 'gateway-model', messages: [] })
-    expect(result.finish).toEqual({ kind: 'error', failure: { message: `500 ${body}`, code: 'SERVER' } })
+    expect(result.finish).toEqual({ kind: 'error', failure: { message: `500 ${body}`, code: 'SERVER', status: 500 } })
   })
 
   it('uses the resolved catalog context window for usage-based overflow detection', async () => {
