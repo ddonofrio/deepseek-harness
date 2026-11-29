@@ -725,6 +725,7 @@ describe('dsh-tool-subagent local activation', () => {
   /** Boot the real continuable stack without any model-facing follow-up adapter. */
   async function continuableSetup(
     options: Pick<toolConfig, 'modelSelection' | 'modelDiscovery' | 'codingPair' | 'maxDepth' | 'agentOptions'> = {},
+    childRun: 'complete' | 'hang' = 'complete',
   ) {
     const { modelSelection } = options
     const ctx = new Context()
@@ -737,15 +738,16 @@ describe('dsh-tool-subagent local activation', () => {
     await ctx.plugin(SubagentRuntime)
     const spawn = await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
     const toolFiber = await ctx.plugin(tool, { provider: 'spawn', ...options })
-    ctx.llm.registerAdapter(['mock'], new MockAdapter([
-      textResponse('continuable answer'),
-    ], modelSelection ? {
-      efforts: [
-        { id: brandString<ReasoningEffortId>('low'), name: 'Low' },
-        { id: brandString<ReasoningEffortId>('high'), name: 'High' },
-      ],
-      defaultEffort: brandString<ReasoningEffortId>('low'),
-    } : undefined))
+    ctx.llm.registerAdapter(['mock'], new MockAdapter(
+      childRun === 'hang' ? ['hang'] : [textResponse('continuable answer')],
+      modelSelection ? {
+        efforts: [
+          { id: brandString<ReasoningEffortId>('low'), name: 'Low' },
+          { id: brandString<ReasoningEffortId>('high'), name: 'High' },
+        ],
+        defaultEffort: brandString<ReasoningEffortId>('low'),
+      } : undefined,
+    ))
     const parent = await ctx.agentLoop.create(brandString<SessionId>('parent'), { provider: 'mock', model: 'mock' })
     return { ctx, parent, spawn, toolFiber }
   }
@@ -851,9 +853,12 @@ describe('dsh-tool-subagent local activation', () => {
     }
   }
 
-  it('keeps workspace tools available and publishes one session-local coordination directory', async () => {
-    const { ctx, parent, toolFiber } = await continuableSetup({ codingPair: true })
+  it('keeps workspace tools available and changes the reminder when coder is running', async () => {
+    const { ctx, parent, toolFiber } = await continuableSetup({ codingPair: true }, 'hang')
     const inspect = inspectWorkspace(ctx, parent)
+    ctx.tools.register(defineContentToolFixture({
+      name: 'wait_agent', description: 'Wait for agent input.', parameters: {}, execute: async () => [],
+    }))
     const contexts = (await ctx.systemPrompt.assemble(assembleContextFor(parent))).contexts
     expect(contexts.find(value => value.name === 'coding-pair-coordination')?.text)
       .toContain('Coding-pair coordination directory: `.agents/pair/session-parent`')
@@ -862,14 +867,19 @@ describe('dsh-tool-subagent local activation', () => {
     const firstInspection = await inspect(1, 1, 'read')
     expect(firstInspection.additionalContexts?.flatMap(message => message.content
       .filter(block => block.type === 'text').map(block => block.text))).toEqual([
-      expect.stringContaining('You are the planning lead.'),
+      expect.stringContaining('Start coder with subagent'),
     ])
     expect(ctx.tools.get('read', parent)).toBeDefined()
+    const started = await startCodingPartner(ctx, parent)
+    expect(started.value).toEqual({ kind: 'activation', name: 'coder' })
+    const [child] = ctx.sessionProjections.snapshot(parent.session).values.subagentCatalog ?? []
+    await vi.waitFor(() => { expect(ctx.agents.get(child!.id)?.status).toBe('running') })
     const secondInspection = await inspect(1, 2, 'bash')
-    expect(secondInspection.additionalContexts?.flatMap(message => message.content
-      .filter(block => block.type === 'text').map(block => block.text))).toEqual([
-      expect.stringContaining('call subagent if the partner has not started'),
-    ])
+    const reminder = secondInspection.additionalContexts?.[0]
+    expect(reminder?.source).toMatchObject({ kind: 'coding-pair-lead-reminder', summary: 'Wait for coder' })
+    expect(reminder?.content).toEqual([expect.objectContaining({
+      type: 'text', text: expect.stringContaining('wait_agent({ timeout_ms: 3600000 })'),
+    })])
     expect(ctx.tools.get('glob', parent)).toBeDefined()
     expect(ctx.tools.get('subagent', parent)).toBeDefined()
     parent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })

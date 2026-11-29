@@ -30,9 +30,12 @@ const CODER_NAME = 'coder'
 const LEAD_PLANNING_TOOLS = new Set([
   'apply_patch', 'bash', 'edit', 'glob', 'grep', 'pwsh', 'read', 'read_image', 'write',
 ])
-const LEAD_PLANNING_REMINDER = 'You are the planning lead. Use repository tools only to gather enough context to define and review the work. '
-  + 'Delegate investigation and implementation to coder: call subagent if the partner has not started, or send the next assignment with send_message. '
-  + 'Do not continue doing the coder’s work yourself.'
+const LEAD_PLANNING_PREFIX = 'You are the planning lead. Use repository tools only to gather enough context to define and review the work. '
+
+interface LeadPlanningReminder {
+  readonly summary: string
+  readonly text: string
+}
 
 type AssignmentReceipt = { kind: 'activation' | 'duplicate' | 'queued'; name: string }
 
@@ -87,6 +90,33 @@ export function registerCodingPair(
   }
   const partnerOf = (parent: Agent) => childrenOf(parent).find(child => child.mode === 'continuable')
   const canStart = (agent: Agent) => delegationDepthOf(agent) === 0 && childrenOf(agent).length === 0
+  const planningReminder = (parent: Agent, waitAvailable: boolean): LeadPlanningReminder => {
+    const partner = partnerOf(parent)
+    if (partner === undefined) {
+      return {
+        summary: 'Start coder',
+        text: LEAD_PLANNING_PREFIX
+          + 'Start coder with subagent and delegate the investigation or implementation. '
+          + 'Do not continue doing the coder’s work yourself.',
+      }
+    }
+    if (ctx.get('agents')?.get(partner.id)?.status === 'running') {
+      return {
+        summary: 'Wait for coder',
+        text: LEAD_PLANNING_PREFIX
+          + (waitAvailable
+            ? 'Coder is running. Call wait_agent({ timeout_ms: 3600000 }) to wait for its completion notification. '
+            : 'Coder is running. End your turn so its completion notification starts the next turn. ')
+          + 'Do not poll or continue doing the coder’s work yourself.',
+      }
+    }
+    return {
+      summary: 'Assign coder',
+      text: LEAD_PLANNING_PREFIX
+        + 'Coder is inactive. Send the next investigation or implementation assignment with send_message. '
+        + 'Do not continue doing the coder’s work yourself.',
+    }
+  }
 
   ctx.systemPrompt.context({
     name: 'coding-pair-coordination',
@@ -107,9 +137,13 @@ export function registerCodingPair(
     if (exec.agent === undefined || exec.parent !== undefined || delegationDepthOf(exec.agent) > 0
       || !LEAD_PLANNING_TOOLS.has(exec.name) || reminded.has(exec.agent.session)) return downstream
     reminded.add(exec.agent.session)
+    const guidance = planningReminder(
+      exec.agent,
+      ctx.tools.get('wait_agent', exec.agent, exec.toolSet) !== undefined,
+    )
     const reminder = createUserMessage({
-      content: [{ type: 'text', text: LEAD_PLANNING_REMINDER }],
-      source: { kind: 'coding-pair-lead-reminder', form: 'notice', summary: 'Delegate to coder' },
+      content: [{ type: 'text', text: guidance.text }],
+      source: { kind: 'coding-pair-lead-reminder', form: 'notice', summary: guidance.summary },
     })
     return { ...downstream, additionalContexts: [reminder, ...(downstream.additionalContexts ?? [])] }
   })
