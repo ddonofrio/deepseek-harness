@@ -752,7 +752,7 @@ describe('sandbox escalation through the generic task producer', () => {
     await expect(ctx.plugin(ToolBash)).rejects.toThrow('tool-bash: the mounted bash executor confines but ctx.sandboxPolicy is missing')
   })
 
-  it('advertises the sandbox fields and validates their pairing', async () => {
+  it('advertises the sandbox fields and validates requested escalations', async () => {
     const { ctx } = await setupSandboxed()
     const schema = ctx.tools.schemas().find(item => item.name === 'bash')!
     const properties = schema.parameters.properties as Record<string, { enum?: string[]; description?: string }>
@@ -761,7 +761,6 @@ describe('sandbox escalation through the generic task producer', () => {
 
     for (const args of [
       { command: 'true', description: 'd', sandbox_permissions: 'workspace-write' },
-      { command: 'true', description: 'd', justification: 'why' },
       { command: 'true', description: 'd', sandbox_permissions: 'workspace-write', justification: ' ' },
     ]) {
       expect(await call(ctx, 'bash', args)).toMatchObject({
@@ -771,7 +770,7 @@ describe('sandbox escalation through the generic task producer', () => {
     }
   })
 
-  it.each([undefined, '', ' \t\n'])('runs without escalation for justification %j', async (justification) => {
+  it.each([undefined, '', ' \t\n', 'unused reason'])('runs without escalation for orphan justification %j', async (justification) => {
     const { ctx, bash } = await setupSandboxed(true)
     try {
       const prompted = vi.fn()

@@ -1143,14 +1143,17 @@ describe('sandbox escalation API (write/edit)', () => {
     expect(text(result)).toContain('no agent to route it through')
   })
 
-  it('rejects the escalation argument pairing (one field without the other)', async () => {
-    const { ctx } = await setupConfining()
+  it('requires a reason for a requested mode and ignores a reason without one', async () => {
+    const { ctx, fs } = await setupConfining({ approval: true })
     const missing = await call(ctx, 'write', { file_path: 'a.txt', content: 'x', sandbox_permissions: 'danger-full-access' }, escalationAgent())
     expect(missing.isError).toBe(true)
     expect(text(missing)).toContain('sandbox_permissions requires a justification')
+    const prompted = vi.fn(() => Promise.resolve('allowed-once' as const))
+    ctx.on('approval/request', prompted)
     const orphan = await call(ctx, 'write', { file_path: 'a.txt', content: 'x', justification: 'why' }, escalationAgent())
-    expect(orphan.isError).toBe(true)
-    expect(text(orphan)).toContain('justification is only valid together with sandbox_permissions')
+    expect(orphan.isError, text(orphan)).toBe(false)
+    expect(fs.stamped.at(-1)?.mode).toBe('workspace-write')
+    expect(prompted).not.toHaveBeenCalled()
   })
 
   it.each([

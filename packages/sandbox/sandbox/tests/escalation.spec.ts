@@ -45,16 +45,17 @@ describe('the strictly-wider ladder', () => {
 })
 
 describe('validateEscalationArgs', () => {
-  it('accepts neither field, or both with a non-empty justification', () => {
+  it('accepts no request, an orphan justification, or a complete request', () => {
     expect(() => { validateEscalationArgs(undefined, undefined) }).not.toThrow()
+    expect(() => { validateEscalationArgs(undefined, 'unused reason') }).not.toThrow()
+    expect(() => { validateEscalationArgs(undefined, '   ') }).not.toThrow()
     expect(() => { validateEscalationArgs('workspace-write', 'because the workspace needs it') }).not.toThrow()
   })
 
-  it('rejects one field without the other, and a blank justification', () => {
+  it('rejects a requested mode with a missing or blank justification', () => {
     expect(() => { validateEscalationArgs('workspace-write', undefined) }).toThrow(/requires a justification/)
-    expect(() => { validateEscalationArgs(undefined, 'orphan reason') }).toThrow(/only valid together with sandbox_permissions/)
     expect(() => { validateEscalationArgs('workspace-write', '   ') }).toThrow(/non-empty sentence/)
-    for (const [mode, justification] of [['workspace-write', undefined], [undefined, 'orphan reason'], ['workspace-write', '   ']] as const) {
+    for (const [mode, justification] of [['workspace-write', undefined], ['workspace-write', '   ']] as const) {
       const error = thrown(() => { validateEscalationArgs(mode, justification) })
       expect(error).toBeInstanceOf(SandboxEscalationError)
       expect(error).toEqual(escalationError('SANDBOX_ESCALATION_INVALID_ARGUMENT'))

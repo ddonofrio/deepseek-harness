@@ -23,8 +23,8 @@ import type { SandboxMode } from './index.ts'
 
 /**
  * Every {@link SandboxEscalationError} code:
- * - `SANDBOX_ESCALATION_INVALID_ARGUMENT` — the escalation fields are unpaired, the justification is blank, or the
- *   target is not strictly wider than the call's effective mode; the model corrects the request.
+ * - `SANDBOX_ESCALATION_INVALID_ARGUMENT` — a requested mode lacks a usable justification, or the target is not
+ *   strictly wider than the call's effective mode; the model corrects the request.
  * - `SANDBOX_ESCALATION_UNAVAILABLE` — the composition cannot ask for approval: no approval service, no calling Agent,
  *   or no approval channel.
  * - `SANDBOX_ESCALATION_REJECTED` — the user declined the escalation; the operation stays denied.
@@ -77,10 +77,10 @@ export const WIDER_MODES: Record<string, readonly SandboxMode[]> = {
 export const ESCALATION_TARGETS: readonly SandboxMode[] = ['workspace-write', 'danger-full-access']
 
 /**
- * Validate the escalation argument pairing a tool schema cannot express:
- * `sandbox_permissions` and `justification` travel together — an approval
- * prompt without a reason, or a reason driving nothing, is a malformed ask —
- * and the justification must be a non-empty sentence.
+ * Validate the escalation requirements a tool schema cannot express. A
+ * `sandbox_permissions` request requires a non-empty `justification`. A
+ * justification without a requested mode carries no authority and is accepted;
+ * the consumer continues under its standing policy without approval.
  * A violation throws {@link SandboxEscalationError} `SANDBOX_ESCALATION_INVALID_ARGUMENT`.
  * @param sandboxPermissions - the raw `sandbox_permissions` argument, if given.
  * @param justification - the raw `justification` argument, if given.
@@ -89,10 +89,7 @@ export function validateEscalationArgs(sandboxPermissions: string | undefined, j
   if (sandboxPermissions !== undefined && justification === undefined) {
     throw new SandboxEscalationError('invalid escalation: sandbox_permissions requires a justification', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')
   }
-  if (justification !== undefined && sandboxPermissions === undefined) {
-    throw new SandboxEscalationError('invalid escalation: justification is only valid together with sandbox_permissions', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')
-  }
-  if (justification !== undefined && justification.trim().length === 0) {
+  if (sandboxPermissions !== undefined && justification !== undefined && justification.trim().length === 0) {
     throw new SandboxEscalationError('invalid justification: expected a non-empty sentence', 'SANDBOX_ESCALATION_INVALID_ARGUMENT')
   }
 }

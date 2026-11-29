@@ -3116,10 +3116,9 @@ describe('per-program execution controls', () => {
 
   it.each([
     { sandbox_permissions: 'workspace-write' },
-    { justification: 'Need writes' },
     { sandbox_permissions: 'workspace-write', justification: ' ' },
     { sandbox_permissions: 'read-only', justification: 'No widening' },
-  ])('rejects invalid escalation pairing or mode: %j', async (args) => {
+  ])('rejects an invalid escalation request or mode: %j', async (args) => {
     const { ctx, runtime, execute } = await controlledSetup()
     const ask = vi.fn(() => Promise.resolve<ApprovalOutcome>('allowed-once'))
     ctx.on('approval/request', ask)
@@ -3127,6 +3126,18 @@ describe('per-program execution controls', () => {
       expect((await execute(args)).isError).toBe(true)
       expect(ask).not.toHaveBeenCalled()
       expect(runtime.lastRequest).toBeUndefined()
+    } finally { await ctx.fiber.dispose() }
+  })
+
+  it('runs under the standing policy when justification has no requested mode', async () => {
+    const { ctx, runtime, agent, execute } = await controlledSetup()
+    const ask = vi.fn(() => Promise.resolve<ApprovalOutcome>('allowed-once'))
+    ctx.on('approval/request', ask)
+    try {
+      expect((await execute({ justification: 'Unused reason' })).isError).toBe(false)
+      expect(runtime.lastRequest?.stateOwner).toBe(agent)
+      expect(runtime.lastRequest?.sandboxPolicy?.mode).toBe('read-only')
+      expect(ask).not.toHaveBeenCalled()
     } finally { await ctx.fiber.dispose() }
   })
 
