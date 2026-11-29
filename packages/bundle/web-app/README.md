@@ -67,7 +67,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 The `standard`, `cordis`, and `ptc` presets set `config.interrupt: false` on their `tool-subagent-control` rows. To expose `interrupt_agent`, including in Team mode, override the relevant preset declaration as described in the [migration steps](../../../docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.md); changing the disabled Host row does not change preset tools.
 
-In Pair of coders mode (`pair`), the lead and one partner take turns researching and editing the same workspace. The lead verifies and delivers the combined result. The [delegation tool](../../subagent/tool-subagent/README.md) handles the handoff.
+In Pair of coders mode (`pair`), the lead and one partner take turns researching and editing the same workspace. The lead decides their internal split, verifies the work, and delivers the combined result. The [delegation tool](../../subagent/tool-subagent/README.md) creates the partner and handles the handoff; Agent Teamwork adds the shared task board but is not required to form the pair.
 
 <a id="public-deployments"></a>
 ### Listening, trust, and public deployments
@@ -98,7 +98,7 @@ When you launch `dsh --profile web` over SSH, the URL line still prints but the 
 
 ### Per-session agent setup
 
-Each browser session selects a shipped preset (`standard` by default). The Agent presets settings page changes the default and edits preset child plugins; saves persist in `$DSH_HOME/profiles/web/cordis.patch.yml`. Standard, PTC, and Creator enable the plugin-management tool only when the Host provides an editable profile.
+Each browser session selects a shipped preset (`pair` by default). New Pair of coders roots also start with Agent Teamwork on; other presets start with it off. A saved preset default and an existing Session's saved Team selection take precedence. The Agent presets settings page changes the default and edits preset child plugins; saves persist in `$DSH_HOME/profiles/web/cordis.patch.yml`. Standard, PTC, and Creator enable the plugin-management tool only when the Host provides an editable profile.
 
 Both modes expose read-only runtime inspection through `cordis_inspect`; see [its context effects](../../extensions/tool-cordis/README.md#model-experience). Standard, PTC, and Creator include the `dsh-doc` skill for questions about DSH and requested plugin or preset work. It guides the agent to the installed version's documentation and source. See [Model Experience](#model-experience) for loading and context effects.
 

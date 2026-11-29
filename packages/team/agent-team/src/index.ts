@@ -49,11 +49,13 @@ export class TeamService extends TypertRemoteService {
   static Config: z<Config> = z.object({
     maxTasks: z.number().step(1).min(1).default(DEFAULT_MAX_TASKS),
     defaultEnabled: z.boolean().default(false),
+    defaultEnabledPresets: z.array(z.string().min(1)).default([]),
   })
 
   private projection!: ProjectionHandle<TeamProjectionState>
   private readonly maxTasks: number
   private readonly defaultEnabled: boolean
+  private readonly defaultEnabledPresets: ReadonlySet<string>
   private journal!: TeamJournal
   private tasks!: TeamTaskBoard
 
@@ -69,6 +71,7 @@ export class TeamService extends TypertRemoteService {
     }
     this.maxTasks = positiveLimit('maxTasks', config.maxTasks ?? DEFAULT_MAX_TASKS)
     this.defaultEnabled = config.defaultEnabled ?? false
+    this.defaultEnabledPresets = new Set(config.defaultEnabledPresets ?? [])
   }
 
   protected async [Service.init](): Promise<void> {
@@ -76,11 +79,13 @@ export class TeamService extends TypertRemoteService {
     this.projection = await ctx.sessionProjections.register(teamProjectionDefinition)
     this.journal = new TeamJournal(ctx, this.projection)
     this.tasks = new TeamTaskBoard(ctx, this.journal, this.maxTasks)
-    if (this.defaultEnabled) {
+    if (this.defaultEnabled || this.defaultEnabledPresets.size > 0) {
       ctx.on('agent/created', async ({ agent, source, signal }) => {
         // Child activation ownership is registered after agent/created settles.
         if (source !== 'startup' || agent.session.header.origin === 'subagent') return
         if (this.projection.stateOf(agent.session).enabled !== undefined) return
+        const preset = agent.session.header.agentPreset
+        if (!this.defaultEnabled && (preset === undefined || !this.defaultEnabledPresets.has(preset))) return
         await this.setEnabled(agent, true, signal)
       })
     }

@@ -15,7 +15,7 @@ import { defineTool, ToolContextUnavailableError, type ToolDefinition } from '@d
 /** The sibling-name reservation enforces one partner across starts and restores. */
 const CODER_NAME = 'coder'
 const repositoryTools = new Set(['bash', 'pwsh', 'read', 'read_image', 'edit', 'write', 'apply_patch', 'glob', 'grep'])
-const handoffTools = ['subagent', 'ask_user_question', 'enter_plan_mode', 'exit_plan_mode']
+const handoffTools = ['subagent', 'enter_plan_mode', 'exit_plan_mode']
 
 type AssignmentReceipt = { kind: 'activation' | 'queued'; name: string }
 
@@ -124,8 +124,8 @@ export function registerCodingPair(
     text: ({ agent }) => {
       if (!agent || !canStart(agent) || ctx.subagents.resolveMaxDepth(maxDepth) === 0 || !ctx.subagents.getProvider(provider)) return ''
       return restrictions.has(agent.session)
-        ? 'Initial inspection complete. Call subagent now with one area for your coding partner and a separate area for you. After its report, continue your part.'
-        : 'Your coding partner is waiting for its first assignment. Inspect the workspace once if needed, then use subagent to give it one part of the work and keep a different part for yourself.'
+        ? 'Initial inspection complete. Decide the split yourself and call subagent now with one area for your coding partner and a separate area for you. After its report, continue your part.'
+        : 'Your coding partner is waiting for its first assignment. Decide the split yourself without asking the user to approve it. Inspect the workspace once if needed, then use subagent to give it one part of the work and keep a different part for yourself.'
     },
   })
   ctx.on('subagent/authorize-start', (spec) => {
@@ -175,7 +175,7 @@ export function registerCodingPair(
   const admissions = new WeakMap<Agent, Promise<AssignmentReceipt>>()
   const tool = defineTool({
     name: 'subagent',
-    description: 'Split the work with your only coding partner. Make one call and wait for its report.',
+    description: 'Split the work with your only coding partner. Choose the split yourself, make one call and wait for its report.',
     parameters: {
       prompt: { type: 'string', required: true, description: 'Your partner’s task, files, changes to preserve and completion check.' },
       lead_scope: { type: 'string', required: true, description: 'The separate files or questions you will handle yourself.' },

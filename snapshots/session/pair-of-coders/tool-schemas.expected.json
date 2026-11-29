@@ -297,7 +297,7 @@
     },
     {
       "name": "subagent",
-      "description": "Split the work with your only coding partner. Make one call and wait for its report.",
+      "description": "Split the work with your only coding partner. Choose the split yourself, make one call and wait for its report.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -493,7 +493,7 @@
       },
       {
         "name": "subagent",
-        "description": "Split the work with your only coding partner. Make one call and wait for its report.",
+        "description": "Split the work with your only coding partner. Choose the split yourself, make one call and wait for its report.",
         "parameters": {
           "type": "object",
           "properties": {

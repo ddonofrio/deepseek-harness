@@ -603,7 +603,8 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
   ])
   const handle = await ctx.agents.create({
     sessionId: brandString<SessionId>('shipped-composition'),
-    setup: agentCtx => ctx.agentPresets.mount(agentCtx).then(() => undefined),
+    meta: { agentPreset: 'standard' },
+    setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'standard').then(() => undefined),
   })
   try {
     const names = ctx.tools.schemas(handle.agent).map(schema => schema.name).sort()

@@ -67,7 +67,7 @@ WebApp 拥有 `printUrl` 与 `openBrowser`。本组合启用 URL 打印，并把
 
 `standard`、`cordis` 和 `ptc` 三个 preset 在各自的 `tool-subagent-control` 行中设置 `config.interrupt: false`。如需提供 `interrupt_agent`（也适用于 Team 模式），按[迁移步骤](../../../docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.zh.md)覆盖相应 preset 声明；修改已禁用的 Host 行不会改变 preset 的工具。
 
-在双人协作模式（`pair`）中，主导 Agent 与一名搭档轮流调研、编辑同一工作区；主导 Agent 检查并交付完整结果。[委派工具](../../subagent/tool-subagent/README.zh.md)负责交接。
+在双人协作模式（`pair`）中，主导 Agent 与一名搭档轮流调研、编辑同一工作区；主导 Agent 自行决定内部如何分工，检查工作并交付完整结果。[委派工具](../../subagent/tool-subagent/README.zh.md)创建搭档并负责交接；智能体团队协作添加共享任务板，但不是组成双人搭档的必要条件。
 
 <a id="public-deployments"></a>
 ### 监听、信任与公开部署
@@ -98,7 +98,7 @@ dsh --profile web --no-open --host "$(hostname -i | awk '{print $1}')" --public-
 
 ### 按会话的 agent 设置
 
-每个浏览器会话选择一个随发行版交付的 preset（默认 `standard`）。Agent 预设设置页可更改默认项并编辑预设的子插件；保存结果持久化到 `$DSH_HOME/profiles/web/cordis.patch.yml`。只有 Host 提供可编辑的 profile 时，标准模式、PTC 模式和 Creator 才会启用插件管理工具。
+每个浏览器会话选择一个随发行版交付的 preset（默认 `pair`）。新的双人协作根会话还会开启智能体团队协作；其他 preset 默认关闭该功能。已保存的 preset 默认项和现有 Session 保存的 Team 选择优先。Agent 预设设置页可更改默认项并编辑预设的子插件；保存结果持久化到 `$DSH_HOME/profiles/web/cordis.patch.yml`。只有 Host 提供可编辑的 profile 时，标准模式、PTC 模式和 Creator 才会启用插件管理工具。
 
 两种模式均通过 `cordis_inspect` 提供只读运行时检查；参见[其上下文影响](../../extensions/tool-cordis/README.zh.md#model-experience)。标准模式、PTC 模式和创造模式包含 `dsh-doc` skill，用于 DSH 相关问题以及你要求的插件或预设工作。该 skill 引导 agent 查阅已安装版本的文档和源码。加载方式及其对上下文的影响参见[模型体验](#model-experience)。
 

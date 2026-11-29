@@ -647,6 +647,12 @@
 - id: tool-web
   disabled: true
 
+# Pair of coders is the Web default; only that preset starts with Teamwork on.
+- id: agent-team
+  config:
+    maxTasks: 256
+    defaultEnabledPresets: [pair]
+
 # The preset selection registry. The shipped preset declarations follow as
 # separate patch files under `presets/`, listed after this file in
 # `package.json` `dsh.bundle.patch`.
@@ -654,4 +660,4 @@
     - id: agent-preset-registry
       name: '@deepseek-ai/dsh-agent-preset-registry'
       config:
-        default: standard
+        default: pair

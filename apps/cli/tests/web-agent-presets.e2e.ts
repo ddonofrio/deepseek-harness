@@ -167,7 +167,7 @@ async function bootWeb(
       { id: 'directory-picker-browse', name: '@deepseek-ai/dsh-host-directory-picker-browse' },
       { id: 'ui-directory-picker-browse', name: '@deepseek-ai/dsh-client-ui-directory-picker-browse' },
     ] },
-    { id: 'agent-preset-registry', config: { default: 'standard' } },
+    { id: 'agent-preset-registry', config: { default: 'pair' } },
     ...extra,
   ]
   const home = profileHome
@@ -284,10 +284,30 @@ describe('the shipped Web composition', () => {
 
   it('supplies the shipped presets from the system root', async () => {
     const listed = await ctx.agentPresets.list()
+    const registry = composeEntries([webPatches('shipped preset default')])
+      .find(row => row.id === 'agent-preset-registry')
 
     expect(listed.map(preset => preset.id).sort()).toEqual(['cordis', 'minimal', 'pair', 'ptc', 'standard'])
     expect(listed.every(preset => !('path' in preset))).toBe(true)
-    expect(ctx.agentPresets.defaultId).toBe('standard')
+    expect((registry?.config as { default?: string } | undefined)?.default).toBe('pair')
+    expect(ctx.agentPresets.defaultId).toBe('pair')
+  })
+
+  it('enables Teamwork by default only for new Pair of coders roots', async () => {
+    for (const [preset, enabled] of [['pair', true], ['standard', false]] as const) {
+      const handle = await ctx.agents.create({
+        sessionId: brandString<SessionId>(`preset-team-default-${preset}-${randomUUID()}`),
+        meta: { agentPreset: preset },
+        setup: agentCtx => ctx.agentPresets.mount(agentCtx, preset).then(() => undefined),
+      })
+      try {
+        expect(ctx.agentTeams.isEnabled(handle.agent)).toBe(enabled)
+        expect(handle.agent.session.ownEvents().filter(event => event.type === 'team/mode').map(event => event.data))
+          .toEqual(enabled ? [{ enabled: true }] : [])
+      } finally {
+        await handle.dispose()
+      }
+    }
   })
 
   it('shares a pair workspace with one continuing coder and routes clarifications to the lead', async () => {
@@ -345,6 +365,7 @@ describe('the shipped Web composition', () => {
       expect(JSON.stringify(adapter.requests[0]?.messages)).toContain('waiting for its first assignment')
       const afterInspection = adapter.requests.findLast(request => request.purpose === undefined)?.tools?.map(tool => tool.name)
       expect(afterInspection).toEqual(expect.arrayContaining(['subagent', 'glob']))
+      expect(afterInspection).not.toContain('ask_user_question')
       for (const name of ['read', 'read_image', 'grep', 'write', 'edit', 'apply_patch', 'bash', 'pwsh']) expect(afterInspection).not.toContain(name)
       expect(toolParameterNames(ctx, lead, 'subagent')).toEqual(['lead_scope', 'prompt'])
       const assignments = ['Review the docs.', 'Inspect the code.', 'Check the website.']
@@ -1494,7 +1515,7 @@ describe('a delegated child', () => {
 
 describe('the default preset as a user setting', () => {
   it('composes an unnamed session from the stored default, not the composed one', async () => {
-    expect(ctx.agentPresets.defaultId).toBe('standard')
+    expect(ctx.agentPresets.defaultId).toBe('pair')
 
     await ctx.settings.update(SETTINGS_NAMESPACE, { selectedDefault: 'minimal' })
     try {
@@ -1517,7 +1538,7 @@ describe('the default preset as a user setting', () => {
       await ctx.settings.replace(SETTINGS_NAMESPACE, {})
     }
 
-    expect(ctx.agentPresets.defaultId).toBe('standard')
+    expect(ctx.agentPresets.defaultId).toBe('pair')
   })
 })
 

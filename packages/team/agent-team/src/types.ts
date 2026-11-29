@@ -136,6 +136,8 @@ declare module '@deepseek-ai/dsh-llm' {
 export interface Config {
   /** Enable new roots without a saved selection before their first step; defaults to false. Resumes retain saved mode. */
   readonly defaultEnabled?: boolean
+  /** Enable new roots whose Session header records one of these Agent preset ids. Resumes retain saved mode. */
+  readonly defaultEnabledPresets?: string[]
   /** Maximum non-deleted tasks retained by one Team. */
   readonly maxTasks?: number
 }

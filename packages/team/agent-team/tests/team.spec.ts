@@ -129,6 +129,25 @@ describe('Tree-owned task boards', () => {
     expect(lead.session.ownEvents().filter(event => event.type === 'team/mode')).toEqual([])
   })
 
+  it('enables only new roots whose recorded Agent preset is configured', async () => {
+    const { ctx } = await setup([], { defaultEnabledPresets: ['pair'] }, false)
+    const pair = await ctx.agents.create({
+      sessionId: brandString<SessionId>('configured-pair-root'),
+      meta: { agentPreset: 'pair' },
+    })
+    const standard = await ctx.agents.create({
+      sessionId: brandString<SessionId>('configured-standard-root'),
+      meta: { agentPreset: 'standard' },
+    })
+    expect(durable(pair.agent).enabled).toBe(true)
+    expect(pair.agent.session.ownEvents().filter(event => event.type === 'team/mode').map(event => event.data))
+      .toEqual([{ enabled: true }])
+    expect(durable(standard.agent).enabled).toBeUndefined()
+    expect(standard.agent.session.ownEvents().filter(event => event.type === 'team/mode')).toEqual([])
+    await standard.dispose()
+    await pair.dispose()
+  })
+
   it.each([false, true])('preserves a selection saved during setup: %s', async (enabled) => {
     const { ctx } = await setup([], { defaultEnabled: true }, false)
     const handle = await ctx.agents.create({

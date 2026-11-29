@@ -64,7 +64,7 @@ kind: "package-reference"
 
 `maxDepth` 限制递归深度（`0` 禁止委派）；省略时，每次委派读取 Host 当前的 `subagent.maxDepth` 设置，初始值为 `1`。数值深度要求提供方具备 `depthLimit` 能力；`'provider-managed'` 把预算留给进程外提供方。工具在达到上限时仍然可见；每次尝试启动都会检查调用 agent 的当前深度，被拒绝时返回出错的工具结果。
 
-双人协作模式使用独立的[主导 Agent 指令](pair-of-coders/system/lead.md)和[搭档指令](pair-of-coders/system/coder.md)。主导 Agent 启动唯一的搭档 `coder` 时，在 `prompt` 中写明搭档的任务，在 `lead_scope` 中列出自己负责的文件或问题。双方都能看到主导 Agent 的分工。搭档使用主导 Agent 的模型。委派之前，主导 Agent 可以先检查工作区，也可以用 shell 命令查看共享工作树的状态。这批工具调用结束后，主导 Agent 还可以用 `glob` 再查找一批路径，然后交接首个任务或请用户做决定。交接后或下一回合开始时，主导 Agent 可以继续读取和编辑文件、运行 shell 命令。如果一次回复包含多个创建调用，首个调用会启动搭档。后续每次调用都会返回 `queued` 回执，任务按顺序交给同一搭档，每回合一个。搭档启动后，`send_message` 取代 `subagent`，双方可以提问、回答和交办新任务。
+双人协作模式使用独立的[主导 Agent 指令](pair-of-coders/system/lead.md)和[搭档指令](pair-of-coders/system/coder.md)。主导 Agent 启动唯一的搭档 `coder` 时，在 `prompt` 中写明搭档的任务，在 `lead_scope` 中列出自己负责的文件或问题。双方都能看到主导 Agent 的分工。智能体团队协作是可选项，只添加共享任务板；双人协作模式无需该功能即可创建搭档。委派之前，主导 Agent 可以先检查工作区，也可以用 shell 命令查看共享工作树的状态。这批工具调用结束后，主导 Agent 还可以用 `glob` 再查找一批路径，然后自行决定内部如何分工并交接首个任务，不要求用户批准分工。交接后或下一回合开始时，主导 Agent 可以继续读取和编辑文件、运行 shell 命令。搭档使用主导 Agent 的模型。如果一次回复包含多个创建调用，首个调用会启动搭档。后续每次调用都会返回 `queued` 回执，任务按顺序交给同一搭档，每回合一个。搭档启动后，`send_message` 取代 `subagent`，双方可以提问、回答和交办新任务。
 
 成功交接会结束发送方的回合，搭档工作时主导 Agent 仍可发送消息。每次从主导 Agent 交接时，`assignment` 包含当前任务，`leader_conversation` 按顺序保留全部用户和主导 Agent 的公开文字以及工具名称，包括当前回合和压缩之前的对话。工具参数、结果和推理不会进入该字段。
 
