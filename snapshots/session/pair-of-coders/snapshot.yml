@@ -8,7 +8,7 @@ workspace:
 header:
   class: pair-of-coders
   pin: true
-  changes: 2
-  promptChanges: 2
+  changes: 1
+  promptChanges: 0
   childSystemPrompts: [1]
   childToolSchemas: [1]

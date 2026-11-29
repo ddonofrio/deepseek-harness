@@ -73,7 +73,7 @@ export const guideEn = {
     'Expected output: a custom preset for new tasks. These review instructions guide the agent; permission settings determine which actions it can execute.',
   ].join('\n\n'),
   guidePairIntro: 'Describe the outcome you want and how you will check it. The lead decides how to split the work.',
-  guidePairExplanation: 'The lead inspects the project and shares investigation and implementation with one coding partner. Each handoff includes your conversation with the lead, the current state and a bounded assignment. The partner preserves existing edits and asks the lead about conflicts. The lead reviews the diff and runs the final checks.',
+  guidePairExplanation: 'The lead plans and reviews while one coding partner investigates and implements. Repository-tool results remind the lead to delegate instead of continuing the partner’s work. They use messages for brief coordination and temporary files under .agents/pair/ for detailed handoff notes. The partner preserves existing edits and asks the lead about conflicts. The lead reviews the result and runs the final checks.',
   guidePairUsage: '### Export sessions\n\n> Add Markdown export for sessions and test that it preserves multiline messages.',
 }
 
@@ -155,7 +155,7 @@ export const guideZh: Record<PresetGuideKey, string> = {
     '预期产出：可在新任务中选择的自定义模式。审查要求用于指导 Agent，实际可执行的操作仍由权限设置决定。',
   ].join('\n\n'),
   guidePairIntro: '请说明需要达成的目标以及验收方式。主导 Agent 会分配任务。',
-  guidePairExplanation: '主导 Agent 先检查项目，再与一名搭档分担调查和实现工作。每次交接都包含你与主导 Agent 的对话、当前进展和本次任务的范围。搭档会保留已有修改，遇到冲突时向主导 Agent 提问。主导 Agent 审查改动并完成最终验证。',
+  guidePairExplanation: '主导 Agent 负责规划和审查，一名搭档负责调研和实现。仓库工具的结果会提醒主导 Agent 进行委派，而不是继续代替搭档工作。双方使用消息进行简短协调，并在 .agents/pair/ 下用临时文件记录详细交接信息。搭档会保留已有修改，遇到冲突时向主导 Agent 提问。主导 Agent 审查结果并完成最终验证。',
   guidePairUsage: '### 导出会话\n\n> 添加会话导出为 Markdown 的功能，并测试多行消息能否完整保留。',
 }
 
@@ -181,7 +181,7 @@ export const guideJa = {
   'guideCordisExplanation': '### 作成できるもの\n\nクリエイターモードは DSH のカスタマイズに重点を置いています。読み取り専用のランタイム検査と dsh-doc のガイドを標準モードと共有しています。エージェントは機能や UI を追加するプラグインを作成することも、特定の作業向けにツールとプロンプトを組み合わせたプリセットを作成することもできます。\n\n### プラグインとモード\n\nプラグインはツール、サービス接続、UI エントリなど、DSH に機能を追加します。モードはエージェントプリセットであり、ツールを選択し、タスク内でのエージェントの動作を定義します。プラグインはカスタムプリセットに含めることができます。\n\n### 結果を反映させる方法\n\nソースコードを生成するだけでなく、エージェントにインストールと確認を依頼してください。プラグインは変更内容によっては即座に読み込まれるか、再起動が必要になる場合があります。新しく作成したプリセットは、新しいタスクを始めるときに選択されます。',
   'guideCordisUsage': '### UI を追加する\n\n> サイドバーにプロジェクトメモのエントリを追加する DSH プラグインを作成してください。このワークスペース内の Markdown ファイルを閲覧でき、選択したメモをプレビューできるようにしてください。インストールしてページが開くことを確認してください。\n\n期待される出力: 動作するエントリとプレビューページを備えた、インストール済みのプラグイン。残っている有効化手順があればそれも含みます。\n\n### ツールを追加する\n\n> このプロジェクトのテストレポートを読み、失敗したテストを要約するツールを備えたプラグインを作成してください。登録し、サンプルのレポートで確認してください。\n\n期待される出力: 呼び出し可能なツールを備えたプラグインと、確認済みのサンプル呼び出し。\n\n### 独自のモードを作成する\n\n> 標準モードをベースに「コードレビュー」モードを作成してください。潜在的なバグとテストの不足を優先し、ファイルパスと行番号を示し、ファイルを変更する前に確認を求めるようにしてください。選択可能なプリセットとして保存してください。\n\n期待される出力: 新しいタスク用のカスタムプリセット。これらのレビュー指示はエージェントを導くものであり、実行できる操作は権限設定によって決まります。',
   guidePairIntro: '目標と確認方法を伝えてください。リーダーが作業を分担します。',
-  guidePairExplanation: 'リーダーはプロジェクトを調べ、1 人のパートナーと調査や実装を分担します。引き継ぐ際は、あなたとリーダーの会話、進捗、担当範囲がパートナーに届きます。パートナーは既存の変更を保持し、指示が矛盾する場合はリーダーに確認します。最後にリーダーが差分を確認してテストします。',
+  guidePairExplanation: 'リーダーが計画とレビューを担当し、1 人のパートナーが調査と実装を担当します。リポジトリ用ツールの結果は、リーダーがパートナーの作業を続けず委譲するよう促します。短い連絡にはメッセージを使い、詳しい引き継ぎには .agents/pair/ 配下の一時ファイルを使います。パートナーは既存の変更を保持し、指示が矛盾する場合はリーダーに確認します。最後にリーダーが結果を確認してテストします。',
   guidePairUsage: '### セッションの書き出し\n\n> セッションを Markdown で書き出せるようにし、複数行のメッセージが保持されることをテストしてください。',
 } satisfies Record<keyof typeof guideEn, string>
 
@@ -259,7 +259,7 @@ export const guideEs = {
     'Resultado esperado: un ajuste preestableido personalizado para nuevas tareas. Estas instrucciones de revisión guían al agente; La configuración de permisos determina qué acciones puede ejecutar.',
   ].join('\n\n\n\n'),
   guidePairIntro: 'Describe el resultado que necesitas y cómo comprobarlo. El líder se encarga de repartir el trabajo.',
-  guidePairExplanation: 'El líder inspecciona el proyecto y comparte la investigación y la implementación con un único compañero. En cada encargo le pasa la conversación contigo, el estado del trabajo y su alcance. El compañero conserva las ediciones previas y consulta las dudas al líder. El líder revisa los cambios y ejecuta las comprobaciones finales.',
+  guidePairExplanation: 'El líder planifica y revisa mientras un único compañero investiga e implementa. Los resultados de las herramientas del repositorio recuerdan al líder que debe delegar en vez de seguir haciendo el trabajo del compañero. Usan mensajes para la coordinación breve y archivos temporales en .agents/pair/ para notas detalladas de traspaso. El compañero conserva las ediciones previas y consulta los conflictos al líder. El líder revisa el resultado y ejecuta las comprobaciones finales.',
   guidePairUsage: '### Exportar sesiones\n\n> Añade la exportación de sesiones a Markdown y comprueba que conserva los mensajes de varias líneas.',
 } satisfies typeof guideEn
 
@@ -337,7 +337,7 @@ export const guideFr = {
     "Résultat attendu : un préréglage personnalisé pour les nouvelles tâches. Ces instructions de révision guident l'agent ; les paramètres d'autorisation déterminent les actions qu'il peut exécuter.",
   ].join('\n\n\n\n'),
   guidePairIntro: 'Décrivez le résultat attendu et les critères de réussite. Le responsable répartit le travail.',
-  guidePairExplanation: 'Le responsable examine le projet et partage les recherches et les modifications avec un seul partenaire. Chaque mission précise le périmètre et les changements en cours et inclut votre conversation avec le responsable. Le partenaire préserve les modifications existantes et signale les conflits au responsable, qui relit les changements et effectue les vérifications finales.',
+  guidePairExplanation: 'Le responsable planifie et relit pendant qu’un seul partenaire examine et réalise les modifications. Les résultats des outils du dépôt rappellent au responsable de déléguer au lieu de poursuivre le travail du partenaire. Ils utilisent des messages pour les échanges brefs et des fichiers temporaires sous .agents/pair/ pour les notes détaillées. Le partenaire préserve les modifications existantes et signale les conflits au responsable, qui relit le résultat et effectue les vérifications finales.',
   guidePairUsage: '### Exporter des sessions\n\n> Ajoute un export des sessions au format Markdown et vérifie que les messages sur plusieurs lignes sont conservés.',
 } satisfies typeof guideEn
 
@@ -415,7 +415,7 @@ export const guideDe = {
     'Erwartete Ausgabe: eine benutzerdefinierte Voreinstellung für neue Aufgaben. Diese Überprüfungsanweisungen leiten den Agenten; Berechtigungseinstellungen bestimmen, welche Aktionen ausgeführt werden können.',
   ].join('\n\n\n\n'),
   guidePairIntro: 'Beschreiben Sie das gewünschte Ergebnis und die Abnahmekriterien. Der leitende Agent teilt die Arbeit auf.',
-  guidePairExplanation: 'Der leitende Agent verschafft sich einen Überblick und teilt Recherche und Umsetzung mit einem festen Partner. Jeder Auftrag enthält das Gespräch mit Ihnen, den Arbeitsstand und den Umfang der Aufgabe. Der Partner erhält vorhandene Änderungen und klärt Widersprüche mit dem leitenden Agenten. Dieser prüft die Änderungen und führt die abschließenden Tests durch.',
+  guidePairExplanation: 'Der leitende Agent plant und prüft, während ein fester Partner untersucht und implementiert. Ergebnisse der Repository-Werkzeuge erinnern den leitenden Agenten daran, zu delegieren, statt die Arbeit des Partners fortzusetzen. Für kurze Absprachen verwenden sie Nachrichten, für ausführliche Übergaben temporäre Dateien unter .agents/pair/. Der Partner bewahrt vorhandene Änderungen und klärt Konflikte mit dem leitenden Agenten. Dieser prüft das Ergebnis und führt die abschließenden Tests durch.',
   guidePairUsage: '### Sitzungen exportieren\n\n> Ergänze einen Markdown-Export für Sitzungen und teste, ob mehrzeilige Nachrichten erhalten bleiben.',
 } satisfies typeof guideEn
 
@@ -493,7 +493,7 @@ export const guideRu = {
     'Ожидаемый результат: индивидуальная настройка для новых задач. Эти инструкции по проверке помогут агенту; настройки разрешений определяют, какие действия он может выполнять.',
   ].join('\n\n\n\n'),
   guidePairIntro: 'Опишите, что нужно сделать и как проверить результат. Ведущий агент распределит работу.',
-  guidePairExplanation: 'Ведущий агент изучает проект и делит исследование и реализацию с одним напарником. Напарник получает вашу переписку с ведущим, сведения об уже внесённых изменениях и границы задания. Он сохраняет чужие правки и обращается к ведущему при противоречиях. Ведущий просматривает изменения и выполняет итоговые проверки.',
+  guidePairExplanation: 'Ведущий агент планирует и проверяет, а один напарник исследует и реализует изменения. Результаты инструментов репозитория напоминают ведущему делегировать работу, а не продолжать выполнять задачи напарника. Для коротких уточнений они используют сообщения, а для подробных заметок по передаче — временные файлы в .agents/pair/. Напарник сохраняет чужие правки и обращается к ведущему при противоречиях. Ведущий просматривает результат и выполняет итоговые проверки.',
   guidePairUsage: '### Экспорт сессий\n\n> Добавь экспорт сессий в Markdown и проверь, что многострочные сообщения сохраняются целиком.',
 } satisfies typeof guideEn
 
@@ -571,6 +571,6 @@ export const guidePt = {
     'Resultado esperado: uma predefinição personalizada para novas tarefas. Estas instruções de revisão orientam o agente; as configurações de permissão determinam quais ações ele pode executar.',
   ].join('\n\n\n\n'),
   guidePairIntro: 'Descreva o resultado desejado e como verificá-lo. O líder divide o trabalho.',
-  guidePairExplanation: 'O líder examina o projeto e divide a investigação e a implementação com um único parceiro. Cada tarefa inclui sua conversa com o líder, o estado atual do trabalho e o escopo da alteração. O parceiro preserva as mudanças existentes e consulta o líder em caso de conflito. O líder revisa as alterações e executa as verificações finais.',
+  guidePairExplanation: 'O líder planeja e revisa enquanto um único parceiro investiga e implementa. Os resultados das ferramentas do repositório lembram o líder de delegar em vez de continuar o trabalho do parceiro. Eles usam mensagens para coordenação breve e arquivos temporários em .agents/pair/ para notas detalhadas de passagem. O parceiro preserva as mudanças existentes e consulta o líder em caso de conflito. O líder revisa o resultado e executa as verificações finais.',
   guidePairUsage: '### Exportar sessões\n\n> Adicione a exportação de sessões em Markdown e teste se as mensagens com várias linhas são preservadas.',
 } satisfies typeof guideEn

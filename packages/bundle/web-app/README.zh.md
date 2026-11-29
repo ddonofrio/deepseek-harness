@@ -67,7 +67,7 @@ WebApp 拥有 `printUrl` 与 `openBrowser`。本组合启用 URL 打印，并把
 
 `standard`、`cordis` 和 `ptc` 三个 preset 在各自的 `tool-subagent-control` 行中设置 `config.interrupt: false`。如需提供 `interrupt_agent`（也适用于 Team 模式），按[迁移步骤](../../../docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.zh.md)覆盖相应 preset 声明；修改已禁用的 Host 行不会改变 preset 的工具。
 
-在双人协作模式（`pair`）中，主导 Agent 与一名搭档轮流调研、编辑同一工作区；主导 Agent 自行决定内部如何分工，检查工作并交付完整结果。[委派工具](../../subagent/tool-subagent/README.zh.md)创建搭档并负责交接；智能体团队协作添加共享任务板，但不是组成双人搭档的必要条件。
+在双人协作模式（`pair`）中，主导 Agent 负责规划和审查，一名搭档在同一工作区中负责调研和实现。仓库工具的结果会提醒主导 Agent 进行委派，而不是继续代替搭档工作。双方使用标准 subagent 消息进行简短协调，并使用 Session 专属的 `.agents/pair/` 目录记录详细交接信息。主导 Agent 检查最终结果，并在交付前删除临时记录。[委派工具](../../subagent/tool-subagent/README.zh.md)创建搭档；智能体团队协作添加共享任务板，但不是组成双人搭档的必要条件。
 
 <a id="public-deployments"></a>
 ### 监听、信任与公开部署

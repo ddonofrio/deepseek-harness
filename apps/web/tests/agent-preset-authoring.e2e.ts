@@ -58,7 +58,7 @@ describe('web e2e: preset roster guidance', () => {
     }
     await settings.getByRole('button', { name: '模式说明: 双人协作模式', exact: true }).click()
     const pair = page.getByRole('dialog', { name: '双人协作模式', exact: true })
-    await pair.getByText(/每次交接都包含你与主导 Agent 的对话/).waitFor()
+    await pair.getByText(/在 .agents\/pair\/ 下用临时文件记录详细交接信息/).waitFor()
     await pair.getByRole('tab', { name: '如何使用', exact: true }).click()
     await pair.getByRole('heading', { name: '导出会话', exact: true }).waitFor()
     await page.keyboard.press('Escape')

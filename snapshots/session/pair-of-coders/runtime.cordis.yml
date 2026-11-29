@@ -18,13 +18,15 @@
         plugins:
           - id: tool-subagent
             name: '@deepseek-ai/dsh-tool-subagent'
-            inject: [sessionQuery]
+            inject: [sessionProjections]
             config:
               provider: spawn
               codingPair: true
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
     - id: select-pair
       name: '../../../packages/test-support/session-snapshot/tests/fixtures/parent-agent-preset.ts'
       config:
         presets: [pair]
-    - id: settlement-order
-      name: '../subagent-spawn-in-process/settlement-order.mjs'

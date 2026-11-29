@@ -43,7 +43,7 @@ const delegationTools = new Set<ToolDefinition>()
 
 /** Config: which registered provider this tool delegates to, plus child defaults. */
 export interface Config extends PresetSelectionConfig {
-  /** Share coding work with one continuable partner in the same preset. Requires sessionQuery. */
+  /** Pair a planning lead with one continuable investigation and implementation partner. Requires sessionProjections. */
   codingPair?: boolean
   /** The `ctx.subagents` provider name to start runs on (e.g. `spawn`, `acp`). */
   provider: string
@@ -347,7 +347,6 @@ export function apply(ctx: Context, config: Config): void {
         unregister()
       }
     })
-    // oxlint-disable-next-line typescript/no-misused-promises -- Tool and guidance disposal are synchronous.
     mounted = { subagentProvider, definition, disposeTool }
   }
 

@@ -1,57 +1,66 @@
-/** Shared-workspace roles and the user-visible conversation delivered with each lead handoff. */
+/** Coding-pair roles, partner admission, and shared-workspace coordination. */
 import { readFileSync } from 'node:fs'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import { extractTextContent } from '@deepseek-ai/dsh-llm/message'
-import { scopeParentOf } from '@deepseek-ai/dsh-scope'
-import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
+import { createUserMessage, type ContentBlock } from '@deepseek-ai/dsh-llm'
+import type { Session } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-projection'
-import type {} from '@deepseek-ai/dsh-session-query'
 import { delegationDepthOf, SubagentError } from '@deepseek-ai/dsh-subagent'
 import { PERSONA_PREFIX_SECTION } from '@deepseek-ai/dsh-system-prompt'
-import { defineTool, ToolContextUnavailableError, type ToolDefinition } from '@deepseek-ai/dsh-tools'
+import {
+  defineTool,
+  ToolContextUnavailableError,
+  type PostToolDecision,
+  type ResolvedToolSet,
+  type ToolDefinition,
+} from '@deepseek-ai/dsh-tools'
+
+declare module '@deepseek-ai/dsh-llm' {
+  interface MessageSourceMap {
+    'coding-pair-lead-reminder': {
+      kind: 'coding-pair-lead-reminder'
+      form: 'notice'
+      summary: string
+    }
+  }
+}
 
 /** The sibling-name reservation enforces one partner across starts and restores. */
 const CODER_NAME = 'coder'
-const repositoryTools = new Set(['bash', 'pwsh', 'read', 'read_image', 'edit', 'write', 'apply_patch', 'glob', 'grep'])
-const handoffTools = ['subagent', 'enter_plan_mode', 'exit_plan_mode']
+const LEAD_PLANNING_TOOLS = new Set([
+  'apply_patch', 'bash', 'edit', 'glob', 'grep', 'pwsh', 'read', 'read_image', 'write',
+])
+const LEAD_PLANNING_REMINDER = 'You are the planning lead. Use repository tools only to gather enough context to define and review the work. '
+  + 'Delegate investigation and implementation to coder: call subagent if the partner has not started, or send the next assignment with send_message. '
+  + 'Do not continue doing the coder’s work yourself.'
 
-type AssignmentReceipt = { kind: 'activation' | 'queued'; name: string }
+type AssignmentReceipt = { kind: 'activation' | 'duplicate' | 'queued'; name: string }
+
+interface Admission {
+  key: string
+  result: Promise<AssignmentReceipt>
+}
 
 interface CodingPair {
   canStart(agent: Agent): boolean
   tool: ToolDefinition
 }
 
-function leaderConversation(events: readonly SessionEvent[]): Record<string, string>[] {
-  const conversation: Record<string, string>[] = []
-  for (const event of events) {
-    switch (event.type) {
-      case 'user/message': {
-        if (event.surfaceOp !== 'append' || event.data.source.kind !== 'user') break
-        const user = extractTextContent(event.data.content, { separator: '\n' })
-        if (user !== '') conversation.push({ user })
-        break
-      }
-      case 'assistant/message': {
-        const lead = extractTextContent(event.data.message.content, { separator: '\n' })
-        if (lead !== '') conversation.push({ lead })
-        break
-      }
-      case 'tool/call':
-        conversation.push({ tool: event.data.name })
-        break
-      default:
-        // Only public speech and tool names belong in the handoff.
-        break
-    }
-  }
-  return conversation
+/** Build the session-local directory used for detailed coordination notes. */
+function coordinationDirectory(root: Agent): string {
+  return `.agents/pair/session-${encodeURIComponent(root.id)}`
+}
+
+/** Build one readable assignment without copying the lead's conversation or tool history. */
+function assignmentContent(assignment: string, leadScope: string, directory: string): ContentBlock[] {
+  return [{
+    type: 'text',
+    text: `Assignment:\n${assignment}\n\nLead scope:\n${leadScope}\n\nCoordination directory:\n${directory}`,
+  }]
 }
 
 /**
- * Register both role prompts and direct messages to the other member of this pair.
+ * Register both coding-pair roles and the single-partner delegation tool.
  * @param ctx - preset scope shared by the lead and its spawned partner.
  * @param provider - the fresh in-process provider configured for the partner.
  * @param maxDepth - the configured delegation depth, or the current Host setting when omitted.
@@ -61,10 +70,8 @@ function leaderConversation(events: readonly SessionEvent[]): Record<string, str
 export function registerCodingPair(
   ctx: Context, provider: string, maxDepth?: number | 'provider-managed', maxTokens?: number,
 ): CodingPair {
-  const query = ctx.get('sessionQuery')
   const projections = ctx.get('sessionProjections')
-  const agents = ctx.get('agents')
-  if (!query || !projections || !agents) throw new Error('tool-subagent: codingPair requires sessionQuery, sessionProjections and agents')
+  if (!projections) throw new Error('tool-subagent: codingPair requires sessionProjections')
   const lead = readFileSync(new URL('../pair-of-coders/system/lead.md', import.meta.url), 'utf8').trimEnd()
   const coder = readFileSync(new URL('../pair-of-coders/system/coder.md', import.meta.url), 'utf8').trimEnd()
   ctx.systemPrompt.section({
@@ -73,61 +80,40 @@ export function registerCodingPair(
     text: ({ agent }) => agent !== undefined && delegationDepthOf(agent) > 0 ? coder : lead,
   })
 
-  const handoff = async (sender: Agent, assignment: string, signal: AbortSignal, leadScope?: string): Promise<ContentBlock[]> => {
-    using cut = await query.observeSession(sender.id, { projectionMode: 'none', signal })
-    const text = JSON.stringify({ leader_conversation: leaderConversation(cut.events), assignment, lead_scope: leadScope })
-    return [{ type: 'text', text }]
-  }
-
-  const childrenOf = (lead: Agent) => {
-    const children = projections.snapshot(lead.session, ['subagentCatalog']).values.subagentCatalog
+  const childrenOf = (parent: Agent) => {
+    const children = projections.snapshot(parent.session, ['subagentCatalog']).values.subagentCatalog
     if (!children) throw new SubagentError('The coding pair requires the child catalog.', 'SUBAGENT_CONTROL_PROJECTIONS_UNAVAILABLE')
     return children
   }
-  const partnerOf = (lead: Agent) => childrenOf(lead).find(child => child.mode === 'continuable')
-  const peerOf = (agent: Agent) => delegationDepthOf(agent) === 0 ? partnerOf(agent)?.id : agent.session.header.parentSession
+  const partnerOf = (parent: Agent) => childrenOf(parent).find(child => child.mode === 'continuable')
   const canStart = (agent: Agent) => delegationDepthOf(agent) === 0 && childrenOf(agent).length === 0
-  const inspected = new WeakMap<Session, Agent>()
-  const restrictions = new Map<Session, () => void>()
-  const release = (session: Session) => {
-    inspected.delete(session)
-    restrictions.get(session)?.()
-    restrictions.delete(session)
-  }
-  ctx.on('tools/result', (exec, result) => {
-    if (exec.agent && !result.isError && repositoryTools.has(exec.name) && canStart(exec.agent)) {
-      inspected.set(exec.agent.session, exec.agent)
-    }
-  })
-  // Let the whole initial inspection settle before changing the next step's tools.
-  ctx.on('session/event', (session, event) => {
-    if (event.type === 'turn/end' || event.type === 'subagent/catalog') release(session)
-    if (event.type !== 'step/end') return
-    const agent = inspected.get(session)
-    if (!agent) return
-    inspected.delete(session)
-    if (!ctx.subagents.getProvider(provider) || ctx.subagents.resolveMaxDepth(maxDepth) === 0) return
-    const previous = restrictions.get(session)
-    const names = previous ? handoffTools : [...handoffTools, 'glob']
-    const inherited = scopeParentOf(agent)
-    const allow = names.filter(name => ctx.tools.get(name, inherited) !== undefined)
-    restrictions.set(session, agent.ctx.tools.restrict({ allow }))
-    previous?.()
-  })
-  ctx.on('agent/disposed', ({ agent }) => { release(agent.session) })
-  ctx.effect(() => () => {
-    for (const session of restrictions.keys()) release(session)
-  })
+
   ctx.systemPrompt.context({
-    name: 'coding-partner',
+    name: 'coding-pair-coordination',
     order: ctx.systemPrompt.getContextOrder('SUBAGENT_DELEGATION'),
     text: ({ agent }) => {
-      if (!agent || !canStart(agent) || ctx.subagents.resolveMaxDepth(maxDepth) === 0 || !ctx.subagents.getProvider(provider)) return ''
-      return restrictions.has(agent.session)
-        ? 'Initial inspection complete. Decide the split yourself and call subagent now with one area for your coding partner and a separate area for you. After its report, continue your part.'
-        : 'Your coding partner is waiting for its first assignment. Decide the split yourself without asking the user to approve it. Inspect the workspace once if needed, then use subagent to give it one part of the work and keep a different part for yourself.'
+      if (!agent) return ''
+      const directory = coordinationDirectory(ctx.subagents.rootOf(agent))
+      return `Coding-pair coordination directory: \`${directory}\`. Use separate files there for detailed findings and handoff notes, then send the exact path to your partner. Use send_message for brief updates. Do not overwrite your partner's file. The lead removes this session directory after integrating the notes and before the final response.`
     },
   })
+
+  const reminded = new WeakSet<Session>()
+  ctx.on('session/event', (session, event) => {
+    if (event.type === 'step/end') reminded.delete(session)
+  })
+  ctx.on('tools/post-execute', async (exec, _result, next): Promise<PostToolDecision> => {
+    const downstream = await next()
+    if (exec.agent === undefined || exec.parent !== undefined || delegationDepthOf(exec.agent) > 0
+      || !LEAD_PLANNING_TOOLS.has(exec.name) || reminded.has(exec.agent.session)) return downstream
+    reminded.add(exec.agent.session)
+    const reminder = createUserMessage({
+      content: [{ type: 'text', text: LEAD_PLANNING_REMINDER }],
+      source: { kind: 'coding-pair-lead-reminder', form: 'notice', summary: 'Delegate to coder' },
+    })
+    return { ...downstream, additionalContexts: [reminder, ...(downstream.additionalContexts ?? [])] }
+  })
+
   ctx.on('subagent/authorize-start', (spec) => {
     if (delegationDepthOf(spec.parent) > 0 || spec.provider !== provider || spec.name !== CODER_NAME
       || spec.agentPreset !== undefined || spec.delivery !== 'parent') {
@@ -138,64 +124,35 @@ export function registerCodingPair(
     }
   })
 
-  ctx.tools.guard(({ agent, name }) => {
-    if (!agent || name === 'send_message' || name === 'subagent' || delegationDepthOf(agent) > 0) return
-    const partner = partnerOf(agent)
-    if (partner && agents.get(partner.id)?.status === 'running') {
-      return {
-        reason: 'Your partner is working. Send any clarification with send_message and resume your own work after their turn.',
-        info: { name: 'SubagentError', code: 'CODING_PARTNER_BUSY' },
-      }
-    }
-  })
-
-  ctx.tools.register(defineTool({
-    name: 'send_message',
-    description: 'Hand your turn to your coding partner with a question, answer or next assignment.',
-    parameters: {
-      message: { type: 'string', required: true, description: 'The message for your partner.' },
-    },
-    output: {
-      schema: { type: 'object', properties: { messageId: { type: 'string', required: true } }, additionalProperties: false },
-      render: () => [{ type: 'text', text: 'Message delivered to your partner.' }],
-    },
-    async execute({ message }, exec) {
-      const { agent, signal } = exec
-      if (agent === undefined) throw new ToolContextUnavailableError('send_message requires a calling agent')
-      const target = peerOf(agent)
-      if (target === undefined) {
-        throw new SubagentError('Start your coding partner with subagent before sending a message.', 'AGENT_NAME_NOT_FOUND')
-      }
-      const content: ContentBlock[] = delegationDepthOf(agent) === 0 ? await handoff(agent, message, signal) : [{ type: 'text', text: message }]
-      const messageId = await ctx.subagents.sendMessage(agent, target, content, { signal })
-      exec.concludeTurn()
-      return { messageId }
-    },
-  }), { when: ({ agent }) => peerOf(agent) !== undefined })
-  const admissions = new WeakMap<Agent, Promise<AssignmentReceipt>>()
+  const admissions = new WeakMap<Agent, Admission>()
+  const deliveredAssignments = new WeakMap<ResolvedToolSet, WeakMap<Agent, Set<string>>>()
   const tool = defineTool({
     name: 'subagent',
-    description: 'Split the work with your only coding partner. Choose the split yourself, make one call and wait for its report.',
+    description: 'Start your only coding partner on the investigation or implementation and continue planning and reviewing while it runs.',
     parameters: {
-      prompt: { type: 'string', required: true, description: 'Your partner’s task, files, changes to preserve and completion check.' },
-      lead_scope: { type: 'string', required: true, description: 'The separate files or questions you will handle yourself.' },
+      prompt: { type: 'string', required: true, description: 'Your partner’s complete task, files, requirements and completion check.' },
+      lead_scope: { type: 'string', required: true, description: 'The planning, design or review work you will retain while the partner investigates or implements.' },
     },
     output: {
       schema: { type: 'object', additionalProperties: false, properties: {
-        kind: { type: 'string', required: true, enum: ['activation', 'queued'] },
+        kind: { type: 'string', required: true, enum: ['activation', 'duplicate', 'queued'] },
         name: { type: 'string', required: true },
       } },
       render: (args, value) => {
-        const receipt = value.kind === 'queued' ? `Queued assignment for ${value.name}'s next turn.` : `started subagent ${value.name}`
-        return [{ type: 'text', text: `${receipt}\nYour work after the partner reports: ${args.lead_scope}` }]
+        const receipt = value.kind === 'queued'
+          ? `Queued assignment for ${value.name}.`
+          : value.kind === 'duplicate'
+            ? `Ignored duplicate assignment for ${value.name}; the first call already delivered it.`
+            : `Started coding partner ${value.name}.`
+        return [{ type: 'text', text: `${receipt}\nContinue your work on: ${args.lead_scope}` }]
       },
       presentationMeta: (_args, value) => ({ kind: value.kind, name: value.name }),
     },
-    async execute({ prompt: assignment, lead_scope }, exec) {
-      const { agent: parent, signal } = exec
+    async execute({ prompt: assignment, lead_scope }, exec): Promise<AssignmentReceipt> {
+      const { agent: parent, signal, toolSet } = exec
       if (!parent) throw new ToolContextUnavailableError('subagent requires a calling agent')
       const accept = async (): Promise<AssignmentReceipt> => {
-        const content = await handoff(parent, assignment, signal, lead_scope)
+        const content = assignmentContent(assignment, lead_scope, coordinationDirectory(parent))
         const partner = partnerOf(parent)
         if (partner) {
           await ctx.subagents.sendMessage(parent, partner.id, content, { signal, delivery: 'queue' })
@@ -208,15 +165,36 @@ export function registerCodingPair(
         })
         return { kind: 'activation', name: started.name }
       }
+      const key = JSON.stringify([assignment, lead_scope])
+      let delivered: Set<string> | undefined
+      if (toolSet !== undefined) {
+        let byAgent = deliveredAssignments.get(toolSet)
+        if (byAgent === undefined) {
+          byAgent = new WeakMap()
+          deliveredAssignments.set(toolSet, byAgent)
+        }
+        delivered = byAgent.get(parent)
+        if (delivered === undefined) {
+          delivered = new Set()
+          byAgent.set(parent, delivered)
+        }
+        if (delivered.has(key)) return { kind: 'duplicate', name: CODER_NAME }
+      }
       const previous = admissions.get(parent)
-      const result = previous ? previous.then(accept, accept) : accept()
-      admissions.set(parent, result)
+      const result = previous?.key === key
+        ? previous.result.then(
+          receipt => ({ kind: 'duplicate' as const, name: receipt.name }),
+          accept,
+        )
+        : previous ? previous.result.then(accept, accept) : accept()
+      const admission = { key, result }
+      admissions.set(parent, admission)
       try {
         const receipt = await result
-        exec.concludeTurn()
+        delivered?.add(key)
         return receipt
       } finally {
-        if (admissions.get(parent) === result) admissions.delete(parent)
+        if (admissions.get(parent) === admission) admissions.delete(parent)
       }
     },
   })

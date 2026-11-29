@@ -11,7 +11,7 @@ import { HarnessError } from '@deepseek-ai/dsh-llm'
  * reuse one only when the consumer action is the same.
  */
 export type SubagentErrorCode =
-  /** The lead must yield workspace tools until its coding partner finishes the current turn. */
+  /** @deprecated Pair mode no longer pauses lead tools while the partner works. */
   | 'CODING_PARTNER_BUSY'
   /** A provider registration or a request needs a capability the selected backend lacks. */
   | 'UNSUPPORTED_CAPABILITY'

@@ -52,7 +52,7 @@ kind: "package-reference"
 | `agentPreset` | — | 独立子级 preset 的默认 id；要求进程内 spawn |
 | `allowedAgentPresets` | — | 非空 preset-id 白名单，作为模型可选的 `agent_preset` 枚举；与 `agentPreset` 同时配置时必须包含后者 |
 | `maxDepth` | Host 设置（`1`） | 绝对委派深度上限（`0` 禁止委派）；`'provider-managed'` 不向进程外提供方发送上限 |
-| `codingPair` | `false` | 同一预设中的两个 Agent 轮流工作。需要新建可继续运行的子级、`sessionQuery` 和名为 `subagent` 的工具 |
+| `codingPair` | `false` | 规划主导 Agent 在同一预设中把调研和实现委派给一名搭档。需要新建可继续运行的子级、`sessionProjections` 和名为 `subagent` 的工具 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-tool-subagent)是每个受支持字段及其 JSDoc 的穷尽式真源。
 
@@ -64,9 +64,9 @@ kind: "package-reference"
 
 `maxDepth` 限制递归深度（`0` 禁止委派）；省略时，每次委派读取 Host 当前的 `subagent.maxDepth` 设置，初始值为 `1`。数值深度要求提供方具备 `depthLimit` 能力；`'provider-managed'` 把预算留给进程外提供方。工具在达到上限时仍然可见；每次尝试启动都会检查调用 agent 的当前深度，被拒绝时返回出错的工具结果。
 
-双人协作模式使用独立的[主导 Agent 指令](pair-of-coders/system/lead.md)和[搭档指令](pair-of-coders/system/coder.md)。主导 Agent 启动唯一的搭档 `coder` 时，在 `prompt` 中写明搭档的任务，在 `lead_scope` 中列出自己负责的文件或问题。双方都能看到主导 Agent 的分工。智能体团队协作是可选项，只添加共享任务板；双人协作模式无需该功能即可创建搭档。委派之前，主导 Agent 可以先检查工作区，也可以用 shell 命令查看共享工作树的状态。这批工具调用结束后，主导 Agent 还可以用 `glob` 再查找一批路径，然后自行决定内部如何分工并交接首个任务，不要求用户批准分工。交接后或下一回合开始时，主导 Agent 可以继续读取和编辑文件、运行 shell 命令。搭档使用主导 Agent 的模型。如果一次回复包含多个创建调用，首个调用会启动搭档。后续每次调用都会返回 `queued` 回执，任务按顺序交给同一搭档，每回合一个。搭档启动后，`send_message` 取代 `subagent`，双方可以提问、回答和交办新任务。
+双人协作模式使用独立的[主导 Agent 指令](pair-of-coders/system/lead.md)和[搭档指令](pair-of-coders/system/coder.md)。规划主导 Agent 启动唯一的搭档 `coder` 时，在 `prompt` 中写明完整的调研或实现任务，在 `lead_scope` 中列出自己负责的规划或审查工作。搭档使用主导 Agent 的模型。如果一次回复包含多个创建调用，首个调用会启动搭档，相同的并发调用会被忽略，其他不同的后续调用则按顺序把任务交给同一搭档。搭档启动后，共享的 subagent 控制工具提供消息、成员查询和等待能力。智能体团队协作是可选项，只添加共享任务板；双人协作模式无需该功能即可创建搭档。
 
-成功交接会结束发送方的回合，搭档工作时主导 Agent 仍可发送消息。每次从主导 Agent 交接时，`assignment` 包含当前任务，`leader_conversation` 按顺序保留全部用户和主导 Agent 的公开文字以及工具名称，包括当前回合和压缩之前的对话。工具参数、结果和推理不会进入该字段。
+委派不会结束主导 Agent 的回合，也不会限制其工具。主导 Agent 在该回合保留目标操作所需的直接用户授权，并在搭档运行时继续规划和审查。一个步骤无论包含一次还是多次直接读取、搜索、执行命令或修改仓库，都只会添加一条已记录的提醒，要求主导 Agent 委派调研或实现，而不是继续代替搭档工作。每个双人组合会获得 `.agents/pair/` 下的 Session 专属目录，用于详细调查结果和交接记录；简短更新使用 `send_message`。主导 Agent 在整合目录内容后删除该临时目录。
 
 <a id="selecting-a-child-preset"></a>
 ### 选择子级 preset

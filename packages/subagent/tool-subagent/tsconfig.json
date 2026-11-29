@@ -27,13 +27,7 @@
       "path": "../../preset/agent-preset-registry"
     },
     {
-      "path": "../../core/scope"
-    },
-    {
       "path": "../../core/session"
-    },
-    {
-      "path": "../../session-query/session-query"
     },
     {
       "path": "../../session/session-projection"

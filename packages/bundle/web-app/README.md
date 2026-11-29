@@ -67,7 +67,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
 
 The `standard`, `cordis`, and `ptc` presets set `config.interrupt: false` on their `tool-subagent-control` rows. To expose `interrupt_agent`, including in Team mode, override the relevant preset declaration as described in the [migration steps](../../../docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.md); changing the disabled Host row does not change preset tools.
 
-In Pair of coders mode (`pair`), the lead and one partner take turns researching and editing the same workspace. The lead decides their internal split, verifies the work, and delivers the combined result. The [delegation tool](../../subagent/tool-subagent/README.md) creates the partner and handles the handoff; Agent Teamwork adds the shared task board but is not required to form the pair.
+In Pair of coders mode (`pair`), the lead plans and reviews while one partner investigates and implements in the same workspace. Repository-tool results remind the lead to delegate instead of continuing the partner's work. They use standard subagent messages for brief coordination and a Session-specific `.agents/pair/` directory for detailed handoff notes. The lead verifies the result and removes the temporary notes before delivery. The [delegation tool](../../subagent/tool-subagent/README.md) creates the partner; Agent Teamwork adds the shared task board but is not required to form the pair.
 
 <a id="public-deployments"></a>
 ### Listening, trust, and public deployments
