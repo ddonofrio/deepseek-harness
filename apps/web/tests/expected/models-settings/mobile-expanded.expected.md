@@ -60,7 +60,7 @@
             - text: 手机上的完整显示名称
           - text: 上下文窗口
           - textbox "上下文窗口 1":
-            - /placeholder: 1M
+            - /placeholder: 100K
           - text: 最大输出 token 数
           - textbox "最大输出 token 数 1":
             - /placeholder: 128K

@@ -316,7 +316,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
       .evaluate(element => element.getBoundingClientRect().left)
     expect(await fieldLeft('上下文窗口 1')).toBe(await fieldLeft('模型 ID 1'))
     expect(await fieldLeft('最大输出 token 数 1')).toBe(await fieldLeft('显示名称 1'))
-    expect(await custom.getByLabel('上下文窗口 1').getAttribute('placeholder')).toBe('1M')
+    expect(await custom.getByLabel('上下文窗口 1').getAttribute('placeholder')).toBe('100K')
     expect(await custom.getByLabel('最大输出 token 数 1').getAttribute('placeholder')).toBe('128K')
     expect(await custom.getByRole('group', { name: '输入类型 1' }).getByRole('checkbox', { name: '图片' }).isChecked()).toBe(false)
     await custom.getByRole('group', { name: '输入类型 1' }).getByRole('checkbox', { name: '图片' }).check()
@@ -332,7 +332,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     expect(document).toContain('acme-gateway:')
     expect(document).toContain('reasoningEfforts:')
     await expect(scaffold.ctx.llm.resolveModelInfo('acme-gateway', 'acme-large')).resolves.toMatchObject({
-      context: { contextWindow: 1_000_000 },
+      context: { contextWindow: 100_000 },
       inputModalities: ['text', 'image'],
       reasoning: { efforts: [{ id: 'off', name: 'Off' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] },
     })

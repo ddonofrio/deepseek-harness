@@ -122,7 +122,7 @@ export interface ModelListEditorProps {
  * available to this component and are not reflected in the hints.
  */
 const CAPACITY_HINT: Readonly<Record<CapacityField, string>> = {
-  contextWindow: '1M',
+  contextWindow: '100K',
   maxTokens: '128K',
 }
 

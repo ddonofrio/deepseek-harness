@@ -119,9 +119,13 @@ describe('draft-provider model discovery', () => {
     const server = await listingServer({
       body: JSON.stringify({
         data: [
-          { id: 'acme-large', display_name: 'Acme Large', context_length: 65_536, max_output_tokens: 4096 },
+          {
+            id: 'acme-large', display_name: 'Acme Large', context_length: 65_536, max_output_tokens: 4096,
+            meta: { n_ctx: 32_768 },
+          },
           { id: 'acme-camel', displayName: 'Acme Camel', contextWindow: 131_072, maxOutputTokens: 8192 },
           { id: 'acme-mixed', name: 'Acme Mixed', context_window: 32_768, maxTokens: 2048 },
+          { id: 'llama-cpp-runtime', meta: { n_ctx: 172_800, n_ctx_train: 500_000 } },
           { id: 'acme-legacy', max_tokens: 1024 },
           { id: 'acme-small' },
         ],
@@ -135,6 +139,7 @@ describe('draft-provider model discovery', () => {
       { id: 'acme-large', name: 'Acme Large', contextWindow: 65_536, maxTokens: 4096 },
       { id: 'acme-camel', name: 'Acme Camel', contextWindow: 131_072, maxTokens: 8192 },
       { id: 'acme-mixed', name: 'Acme Mixed', contextWindow: 32_768, maxTokens: 2048 },
+      { id: 'llama-cpp-runtime', name: 'llama-cpp-runtime', contextWindow: 172_800 },
       { id: 'acme-legacy', name: 'acme-legacy', maxTokens: 1024 },
       { id: 'acme-small', name: 'acme-small' },
     ])
@@ -364,6 +369,7 @@ describe('draft-provider model discovery', () => {
           { name: 'no id at all' },
           null,
           { id: 'good' },
+          { id: 'bad-nested-capacity', meta: { n_ctx: '172800' } },
           { id: 'zero-capacity', context_length: 0, max_tokens: -1 },
         ],
       }),
@@ -371,7 +377,11 @@ describe('draft-provider model discovery', () => {
     const ctx = await harness()
 
     expect(await ctx.llm.discoverModels('llm-pi-ai', { baseURL: server.url }))
-      .toEqual([{ id: 'good', name: 'good' }, { id: 'zero-capacity', name: 'zero-capacity' }])
+      .toEqual([
+        { id: 'good', name: 'good' },
+        { id: 'bad-nested-capacity', name: 'bad-nested-capacity' },
+        { id: 'zero-capacity', name: 'zero-capacity' },
+      ])
   })
 
   it('points at the credential for a rejected one, and only then', async () => {

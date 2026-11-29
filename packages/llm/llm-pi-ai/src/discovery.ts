@@ -77,6 +77,11 @@ interface ListingTopProvider {
   max_completion_tokens?: unknown
 }
 
+/** Runtime model metadata nested by llama.cpp's OpenAI-compatible listing. */
+interface ListingMetadata {
+  n_ctx?: unknown
+}
+
 /** One entry of a supported `GET /models` reply. */
 interface ListingEntry {
   id?: unknown
@@ -93,6 +98,7 @@ interface ListingEntry {
   max_output_tokens?: unknown
   maxTokens?: unknown
   limit?: ListingLimit | null
+  meta?: ListingMetadata | null
   top_provider?: ListingTopProvider | null
 }
 
@@ -221,6 +227,7 @@ function readListing(body: unknown): LlmDiscoveredModel[] {
       entry?.context_length,
       entry?.max_input_tokens,
       entry?.limit?.context,
+      entry?.meta?.n_ctx,
     )
     const maxTokens = capacity(
       entry?.maxOutputTokens,
