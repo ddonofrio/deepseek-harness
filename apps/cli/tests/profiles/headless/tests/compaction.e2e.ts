@@ -40,8 +40,7 @@ describe.skipIf(!process.env.DEEPSEEK_API_KEY)('compaction: a long session compa
       modelContextWindow: 15_000,
       modelMaxTokens: 7_000,
       compact: {
-        thresholdRatio: 0.5,
-        headroomTokens: 4_000,
+        thresholdRatio: 0.27,
         retainTokens: 400,
         summarizationProvider: '',
         summarizationModel: '',

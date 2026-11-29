@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.3-alpha.2/compaction-threshold/guide.md
+/:
+  en: 754daee8be88f1ce
+  zh: ba4f036c4fa230b5
+/automatic-compaction-threshold:
+  en: deb0ee2b6a44972f
+  zh: eb5dc81874e140b0
+/automatic-compaction-threshold/change:
+  en: 6fc8f050f15a086b
+  zh: 6a3b47ed8bc959f3
+/automatic-compaction-threshold/migration:
+  en: 7314143774ed98e9
+  zh: 9ee18088b3d47956

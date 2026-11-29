@@ -42,6 +42,7 @@ const BLANK_EXPECTED = join(SNAPSHOT_DIR, 'blank-reload.expected.md')
 const UI_EXPANDED_EXPECTED = fileURLToPath(
   new URL('../../../snapshots/web/fresh-round-trip/ui-expanded.expected.md', import.meta.url),
 )
+const CONTEXT_METER_EXPECTED = join(SNAPSHOT_DIR, 'context-meter.expected.md')
 const WEB_CONTEXT_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/web-context.expected.md', import.meta.url))
 const MODE = webSnapshotMode()
 
@@ -335,6 +336,28 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     await compareOrRefreshGolden(UI_EXPANDED_EXPECTED, expanded, MODE)
   })
 
+  it.skipIf(MODE === 'record')('adjusts the compaction marker on the context meter and saves the profile threshold', async () => {
+    const meter = page.getByRole('button', { name: /% of context used/ })
+    const panel = page.getByRole('dialog', { name: 'of context used', exact: true })
+    const slider = panel.getByRole('slider', { name: 'Auto-compaction threshold' })
+    await meter.click()
+    await expect.poll(() => slider.getAttribute('aria-valuetext')).toBe('75%')
+    await compareOrRefreshGolden(CONTEXT_METER_EXPECTED,
+      await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd), MODE)
+
+    await slider.press('ArrowRight')
+    const percent = await slider.getAttribute('aria-valuetext')
+    expect(percent).toBe('76%')
+    expect(scaffold.ctx.compactionThresholdPercent()).toBe(75)
+    await panel.getByRole('button', { name: 'Apply', exact: true }).click()
+    await expect.poll(() => scaffold.ctx.compactionThresholdPercent()).toBe(76)
+    await page.keyboard.press('Escape')
+    expect(await meter.evaluate(element => element === document.activeElement)).toBe(true)
+    await meter.click()
+    expect(await slider.getAttribute('aria-valuetext')).toBe(percent)
+    await page.keyboard.press('Escape')
+  })
+
   it.skipIf(MODE === 'record')('omits system prompt rows even when the Turn process is expanded', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-round-trip-system-prompt'))
     await expandTurnProcesses(page)
@@ -364,6 +387,7 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     expect(tripwire.warnings).toEqual([])
     await assertFixtureInventory(SNAPSHOT_DIR, [
       'blank-reload.expected.md',
+      'context-meter.expected.md',
       'session.v3.jsonl',
       'accepted-reconnect.expected.md',
       'submission-echo.expected.md',

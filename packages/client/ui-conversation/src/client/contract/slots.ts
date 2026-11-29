@@ -1,4 +1,6 @@
 /** Target-neutral Conversation slot declarations and composed component props. */
+import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
+import type { ConversationSettings } from '../../submission-settings.ts'
 import type { ReactNode, RefObject } from 'react'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -617,6 +619,8 @@ export type ComposerFileIntake = (target: ComposerFileIntakeTarget) => () => voi
 
 /** Package-private operations injected into the resident composer bar. */
 export interface ComposerBarInjected {
+  /** Profile preferences for the context meter, when the Host exposes its settings. */
+  contextPreferences?: ConfigForm<ConversationSettings> | undefined
   /** Document paste routing across mounted composers. */
   registerFileIntake: ComposerFileIntake
   keyboard: ComposerKeyboard | undefined

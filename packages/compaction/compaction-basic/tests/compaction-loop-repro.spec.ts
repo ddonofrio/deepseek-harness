@@ -154,7 +154,6 @@ async function harness(toolSteps: number): Promise<{ ctx: Context; compact: Repr
   // fires within the runaway turn after enough history can shrink.
   const compact = new ReproCompactionEngine(ctx, {
     auto: true,
-    headroomTokens: 0,
     thresholdRatio: 0.5,
     retainTokens: 50,
     maxTokens: 8192,
@@ -393,7 +392,6 @@ describe('context-overflow recovery across the real loop and compaction-basic', 
       await ctx.plugin(TokenMeter)
       ctx.llm.registerAdapter(['mock'], adapter)
       await ctx.plugin(BasicCompactionEngine, {
-        headroomTokens: 0,
         thresholdRatio: 1,
         retainTokens: 100,
         maxTokens: 64,
@@ -470,7 +468,6 @@ describe('context-overflow recovery across the real loop and compaction-basic', 
     await ctx.plugin(TokenMeter)
     ctx.llm.registerAdapter(['mock'], adapter)
     await ctx.plugin(BasicCompactionEngine, {
-      headroomTokens: 0,
       thresholdRatio: 1,
       retainTokens: 100,
       maxTokens: 64,
@@ -559,7 +556,7 @@ describe('summary route after a switch to a model that undercounts in the estima
     await ctx.plugin(TokenMeter)
     const adapter = new TwoWindowAdapter()
     ctx.llm.registerAdapter(['big', 'small', 'other'], adapter)
-    const compact = new BasicCompactionEngine(ctx, { headroomTokens: 0, maxTokens: 64, maxOverflowRetries })
+    const compact = new BasicCompactionEngine(ctx, { maxTokens: 64, maxOverflowRetries })
     const agent = await ctx.agentLoop.create(brandString<SessionId>(`switch-${maxOverflowRetries}`), { provider: 'big', model: 'big' })
     const prompt = async (text: string): Promise<void> => {
       agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))

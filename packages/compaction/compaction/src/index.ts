@@ -88,6 +88,8 @@ export interface ManualCompactAgentContext extends CompactionAgentContext {
 declare module '@deepseek-ai/cordis' {
   interface Context {
     compaction: CompactionEngine
+    /** Live profile preference for automatic compaction, in whole percent of the model window. */
+    compactionThresholdPercent: () => number
   }
   interface Events {
     /**

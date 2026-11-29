@@ -19,12 +19,16 @@ describe('ui-conversation host', () => {
     const configuration = await liveConfig(ctx, HostPlugin)
     const { fiber } = configuration
     expect(plainConfig(configuration.fiber.effectiveConfig)).toEqual({
-      busyEnter: DEFAULT_BUSY_ENTER_BEHAVIOR, maxConcurrentFileUploads: 2,
+      busyEnter: DEFAULT_BUSY_ENTER_BEHAVIOR, compactionThresholdPercent: 75, maxConcurrentFileUploads: 2,
     })
-    await configuration.update({ busyEnter: 'steer' })
-    expect(plainConfig(configuration.fiber.effectiveConfig)).toEqual({ busyEnter: 'steer', maxConcurrentFileUploads: 2 })
+    expect(ctx.compactionThresholdPercent()).toBe(75)
+    await configuration.update({ busyEnter: 'steer', compactionThresholdPercent: 85 })
+    expect(ctx.compactionThresholdPercent()).toBe(85)
+    expect(plainConfig(configuration.fiber.effectiveConfig)).toEqual({ busyEnter: 'steer', compactionThresholdPercent: 85, maxConcurrentFileUploads: 2 })
     await expect(configuration.update({ busyEnter: 'invalid' })).rejects.toThrow()
+    await expect(configuration.update({ compactionThresholdPercent: 0 })).rejects.toThrow()
     await fiber.dispose()
+    expect(ctx.get('compactionThresholdPercent')).toBeUndefined()
   })
 })
 

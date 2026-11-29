@@ -73,6 +73,9 @@ export const zh = {
   'context.system': '系统提示词',
   'context.tools': '工具定义',
   'context.messages': '对话消息',
+  'context.compactionThreshold': '自动压缩阈值',
+  'context.applyThreshold': '应用',
+  'context.thresholdSaveFailed': '无法保存压缩阈值。请重试。',
   'settings.enter.title': '繁忙时的发送行为',
   'settings.enter.description': '智能体运行时 Enter 键和发送按钮的行为；Cmd/Ctrl+Enter 使用另一行为',
   'settings.enter.queue': '排队发送',
@@ -414,6 +417,13 @@ export const zh = {
 /** The conversation namespace key union. */
 export type ConversationKey = keyof typeof zh
 
+/** English copy shared by dictionaries that require every key. */
+const compactionThresholdEnglish = {
+  'context.compactionThreshold': 'Auto-compaction threshold',
+  'context.applyThreshold': 'Apply',
+  'context.thresholdSaveFailed': 'Could not save the compaction threshold. Try again.',
+}
+
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
   'quote.remove': 'Remove quote',
@@ -480,6 +490,7 @@ export const en = {
   'context.system': 'System prompt',
   'context.tools': 'Tool definitions',
   'context.messages': 'Messages',
+  ...compactionThresholdEnglish,
   'settings.enter.title': 'Send behavior while busy',
   'settings.enter.description': 'What Enter and the Send button do while the agent is running; Cmd/Ctrl+Enter uses the other behavior',
   'settings.enter.queue': 'Queue',
@@ -886,6 +897,7 @@ export const ja = {
   'context.system': 'システムプロンプト',
   'context.tools': 'ツール定義',
   'context.messages': 'メッセージ',
+  ...compactionThresholdEnglish,
   'settings.enter.title': '実行中の送信動作',
   'settings.enter.description': 'エージェントの実行中にEnterキーと送信ボタンが行う動作。Cmd/Ctrl+Enterではもう一方の動作になります',
   'settings.enter.queue': 'キュー',
@@ -1290,6 +1302,7 @@ export const es = {
   'context.system': 'Aviso del sistema',
   'context.tools': 'Definiciones de herramientas',
   'context.messages': 'Mensajes',
+  ...compactionThresholdEnglish,
   'settings.enter.title': 'Enviar comportamiento mientras está ocupado',
   'settings.enter.description': 'Qué hacen los botones Intro y Enviar mientras el agente se está ejecutando; Cmd/Ctrl+Enter usa el otro comportamiento',
   'settings.enter.queue': 'cola',
@@ -1696,6 +1709,7 @@ export const fr = {
   'context.system': 'Invite système',
   'context.tools': "Définitions d'outils",
   'context.messages': 'Messages',
+  ...compactionThresholdEnglish,
   'settings.enter.title': "Comportement d'envoi lorsque vous êtes occupé",
   'settings.enter.description': "Ce que font Entrée et le bouton Envoyer pendant l'exécution de l'agent ; Cmd/Ctrl+Entrée utilise l'autre comportement",
   'settings.enter.queue': "File d'attente",
@@ -2102,6 +2116,7 @@ export const de = {
   'context.system': 'Systemaufforderung',
   'context.tools': 'Werkzeugdefinitionen',
   'context.messages': 'Nachrichten',
+  ...compactionThresholdEnglish,
   'settings.enter.title': 'Sendeverhalten, während beschäftigt ist',
   'settings.enter.description': 'Was die Eingabetaste und die Schaltfläche „Senden“ bewirken, während der Agent ausgeführt wird; Cmd/Strg+Enter verwendet das andere Verhalten',
   'settings.enter.queue': 'Warteschlange',
@@ -2508,6 +2523,7 @@ export const ru = {
   'context.system': 'Системная подсказка',
   'context.tools': 'Определения инструментов',
   'context.messages': 'Сообщения',
+  ...compactionThresholdEnglish,
   'settings.enter.title': 'Отправлять поведение во время занятости',
   'settings.enter.description': 'Что делают кнопки «Ввод» и «Отправить» во время работы агента; Cmd/Ctrl+Enter использует другое поведение.',
   'settings.enter.queue': 'Очередь',
@@ -2914,6 +2930,7 @@ export const pt = {
   'context.system': 'Alerta do sistema',
   'context.tools': 'Definições de ferramentas',
   'context.messages': 'Mensagens',
+  ...compactionThresholdEnglish,
   'settings.enter.title': 'Enviar comportamento enquanto estiver ocupado',
   'settings.enter.description': 'O que o botão Enter e o botão Enviar fazem enquanto o agente está em execução; Cmd/Ctrl+Enter usa o outro comportamento',
   'settings.enter.queue': 'Fila',

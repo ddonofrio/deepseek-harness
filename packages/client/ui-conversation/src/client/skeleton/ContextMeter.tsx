@@ -4,7 +4,9 @@
  * Renders nothing until a provider reports both pressure and a route
  * capacity. */
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
+import { COMPACTION_THRESHOLD_FIELD, DEFAULT_COMPACTION_THRESHOLD_PERCENT, type ConversationSettings } from '../../submission-settings.ts'
 import { createPortal } from 'react-dom'
 import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 // Type-only: the `contextPressure` / `contextBreakdown` projection key merges.
@@ -47,18 +49,108 @@ function formatTokens(value: number, t: ComposerBarProps['t']): string {
   return t('number.million', { value: scaled(value / 1_000_000) })
 }
 
+/** Occupancy bar and the profile-wide threshold marker in the meter panel. */
+function ContextBar({ preferences, segments, t }: {
+  preferences: ConfigForm<ConversationSettings> | undefined
+  segments: readonly { key: string; color: string | undefined; width: number }[]
+  t: ComposerBarProps['t']
+}) {
+  const snapshot = useSyncExternalStore(
+    listener => preferences?.subscribe(listener) ?? (() => {}),
+    () => preferences?.getSnapshot(),
+  )
+  const saved = snapshot?.value?.compactionThresholdPercent
+  const [draft, setDraft] = useState<number>()
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const slider = useRef<HTMLInputElement>(null)
+  const writable = snapshot?.status === 'ready' && snapshot.writable
+  const threshold = draft ?? saved ?? DEFAULT_COMPACTION_THRESHOLD_PERCENT
+  const showThreshold = saved !== undefined
+  const dirty = draft !== undefined && draft !== saved
+
+  async function save(): Promise<void> {
+    if (preferences === undefined || draft === undefined) return
+    setSaving(true)
+    setFailed(false)
+    try {
+      if (await preferences.set(COMPACTION_THRESHOLD_FIELD, draft)) {
+        slider.current?.focus()
+        setDraft(undefined)
+      } else {
+        setFailed(true)
+      }
+    } catch (error) {
+      console.error('[ui-conversation] compaction threshold write failed:', error)
+      setFailed(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+      <div className={css.barShell}>
+        <div className={css.bar} aria-hidden>
+          {segments.map(segment => (
+            <div
+              key={segment.key}
+              className={segment.color === undefined ? css.segment : `${css.segment} ${segment.color}`}
+              style={{ width: `${segment.width}%` }}
+            />
+          ))}
+        </div>
+        {showThreshold && (
+          <input
+            ref={slider}
+            className={css.threshold}
+            type="range"
+            min={1}
+            max={100}
+            value={threshold}
+            aria-label={t('context.compactionThreshold')}
+            aria-valuetext={`${threshold}%`}
+            disabled={!writable}
+            onChange={(event) => {
+              if (saving) return
+              const value = event.currentTarget.valueAsNumber
+              setDraft(value === saved ? undefined : value)
+              setFailed(false)
+            }}
+          />
+        )}
+      </div>
+      {showThreshold && (
+        <div className={css.thresholdRow}>
+          <span>{t('context.compactionThreshold')}</span>
+          <span className={css.thresholdValue}>{`${threshold}%`}</span>
+          {dirty && (
+            <button className={css.apply} type="button" disabled={saving || !writable} onClick={() => { void save() }}>
+              {t('context.applyThreshold')}
+            </button>
+          )}
+        </div>
+      )}
+      {failed && <div className={css.saveError} role="alert">{t('context.thresholdSaveFailed')}</div>}
+    </>
+  )
+}
+
 export interface ContextMeterProps {
   useProjection: UseProjection
+  /** Profile settings used to read and save the automatic compaction threshold. */
+  preferences?: ConfigForm<ConversationSettings> | undefined
   /** The owning bar's locale seat, passed down as a plain prop. */
   t: ComposerBarProps['t']
 }
 
-export function ContextMeter({ useProjection, t }: ContextMeterProps) {
+export function ContextMeter({ useProjection, preferences, t }: ContextMeterProps) {
   const pressure = useProjection('contextPressure')
   const breakdown = useProjection('contextBreakdown')
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLSpanElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const context = contextOccupancy(pressure)
   const available = context !== null
   const anchorName = `--dsh-context-${useId().replaceAll(':', '')}`
@@ -72,8 +164,11 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
 
   useEffect(() => {
     if (!open || !available) return
+    panelRef.current?.focus()
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      triggerRef.current?.focus()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => { document.removeEventListener('keydown', onKeyDown) }
@@ -81,12 +176,13 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
 
   if (context === null) return null
   const percent = context.percent
+  const fillPercent = Math.min(100, context.usedTokens / context.contextWindow * 100)
   const reading = `${percent}%`
   const [headBefore = '', headAfter = ''] = t('context.aria', { percent: READING_SLOT })
     .split(READING_SLOT)
     .map(part => part.trim())
 
-  // The bar's overall length stays the provider-exact percent; the heuristic
+  // The fill follows the measured occupancy; the heuristic
   // breakdown only proportions its colored parts. A zero-width part is dropped
   // instead of rendered: `.segment`'s min-width keeps a hairline part visible,
   // which at 0% occupancy would draw a filled bar over an empty context.
@@ -94,14 +190,15 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
     ? 0
     : breakdown.systemTokens + breakdown.toolsTokens + breakdown.messageTokens
   const parts = breakdown === undefined || breakdownTotal === 0
-    ? [{ key: 'total', color: undefined, width: percent }]
-    : ROWS.map(row => ({ key: row.key, color: row.color, width: percent * breakdown[row.key] / breakdownTotal }))
+    ? [{ key: 'total', color: undefined, width: fillPercent }]
+    : ROWS.map(row => ({ key: row.key, color: row.color, width: fillPercent * breakdown[row.key] / breakdownTotal }))
   const segments = parts.filter(part => part.width > 0)
 
   return (
     <span ref={rootRef} style={{ anchorName }} className={css.root}>
       <Tooltip label={t('context.aria', { percent: reading })} side="top" delayMs={200} disabled={open} portal>
         <button
+          ref={triggerRef}
           type="button"
           className={css.trigger}
           aria-label={t('context.aria', { percent: reading })}
@@ -129,6 +226,7 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
           className={css.panel}
           style={{ positionAnchor: anchorName }}
           role="dialog"
+          tabIndex={-1}
           aria-label={t('context.used')}
         >
           <div className={css.header}>
@@ -143,15 +241,7 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
               {`~${formatTokens(context.usedTokens, t)} / ${formatTokens(context.contextWindow, t)}`}
             </span>
           </div>
-          <div className={css.bar}>
-            {segments.map(segment => (
-              <div
-                key={segment.key}
-                className={segment.color === undefined ? css.segment : `${css.segment} ${segment.color}`}
-                style={{ width: `${segment.width}%` }}
-              />
-            ))}
-          </div>
+          <ContextBar preferences={preferences} segments={segments} t={t} />
           {breakdown !== undefined && (
             <dl className={css.rows}>
               {ROWS.map(row => (

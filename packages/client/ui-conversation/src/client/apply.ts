@@ -186,9 +186,8 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-conversation: dictionaries')
   const t = ctx.locale.bind(NS)
   const conversationStore = createConversationStore()
-  const submissionPolicy = new ComposerSubmissionPolicy(
-    ctx.configForms.get<ConversationSettings>(CONVERSATION_SETTINGS_NAMESPACE),
-  )
+  const preferences = ctx.configForms.get<ConversationSettings>(CONVERSATION_SETTINGS_NAMESPACE)
+  const submissionPolicy = new ComposerSubmissionPolicy(preferences)
 
   ctx.effect(() => () => { submissionPolicy.dispose() })
 
@@ -470,6 +469,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
       if (sessionId === undefined) {
         return {
           registerFileIntake: fileIntake,
+          contextPreferences: preferences,
           keyboard: undefined,
           addFiles: undefined,
           removeAttachment: undefined,
@@ -494,6 +494,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
       const bridge = hostPathBridge()
       return {
         registerFileIntake: fileIntake,
+        contextPreferences: preferences,
         keyboard: shell,
         addFiles: (files, directories = new Set()) => {
           if (sessions.binding(sessionId) === undefined) return t('file.sessionUnavailable')

@@ -70,11 +70,9 @@ describe('real Loader composition', () => {
       "- name: '@deepseek-ai/dsh-compaction-basic'",
       '  config:',
       '    thresholdRatio: 0.5',
-      '    headroomTokens: 4000',
       '    modelPolicies:',
       '      - provider: mock',
       '        model: small',
-      '        headroomTokens: 0',
       '        maxTokens: 32',
       '    retainRatio: 0.125',
       '    auto: false',
@@ -88,8 +86,7 @@ describe('real Loader composition', () => {
     expect(loaded.get('compaction')).toBeInstanceOf(BasicCompactionEngine)
     expect((loaded.compaction as BasicCompactionEngine).config).toMatchObject({
       thresholdRatio: 0.5,
-      headroomTokens: 4000,
-      modelPolicies: [{ provider: 'mock', model: 'small', headroomTokens: 0, maxTokens: 32 }],
+      modelPolicies: [{ provider: 'mock', model: 'small', maxTokens: 32 }],
       retainRatio: 0.125,
       auto: false,
     })
@@ -110,8 +107,8 @@ describe('real Loader composition', () => {
     await context.plugin(SessionProjectionRegistry)
     await context.plugin(TokenMeter)
     await expect(context.plugin(BasicCompactionEngine, {
-      models: { legacy: { thresholdRatio: 0.5 } },
-    } as never)).rejects.toThrow(/BasicCompactionConfig: unknown key "models"/)
+      headroomTokens: 65_536,
+    } as never)).rejects.toThrow(/BasicCompactionConfig: unknown key "headroomTokens"/)
   })
 
   it('rejects a capacity-independent merged ratio conflict during plugin load', async () => {

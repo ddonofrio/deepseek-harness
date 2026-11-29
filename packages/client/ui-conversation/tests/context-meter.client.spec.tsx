@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { makeTranslate, stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import { en as commonEn, zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/index.ts'
 import { ContextMeter, type ContextMeterProps } from '../src/client/skeleton/ContextMeter.tsx'
 import { contextOccupancy } from '../src/client/context-occupancy.ts'
 import css from '../src/client/skeleton/ContextMeter.module.css'
 import { en, zh } from '../src/client/locales.ts'
+import type { ConversationSettings } from '../src/submission-settings.ts'
 
 afterEach(cleanup)
 
@@ -65,6 +66,27 @@ describe('ContextMeter', () => {
     // Clicking the trigger again toggles the panel shut.
     fireEvent.click(trigger)
     expect(view.queryByRole('dialog')).toBeNull()
+  })
+
+  it('keeps a refused threshold edit available for retry', async () => {
+    const preferences = stubConfigForm<ConversationSettings>()
+    preferences.publish({
+      status: 'ready', writable: true, value: { busyEnter: 'queue', compactionThresholdPercent: 75 },
+    })
+    preferences.set.mockResolvedValueOnce(false)
+    const view = render(<ContextMeter
+      useProjection={projections({ contextPressure: { pressureTokens: 32_000, contextWindow: 128_000 } })}
+      preferences={preferences.scope}
+      t={tEn}
+    />)
+    fireEvent.click(view.getByRole('button', { name: '25% of context used' }))
+    const slider = view.getByRole('slider', { name: 'Auto-compaction threshold' })
+    fireEvent.change(slider, { target: { value: '81' } })
+    fireEvent.click(view.getByRole('button', { name: 'Apply' }))
+    await waitFor(() => { expect(view.getByRole('alert').textContent).toContain('Could not save') })
+    expect(preferences.set).toHaveBeenCalledWith('compactionThresholdPercent', 81)
+    expect(slider.getAttribute('aria-valuetext')).toBe('81%')
+    expect(preferences.scope.getSnapshot().value?.compactionThresholdPercent).toBe(75)
   })
 
   it('renders its reading tooltip outside the composer subtree', () => {

@@ -299,7 +299,7 @@ function service(
   config: BasicCompactionConfig = { auto: false },
   ctx = createContext(),
 ): TestCompactionEngine {
-  return new TestCompactionEngine(ctx, { headroomTokens: 0, maxTokens: 8192, ...config })
+  return new TestCompactionEngine(ctx, { maxTokens: 8192, ...config })
 }
 
 async function compactIfNeeded(
@@ -316,12 +316,11 @@ describe('compact configuration and defaults', () => {
     const resolved = resolveConfig({})
 
     expect(resolved).toEqual({
-      thresholdRatio: 0.8,
-      headroomTokens: 65_536,
+      thresholdRatio: 0.75,
       retainRatio: 0.16,
       summarizationProvider: '',
       summarizationModel: '',
-      maxTokens: 65_536,
+      maxTokens: 8_192,
       compactionRetries: 1,
       maxOverflowRetries: 1,
       modelPolicies: [],
@@ -330,28 +329,13 @@ describe('compact configuration and defaults', () => {
     expect(Object.isFrozen(resolved)).toBe(true)
   })
 
-  it('defaults summary generation to headroom and preserves explicit caps', () => {
+  it('inherits the global summary cap and applies an exact-model cap when configured', () => {
     const target = { provider: MODEL, model: MODEL }
-    expect(resolveConfig({ headroomTokens: 16_384 }).maxTokens).toBe(16_384)
-    expect(resolveConfig({ headroomTokens: 0, maxTokens: 32 }).maxTokens).toBe(32)
-    expect(resolveTargetPolicy(resolveConfig({
-      modelPolicies: [{ ...target, headroomTokens: 16_384 }],
-    }), target).maxTokens).toBe(16_384)
+    expect(resolveTargetPolicy(resolveConfig({ maxTokens: 512 }), target).maxTokens).toBe(512)
     expect(resolveTargetPolicy(resolveConfig({
       maxTokens: 512,
-      modelPolicies: [{ ...target, headroomTokens: 0 }],
-    }), target).maxTokens).toBe(512)
-    expect(resolveTargetPolicy(resolveConfig({
-      maxTokens: 512,
-      modelPolicies: [{ ...target, headroomTokens: 0, maxTokens: 32 }],
+      modelPolicies: [{ ...target, maxTokens: 32 }],
     }), target).maxTokens).toBe(32)
-  })
-
-  it('rejects a zero summary cap inherited from headroom', () => {
-    expect(() => resolveConfig({ headroomTokens: 0 })).toThrow(/maxTokens.*positive integer/)
-    expect(() => resolveConfig({
-      modelPolicies: [{ provider: MODEL, model: MODEL, headroomTokens: 0 }],
-    })).toThrow(/modelPolicies\[0\].maxTokens.*positive integer/)
   })
 
   it('resolves threshold and retention overrides independently', () => {
@@ -367,7 +351,7 @@ describe('compact configuration and defaults', () => {
       retainTokens: 70,
     })
     expect(retentionOnly).toMatchObject({
-      thresholdRatio: 0.8,
+      thresholdRatio: 0.75,
       retainTokens: 70,
     })
     expect(retentionOnly).not.toHaveProperty('retainRatio')
@@ -375,7 +359,6 @@ describe('compact configuration and defaults', () => {
 
   it('merges exact provider/model policy overrides and scales ratios per model', () => {
     const config = resolveConfig({
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 0.8,
       retainRatio: 0.1,
@@ -383,7 +366,6 @@ describe('compact configuration and defaults', () => {
         provider: 'small-provider',
         model: 'shared-id',
         thresholdRatio: 0.5,
-        headroomTokens: 600,
         retainTokens: 120,
       }],
     })
@@ -397,7 +379,7 @@ describe('compact configuration and defaults', () => {
     })
 
     expect(resolveCompactSpec(small, 1_000, 0)).toMatchObject({
-      thresholdTokens: 400,
+      thresholdTokens: 500,
       retainTokens: 120,
     })
     expect(resolveCompactSpec(otherProvider, 2_000, 0)).toMatchObject({
@@ -406,7 +388,6 @@ describe('compact configuration and defaults', () => {
     })
 
     const ratioOverride = resolveTargetPolicy(resolveConfig({
-      headroomTokens: 0,
       maxTokens: 8192,
       retainTokens: 200,
       modelPolicies: [{
@@ -433,12 +414,12 @@ describe('compact configuration and defaults', () => {
   })
 
   it.each([
-    [1_048_576, 256_000, 727_040, 126_812],
-    [1_000_000, 0, 800_000, 160_000],
-    [1_000_000, 100_000, 800_000, 144_000],
-    [1_000_000, 134_464, 800_000, 138_485],
-    [1_000_000, 256_000, 678_464, 119_040],
-  ])('reserves 64K headroom in window %i with output cap %i', (window, output, threshold, retained) => {
+    [65_536, 4_096, 49_152, 9_830],
+    [1_048_576, 256_000, 786_432, 126_812],
+    [1_000_000, 0, 750_000, 160_000],
+    [1_000_000, 100_000, 750_000, 144_000],
+    [1_000_000, 256_000, 750_000, 119_040],
+  ])('uses the full window %i for the trigger with output cap %i', (window, output, threshold, retained) => {
     const policy = resolveTargetPolicy(resolveConfig({}), { provider: MODEL, model: MODEL })
 
     expect(resolveCompactSpec(policy, window, output)).toMatchObject({
@@ -448,16 +429,10 @@ describe('compact configuration and defaults', () => {
     })
   })
 
-  it.each([500, 501])('rejects headroom %i that exhausts the remaining capacity', (headroomTokens) => {
-    const policy = resolveTargetPolicy(resolveConfig({ headroomTokens }), { provider: MODEL, model: MODEL })
-    expect(() => resolveCompactSpec(policy, 1_000, 500))
-      .toThrow(/headroom tokens.*leaving no pressure budget/)
-  })
-
-  it('rejects ratio retention that reaches the headroom-limited threshold', () => {
-    const policy = resolveTargetPolicy(resolveConfig({ headroomTokens: 420 }), { provider: MODEL, model: MODEL })
-    expect(() => resolveCompactSpec(policy, 1_000, 500))
-      .toThrow(/retainTokens \(80\) must be less than threshold tokens 80/)
+  it('uses whole-percent precision and fits retained history below a lowered live threshold', () => {
+    const policy = resolveTargetPolicy(resolveConfig({ retainTokens: 50 }), { provider: MODEL, model: MODEL })
+    expect(resolveCompactSpec(policy, 100, 20, 29)).toMatchObject({ thresholdTokens: 29, retainTokens: 28 })
+    expect(resolveCompactSpec(policy, 100, 20, 100)).toMatchObject({ thresholdTokens: 100, retainTokens: 50 })
   })
 
   it('rejects a reserve that leaves no message budget or is not a count', () => {
@@ -511,10 +486,6 @@ describe('compact configuration and defaults', () => {
   it('validates common values and pressure-policy invariants', () => {
     const bad = [
       [{ maxTokens: 0 }, /maxTokens/],
-      [{ headroomTokens: -1 }, /headroomTokens.*non-negative integer/],
-      [{ headroomTokens: 0.5 }, /headroomTokens.*non-negative integer/],
-      [{ headroomTokens: '65536' }, /headroomTokens.*non-negative integer/],
-      [{ modelPolicies: [{ provider: MODEL, model: MODEL, headroomTokens: -1 }] }, /headroomTokens.*non-negative integer/],
       [{ compactionRetries: -1 }, /compactionRetries/],
       [{ maxOverflowRetries: -1 }, /maxOverflowRetries/],
       [{ auto: 'yes' }, /auto must be a boolean/],
@@ -526,7 +497,7 @@ describe('compact configuration and defaults', () => {
       [{ summarizationModel: '' }, /must be set together/],
       [{ thresholdRatio: 0 }, /number in \(0, 1\]/],
       [{ thresholdRatio: 1.1 }, /number in \(0, 1\]/],
-      [{ retainRatio: 0.9 }, /retainRatio \(0.9\) must be less than the resolved thresholdRatio \(0.8\)/],
+      [{ retainRatio: 0.9 }, /retainRatio \(0.9\) must be less than the resolved thresholdRatio \(0.75\)/],
       [{ thresholdRatio: 0.1 }, /retainRatio \(0.16\) must be less than the resolved thresholdRatio \(0.1\)/],
       [{ retainTokens: -1 }, /non-negative integer/],
       [{ retainRatio: 0.2, retainTokens: 100 }, /mutually exclusive/],
@@ -556,7 +527,7 @@ describe('compact configuration and defaults', () => {
       ],
       [
         { modelPolicies: [{ provider: MODEL, model: MODEL, retainRatio: 0.9 }] },
-        /modelPolicies\[0\]: retainRatio \(0.9\).*thresholdRatio \(0.8\)/,
+        /modelPolicies\[0\]: retainRatio \(0.9\).*thresholdRatio \(0.75\)/,
       ],
       [{ modelPolicies: [{ provider: MODEL, model: MODEL }, { provider: MODEL, model: MODEL }] }, /duplicate model policy/],
       [{ models: { [MODEL]: { retainTokens: 10 } } }, /BasicCompactionConfig: unknown key "models"/],
@@ -568,7 +539,6 @@ describe('compact configuration and defaults', () => {
     }
 
     const invalidPressure = resolveTargetPolicy(resolveConfig({
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 0.5,
       retainTokens: 500,
@@ -647,42 +617,48 @@ describe('pressure measurement and retention', () => {
     await expect(compactIfNeeded(compact, session)).resolves.not.toBeNull()
   })
 
-  it('gates pressure on the reserve the routed envelope records', async () => {
+  it.each(['request', 'adapter'] as const)('uses the full window with an output cap from the %s', async (source) => {
     const ctx = createContext(1_000)
     const compact = service({ auto: false, thresholdRatio: 0.8, retainRatio: 0.1 }, ctx)
     const session = conversation(4)
     const measured = ctx.tokenMeter.measure(session).totalTokens
-
-    // Premise: the measured pressure stays below 80% of the whole window, so the
-    // gate the reserve-free deployment uses stays closed.
     expect(measured).toBeLessThan(800)
-    await expect(compactIfNeeded(compact, session)).resolves.toBeNull()
-
-    // The output reservation lowers the threshold below the measured history.
     const maxTokens = 1_000 - measured + 1
-    session.append('request/header', {
-      header: { config: { provider: MODEL, model: MODEL, maxTokens } },
-      reason: 'change',
-    })
-    await expect(compactIfNeeded(compact, session)).resolves.not.toBeNull()
+
+    if (source === 'request') {
+      session.append('request/header', {
+        header: { config: { provider: MODEL, model: MODEL, maxTokens } },
+        reason: 'change',
+      })
+    } else {
+      vi.spyOn(ctx.llm, 'resolveModelInfo').mockResolvedValue({
+        provider: MODEL, id: MODEL, name: MODEL,
+        context: { contextWindow: 1_000 },
+        defaultMaxTokens: maxTokens,
+      })
+    }
+
+    await expect(compactIfNeeded(compact, session)).resolves.toBeNull()
   })
 
-  it('falls back to the adapter request cap when the envelope records no reserve', async () => {
-    const ctx = createContext(1_000)
-    const compact = service({ auto: false, thresholdRatio: 0.8, retainRatio: 0.1 }, ctx)
+  it('reads the live threshold on each check and compacts at one token over it', async () => {
+    const ctx = createContext()
+    const compact = service({ auto: false, retainTokens: 20 }, ctx)
     const session = conversation(4)
     const measured = ctx.tokenMeter.measure(session).totalTokens
-    expect(measured).toBeLessThan(800)
-
-    vi.spyOn(ctx.llm, 'resolveModelInfo').mockImplementation((provider, model) => Promise.resolve({
-      provider,
-      id: model,
-      name: model,
-      context: { contextWindow: 1_000 },
-      defaultMaxTokens: 1_000 - measured + 1,
+    let window = measured * 2
+    let percent = 51
+    ctx.provide('compactionThresholdPercent', () => percent)
+    vi.spyOn(ctx.llm, 'resolveModelInfo').mockImplementation(() => Promise.resolve({
+      provider: MODEL, id: MODEL, name: MODEL, context: { contextWindow: window },
     }))
 
+    await expect(compactIfNeeded(compact, session)).resolves.toBeNull()
+    percent = 50
+    await expect(compactIfNeeded(compact, session)).resolves.toBeNull()
+    window -= 2
     await expect(compactIfNeeded(compact, session)).resolves.not.toBeNull()
+    expect(compact.calls).toHaveLength(1)
   })
 
   it('requires capacity only for proactive pressure, not provider-confirmed overflow', async () => {
@@ -954,7 +930,6 @@ describe('optional model-free tool-result pruning', () => {
     const ctx = createContext(10_000)
     const prune = new ToolResultPruner(ctx, pruneConfig)
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       auto: false,
       thresholdRatio: 0.8,
@@ -973,7 +948,6 @@ describe('optional model-free tool-result pruning', () => {
     const ctx = createContext(1_000)
     void new ToolResultPruner(ctx, pruneConfig)
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       auto: false,
       thresholdRatio: 0.5,
@@ -992,7 +966,6 @@ describe('optional model-free tool-result pruning', () => {
     const ctx = createContext(2_000)
     void new ToolResultPruner(ctx, pruneConfig)
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       auto: false,
       thresholdRatio: 0.5,
@@ -1009,7 +982,6 @@ describe('optional model-free tool-result pruning', () => {
   it('retains the original compaction-basic behavior without the optional plugin', async () => {
     const ctx = createContext(2_000)
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       auto: false,
       thresholdRatio: 0.5,
@@ -1823,7 +1795,7 @@ describe('model-switch pressure', () => {
     ctx.llm.registerAdapter(['small'], new ContextAdapter(1_000))
     ctx.llm.registerAdapter([MODEL], adapter)
     const compact = new BasicCompactionEngine(ctx, {
-      headroomTokens: 0, maxTokens: 32, thresholdRatio: 0.5, retainTokens: 100, ...config,
+      maxTokens: 32, thresholdRatio: 0.5, retainTokens: 100, ...config,
     })
     return { ctx, adapter, compact }
   }
@@ -1846,29 +1818,23 @@ describe('model-switch pressure', () => {
       .toHaveLength(1)
   })
 
-  it('uses the proposed output reservation and the destination retention policy', async () => {
-    const { ctx, adapter } = harness({
-      modelPolicies: [{ provider: 'small', model: 'small', retainTokens: 0 }],
-    })
+  it('uses the full destination window even with a large output cap', async () => {
+    const { ctx, adapter } = harness()
     const session = conversation(2)
     expect(ctx.tokenMeter.measure(session).totalTokens).toBeLessThan(500)
-    await request(ctx, session, { provider: 'small', model: 'small', maxTokens: 700 })
-    expect(adapter.lastOptions).toBeDefined()
-    expect(ctx.tokenMeter.measure(session).totalTokens).toBeLessThan(300)
+    const selected = { provider: 'small', model: 'small', maxTokens: 700 }
+    await expect(request(ctx, session, selected)).resolves.toEqual(selected)
+    expect(adapter.lastOptions).toBeUndefined()
   })
 
-  it.each([false, true])('requires a valid small-window policy even for short history (override: %s)', async (override) => {
-    const { ctx, adapter } = harness({
-      headroomTokens: 65_536, maxTokens: 65_536,
-      modelPolicies: override ? [{ provider: '64k', model: '64k', headroomTokens: 4_096, maxTokens: 4_096 }] : [],
-    })
+  it('switches to a 64K window with the default summary cap', async () => {
+    const { ctx, adapter } = harness()
     ctx.llm.registerAdapter(['64k'], new ContextAdapter(65_536))
     const session = conversation(1, 'short')
     const previous = session.requestHeader()
     const selected = { provider: '64k', model: '64k', maxTokens: 4_096 }
-    const switching = request(ctx, session, selected)
-    if (override) await expect(switching).resolves.toEqual(selected)
-    else await expect(switching).rejects.toMatchObject({ code: 'MODEL_SWITCH_COMPACTION_FAILED' })
+
+    await expect(request(ctx, session, selected)).resolves.toEqual(selected)
     expect(session.requestHeader()).toEqual(previous)
     expect(adapter.lastOptions).toBeUndefined()
   })
@@ -2031,7 +1997,7 @@ describe('model-switch pressure', () => {
   it('removes the switch check when the contributing plugin is unloaded', async () => {
     const ctx = createContext()
     onTestFinished(() => ctx.fiber.dispose())
-    const fiber = await ctx.plugin(BasicCompactionEngine, { headroomTokens: 0, maxTokens: 32 })
+    const fiber = await ctx.plugin(BasicCompactionEngine, { maxTokens: 32 })
     await fiber.dispose()
     const selected = { provider: 'missing', model: 'missing' }
     await expect(request(ctx, conversation(4), selected)).resolves.toEqual(selected)
@@ -2069,7 +2035,6 @@ describe('automatic listener and loader composition', () => {
   it('compacts before a step above threshold using the durable routed model and remains idle below it', async () => {
     const ctx = createContext()
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 0.5,
       retainTokens: 180,
@@ -2087,7 +2052,6 @@ describe('automatic listener and loader composition', () => {
   it('skips pre-step pressure when the step signal is already aborted', async () => {
     const ctx = createContext()
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 0.5,
       retainTokens: 180,
@@ -2107,7 +2071,6 @@ describe('automatic listener and loader composition', () => {
     const warnings: string[] = []
     ctx.logger.warn = ((message: string) => void warnings.push(message)) as typeof ctx.logger.warn
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 0.5,
       retainTokens: 180,
@@ -2130,7 +2093,6 @@ describe('automatic listener and loader composition', () => {
       name: model,
     }))
     void new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 0.5,
       retainTokens: 180,
@@ -2150,7 +2112,6 @@ describe('automatic listener and loader composition', () => {
     const warnings: string[] = []
     ctx.logger.warn = ((message: string) => void warnings.push(message)) as typeof ctx.logger.warn
     void new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 0.5,
       retainTokens: 500,
@@ -2194,7 +2155,6 @@ describe('automatic listener and loader composition', () => {
   it('force-compacts below normal pressure for canonical overflow and retries only after replacement', async () => {
     const ctx = createContext(10_000)
     void new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 1,
       retainTokens: 900,
@@ -2220,7 +2180,6 @@ describe('automatic listener and loader composition', () => {
       tailChars: 10,
     })
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 1,
       retainTokens: 900,
@@ -2241,7 +2200,6 @@ describe('automatic listener and loader composition', () => {
       tailChars: 10,
     })
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 1,
       retainTokens: 900,
@@ -2264,7 +2222,6 @@ describe('automatic listener and loader composition', () => {
       tailChars: 10,
     })
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 1,
       retainTokens: 900,
@@ -2289,7 +2246,6 @@ describe('automatic listener and loader composition', () => {
       tailChars: 10,
     })
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 1,
       retainTokens: 900,
@@ -2305,7 +2261,6 @@ describe('automatic listener and loader composition', () => {
   it('preserves the newest whole tool-call/result pair during forced overflow compaction', async () => {
     const ctx = createContext()
     void new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       thresholdRatio: 1,
       retainTokens: 90,
@@ -2444,7 +2399,6 @@ describe('automatic listener and loader composition', () => {
   it('applies the routed model override to the overflow retry cap', async () => {
     const ctx = createContext()
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       maxOverflowRetries: 2,
       modelPolicies: [{
@@ -2477,7 +2431,6 @@ describe('automatic listener and loader composition', () => {
   it('maxOverflowRetries:0 disables recovery without disabling post-step pressure', async () => {
     const ctx = createContext()
     void new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       maxOverflowRetries: 0,
       thresholdRatio: 0.5,
@@ -2494,7 +2447,6 @@ describe('automatic listener and loader composition', () => {
   it('auto:false installs neither automatic listener', async () => {
     const ctx = createContext()
     void new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       auto: false,
       thresholdRatio: 0.5,
@@ -2660,7 +2612,6 @@ describe('route-priced image pressure', () => {
     const session = imageConversation()
     const before = ctx.tokenMeter.measure(session)
     const compact = new TestCompactionEngine(ctx, {
-      headroomTokens: 0,
       maxTokens: 8192,
       auto: false,
       thresholdRatio: 0.8,
