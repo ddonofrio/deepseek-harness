@@ -1,6 +1,6 @@
 ---
 name: dingtalk
-description: DingTalk plugin: use DingTalk through dws for calendar and meeting rooms, to-dos, group chats and bots, contacts, docs, DingTalk Drive, wiki, AI tables, mail, AI minutes, approvals, attendance, work logs, whiteboards, AI search, and event listening. When the user mentions DingTalk or any of these features, or gives a DingTalk link such as alidocs.dingtalk.com, load this skill first, then read the matching sub-guide from the index.
+description: "DingTalk plugin: use DingTalk through dws for calendar and meeting rooms, to-dos, group chats and bots, contacts, docs, DingTalk Drive, wiki, AI tables, mail, AI minutes, approvals, attendance, work logs, whiteboards, AI search, and event listening. When the user mentions DingTalk or any of these features, or gives a DingTalk link such as alidocs.dingtalk.com, load this skill first, then read the matching sub-guide from the index."
 ---
 
 # DingTalk plugin

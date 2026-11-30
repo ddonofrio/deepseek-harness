@@ -30,7 +30,7 @@ function bundle(name: string, fields: Partial<BundleInfo>): BundleInfo {
 }
 
 function index(plugins: unknown[] = []): unknown {
-  return { format: 1, title: { en: 'Market', 'en-XA': '[!! Market !!]' }, description: 'Bundles', plugins }
+  return { format: 1, title: { en: 'Market', 'en-xa': '[!! Market !!]' }, description: 'Bundles', plugins }
 }
 
 function release(version: string, fields: Record<string, unknown> = {}): Record<string, unknown> {
@@ -227,7 +227,7 @@ it('reads an index with installation status, compatibility, and install argument
   })
   const listing = await read(market, URL_A)
   expect(fetch).toHaveBeenCalledWith(URL_A, expect.objectContaining({ redirect: 'error' }))
-  expect(listing).toMatchObject({ url: URL_A, title: { en: 'Market', 'en-XA': '[!! Market !!]' }, description: 'Bundles', metadata: { categories: {}, labels: {}, sortKeys: {} } })
+  expect(listing).toMatchObject({ url: URL_A, title: { en: 'Market', 'en-xa': '[!! Market !!]' }, description: 'Bundles', metadata: { categories: {}, labels: {}, sortKeys: {} } })
   const by = Object.fromEntries(listing.entries.map(item => [item.name, item]))
   expect(by.absent).toMatchObject({
     icon: 'https://market.example/a.svg', author: 'Jane', defaultVersion: '1.0.0', installation: { status: 'not-installed' },
@@ -244,7 +244,7 @@ it('reads an index with installation status, compatibility, and install argument
   expect(by.incompatible?.installation).toEqual({ status: 'update-available', installedVersion: '0.9.0' })
   expect(by.incompatible?.versions[0]?.compatibility).toEqual({ compatible: false, runtimeVersion: runtime, requirements: { 'engines.dsh': '0.0.1' }, exempted: false })
   expect(by.exempted?.versions[0]).toMatchObject({ install: { spec: 'exempted@1.0.0', registry: 'https://r.example/' }, compatibility: { compatible: false, exempted: true } })
-  expect(market.listIndexes()).toEqual([{ url: URL_A, title: { en: 'Market', 'en-XA': '[!! Market !!]' }, description: 'Bundles' }])
+  expect(market.listIndexes()).toEqual([{ url: URL_A, title: { en: 'Market', 'en-xa': '[!! Market !!]' }, description: 'Bundles' }])
 })
 
 it('defaults to the highest compatible stable version, or the highest compatible prerelease without a stable one', async () => {

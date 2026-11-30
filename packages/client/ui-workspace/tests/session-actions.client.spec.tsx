@@ -108,12 +108,12 @@ describe('pin action', () => {
   it('row button toggles the pin', () => {
     const pin = pinShare()
     const view = render(<PinSessionRowButton {...actionRow} {...pin} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Pin' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pin session' }))
     expect(pin.pinSession).toHaveBeenCalledWith(sid('one'))
     expect(pin.unpinSession).not.toHaveBeenCalled()
 
     view.rerender(<PinSessionRowButton {...actionRow} {...pin} usePinned={hook(idSet('one'))} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Unpin' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unpin session' }))
     expect(pin.unpinSession).toHaveBeenCalledWith(sid('one'))
     expect(pin.pinSession).toHaveBeenCalledOnce()
   })
@@ -126,7 +126,7 @@ describe('pin action', () => {
     // A pinned row asks for its unpin endpoint instead.
     const pinned = render(<PinSessionRowButton {...actionRow} {...pinShare(['one'])} useSessionAccess={useSessionAccess} />)
     expect(useSessionAccess).toHaveBeenLastCalledWith(sid('one'), 'workspace/unpinSession')
-    expect(pinned.getByRole('button', { name: 'Unpin' })).toBeTruthy()
+    expect(pinned.getByRole('button', { name: 'Unpin session' })).toBeTruthy()
   })
 
   it('offers nothing on an archived Session', () => {
@@ -154,10 +154,10 @@ describe('archive action', () => {
   it('row button archives and restores', () => {
     const archive = archiveShare()
     const view = render(<ArchiveSessionRowButton {...actionRow} {...archive} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Archive session' }))
     expect(archive.archiveSession).toHaveBeenCalledWith(sid('one'))
     view.rerender(<ArchiveSessionRowButton {...actionRow} {...archive} useArchived={hook(idSet('one'))} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Unarchive' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unarchive session' }))
     expect(archive.unarchiveSession).toHaveBeenCalledWith(sid('one'))
     expect(archive.archiveSession).toHaveBeenCalledOnce()
   })

@@ -558,7 +558,7 @@ describe('DiscoverSection', () => {
     renderTab({}, xa)
     expect(screen.getByRole('button', { name: xa.marketMenu.replace('{market}', 'Xa Alpha index') })).toBeTruthy()
     expect(card('dsh-a').getByText('Xa Alpha')).toBeTruthy()
-    expect(card('dsh-a').getByText(/^1\.0\.0 · Jane · .*2026/)).toBeTruthy()
+    expect(card('dsh-a').getByText(/^\[1\.0\.0 · Jane · .*2026\]$/)).toBeTruthy()
     expect(card('dsh-b').getByText(xa.statusInstalled)).toBeTruthy()
   })
 })

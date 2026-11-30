@@ -71,7 +71,12 @@ describe('SDK query text recognition', () => {
   })
 
   it('preserves exact-name priority over builtin aliases', () => {
-    const shadowed = [...commands, { name: 'permission', description: 'Another definition' }]
+    // The first-party permission command is registered as `access`; an unrelated `permission` keeps its exact name.
+    const shadowed = [
+      ...commands.filter(command => command.name !== 'permission'),
+      { name: 'access', definitionId: brandString<CommandDefinitionId>('@deepseek-ai/dsh-permission-presets'), description: 'Renamed permission' },
+      { name: 'permission', description: 'Another definition' },
+    ]
     expect(queryCommand('/permission read-only', shadowed)).toBeUndefined()
   })
 })

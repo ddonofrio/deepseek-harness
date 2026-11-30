@@ -13,8 +13,10 @@ describe('desktop locale dictionary', () => {
   })
 
   it('has no empty or invisible-character messages', () => {
+    // The tagline suffix is an intentionally empty slot after the brand name.
+    const optional = new Set(['welcomeTaglineAfter'])
     for (const [key, text] of Object.entries(en)) {
-      expect(text.trim(), key).not.toBe('')
+      if (!optional.has(key)) expect(text.trim(), key).not.toBe('')
       expect(text, key).not.toMatch(/[​﻿]/u)
     }
   })

@@ -88,12 +88,14 @@ describe('Markdown implementation registration', () => {
     expect(runtime.slots.entries('sidebar.right.tab.document')).toHaveLength(1)
     const t = locale.bind('documentMarkdown')
     locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
-    locale.register('documentMarkdown', 'en-XA', { 'code.copy': '[!! Copy !!]' })
+    // Test-owned pseudo-locale pack: released alongside the feature below.
+    const releasePseudo = locale.register('documentMarkdown', 'en-XA', { 'code.copy': '[!! Copy !!]' })
     await act(async () => { locale.setLocale('en-XA') })
     expect(locale.bind('documentMarkdown')).toBe(t)
     expect(view.getByRole('button', { name: '[!! Copy !!]' })).toBeDefined()
     expect(useTabInfo).not.toHaveBeenCalled()
 
+    releasePseudo()
     await feature.dispose()
     expect(previews.getSnapshot()).toEqual([])
     expect(runtime.slots.entries('sidebar.right.tab.document')).toEqual([])
@@ -101,6 +103,7 @@ describe('Markdown implementation registration', () => {
     expect(t('code.copy')).toBe('code.copy')
     await runtime.mount({ inject: ['slots', 'locale', 'documentPreviews'], apply })
     expect(previews.getSnapshot()).toHaveLength(1)
-    expect(view.getByRole('button', { name: '[!! Copy !!]' })).toBeDefined()
+    // The remounted plugin's English dictionary serves the still-active pseudo-locale through its fallback.
+    expect(view.getByRole('button', { name: 'Copy' })).toBeDefined()
   })
 })

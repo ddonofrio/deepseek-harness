@@ -35,8 +35,12 @@ const translate = (dict: typeof en): PluginManagerPageProps['t'] => ((key: Plugi
 
 const t = translate(en)
 
-/** Pseudo-locale dictionary (every English string bracketed): proves copy follows the selected locale. */
-const xa = Object.fromEntries(Object.entries(en).map(([key, value]) => [key, `[${value}]`])) as typeof en
+/**
+ * Pseudo-locale dictionary (every English string bracketed): proves copy follows the selected locale.
+ * The install-guide package id is a literal identifier, identical in every locale, so it stays verbatim.
+ */
+const xa = Object.fromEntries(Object.entries(en).map(([key, value]) =>
+  [key, key === 'installGuideIdExample' ? value : `[${value}]`])) as typeof en
 
 function pkg(overrides: Partial<PackageView> = {}): PackageView {
   return {
@@ -1011,11 +1015,11 @@ describe('PluginManagerPage', () => {
     ['@acme/dsh-local-tools', false],
   ] as const)('localizes Host metadata for %s across cards, details, switches, and uninstall confirmation', (name, experimental) => {
     const meta = {
-      title: { en: 'Installed tools', 'en-XA': '[Installed tools]' },
-      description: { en: 'Tools on this host.', 'en-XA': '[Tools on this host.]' },
+      title: { en: 'Installed tools', 'en-xa': '[Installed tools]' },
+      description: { en: 'Tools on this host.', 'en-xa': '[Tools on this host.]' },
     }
-    const title = (dict: typeof en): string => dict === xa ? meta.title['en-XA'] : meta.title.en
-    const description = (dict: typeof en): string => dict === xa ? meta.description['en-XA'] : meta.description.en
+    const title = (dict: typeof en): string => dict === xa ? meta.title['en-xa'] : meta.title.en
+    const description = (dict: typeof en): string => dict === xa ? meta.description['en-xa'] : meta.description.en
     const { actions, set, setLanguage } = renderTab({ packages: [pkg({ name, meta, description: 'Original metadata.' })] })
     const assertCard = (dict: typeof en) => {
       const card = screen.getByRole('button', { name: dict.openDetail.replace('{name}', title(dict)) })
@@ -1118,13 +1122,13 @@ describe('PluginManagerPage', () => {
   }>([
     {
       field: 'title',
-      meta: { title: { en: '@acme/dsh-sidebar', 'en-XA': 'Xa Sidebar package' }, description: 'Package description.' },
+      meta: { title: { en: '@acme/dsh-sidebar', 'en-xa': 'Xa Sidebar package' }, description: 'Package description.' },
       englishTitle: '@acme/dsh-sidebar', pseudoTitle: 'Xa Sidebar package',
       englishDescription: 'Package description.', pseudoDescription: 'Package description.',
     },
     {
       field: 'description',
-      meta: { title: { en: 'English title' }, description: { en: '', 'en-XA': 'Xa package description.' } },
+      meta: { title: { en: 'English title' }, description: { en: '', 'en-xa': 'Xa package description.' } },
       englishTitle: 'English title', pseudoTitle: 'English title', pseudoDescription: 'Xa package description.',
     },
   ])('resolves bundle $field independently and hides empty descriptions on cards and details', ({ meta, englishTitle, pseudoTitle, englishDescription, pseudoDescription }) => {
@@ -1164,7 +1168,7 @@ describe('PluginManagerPage', () => {
       row({ moduleName: '@acme/dsh-sidebar/navigation', meta: { description: { en: 'Navigation description.' } } }),
       row({
         rowId: 'theme', entryId: 'include:theme' as PluginEntryId, moduleName: '@acme/dsh-theme/client',
-        meta: { title: { en: '@acme/dsh-theme', 'en-XA': 'Xa Theme plugin' }, description: { en: '', 'en-XA': 'Xa theme description.' } },
+        meta: { title: { en: '@acme/dsh-theme', 'en-xa': 'Xa Theme plugin' }, description: { en: '', 'en-xa': 'Xa theme description.' } },
       }),
     ]
     const { actions, setLanguage } = renderTab(
@@ -1199,7 +1203,7 @@ describe('PluginManagerPage', () => {
   it('shows a row id only once when it is the localized title in lists and configuration pages', () => {
     const moduleName = '@acme/dsh-sidebar/navigation'
     const { setLanguage } = renderTab(
-      { packages: [pkg({ rows: [row({ moduleName, meta: { title: { en: 'Sidebar component', 'en-XA': 'sidebar' } } })] })] },
+      { packages: [pkg({ rows: [row({ moduleName, meta: { title: { en: 'Sidebar component', 'en-xa': 'sidebar' } } })] })] },
       { rows: new Set(['dsh-better-sidebar#sidebar']) },
       { 'plugins.row.config:dsh-better-sidebar#sidebar': view => view === 'page' ? <form aria-label="sidebar settings" /> : null },
     )
@@ -1229,8 +1233,8 @@ describe('PluginManagerPage', () => {
     const localized = row({
       moduleName: '@acme/dsh-sidebar-widget',
       meta: {
-        title: { en: 'Sidebar component', 'en-XA': 'Xa Sidebar component' },
-        description: { en: 'Sidebar navigation', 'en-XA': 'Xa Sidebar navigation' },
+        title: { en: 'Sidebar component', 'en-xa': 'Xa Sidebar component' },
+        description: { en: 'Sidebar navigation', 'en-xa': 'Xa Sidebar navigation' },
         error,
       },
     })
@@ -1238,7 +1242,7 @@ describe('PluginManagerPage', () => {
       rowId: `extra-${String(index)}`, entryId: `include:extra-${String(index)}` as PluginEntryId, moduleName: '@acme/other',
     }))]
     const { actions, setLanguage } = renderTab(
-      { packages: [pkg({ meta: { title: { en: 'Personal tools', 'en-XA': 'Xa Personal tools' } }, rows })] },
+      { packages: [pkg({ meta: { title: { en: 'Personal tools', 'en-xa': 'Xa Personal tools' } }, rows })] },
       { rows: new Set(['dsh-better-sidebar#sidebar']) },
       { 'plugins.row.config:dsh-better-sidebar#sidebar': view => view === 'summary' ? 'Config summary' : <form aria-label="row settings" /> },
     )

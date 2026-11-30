@@ -1,6 +1,6 @@
 ---
 name: wecom
-description: WeCom plugin: use WeCom through wecom-cli for contacts, messages, calendar, online meetings, to-dos, mail, WeDrive, docs, online sheets, smart sheets, smart docs, and slides. When the user mentions WeCom or any of these features, or gives a doc.weixin.qq.com or drive.weixin.qq.com link, load this skill first, then read the matching sub-guide from the index.
+description: "WeCom plugin: use WeCom through wecom-cli for contacts, messages, calendar, online meetings, to-dos, mail, WeDrive, docs, online sheets, smart sheets, smart docs, and slides. When the user mentions WeCom or any of these features, or gives a doc.weixin.qq.com or drive.weixin.qq.com link, load this skill first, then read the matching sub-guide from the index."
 ---
 
 # WeCom plugin

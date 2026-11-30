@@ -1339,7 +1339,7 @@ describe('WorkspaceBrowser', () => {
     const tree = screen.getByRole('tree', { name: 'Search results' })
     expect(within(tree).getByText('alive')).toBeTruthy()
     expect(within(tree).getByText('gone')).toBeTruthy()
-    const unarchive = within(tree).getAllByRole('button', { name: 'Unarchive' })
+    const unarchive = within(tree).getAllByRole('button', { name: 'Unarchive session' })
     expect(unarchive).toHaveLength(1)
     fireEvent.click(unarchive[0]!)
     expect(unarchiveSession).toHaveBeenCalledWith(sid('gone'))

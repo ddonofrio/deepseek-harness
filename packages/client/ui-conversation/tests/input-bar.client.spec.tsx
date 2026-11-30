@@ -1952,7 +1952,7 @@ describe('decorations', () => {
       shell.setDraft('see @w1 content')
       shell.insertReference(
         reference,
-        { start: 3, end: 6, draftRev: shell.snapshot.draftRev },
+        { start: 4, end: 7, draftRev: shell.snapshot.draftRev },
       )
     })
     const chip = view.container.querySelector('[data-composer-chip]')
@@ -1962,7 +1962,7 @@ describe('decorations', () => {
     expect(shell.snapshot.occurrences).toHaveLength(1)
     // The draft IS the clipboard projection; the label lives in the chip DOM.
     expect(shell.snapshot.draft).toBe('see @w1 content')
-    expect(shell.snapshot.occurrences[0]).toMatchObject({ offset: 3, length: 3 })
+    expect(shell.snapshot.occurrences[0]).toMatchObject({ offset: 4, length: 3 })
   })
 
   it('keeps the chip decorator mounted when the session becomes disabled', () => {
@@ -1990,12 +1990,12 @@ describe('decorations', () => {
       shell.setDraft('before @w1 after')
       shell.insertReference({
         source: 'reference', ref: 'w1', label: 'Research notes', appearance: 'session', clipboardText: '@w1',
-      }, { start: 2, end: 5, draftRev: shell.snapshot.draftRev })
+      }, { start: 7, end: 10, draftRev: shell.snapshot.draftRev })
     })
     expect(shell.snapshot.occurrences).toHaveLength(1)
     act(() => {
       shell.editor.update(() => {
-        expect($replaceDetectSpanWithText({ start: 2, end: 3 }, '')).toBe(true)
+        expect($replaceDetectSpanWithText({ start: 7, end: 8 }, '')).toBe(true)
       }, { discrete: true })
     })
     expect(shell.snapshot).toMatchObject({ draft: 'before  after', occurrences: [] })
@@ -2007,9 +2007,9 @@ describe('decorations', () => {
       shell.setDraft('before @w1 after')
       shell.insertReference({
         source: 'reference', ref: 'w1', label: 'Research notes', appearance: 'session', clipboardText: '@w1',
-      }, { start: 2, end: 5, draftRev: shell.snapshot.draftRev })
-      // Select the chip plus its flanking spaces: detect [1, 4).
-      shell.editor.update(() => { $selectDetectSpan({ start: 1, end: 4 }) }, { discrete: true })
+      }, { start: 7, end: 10, draftRev: shell.snapshot.draftRev })
+      // Select the chip plus its flanking spaces: detect [6, 9).
+      shell.editor.update(() => { $selectDetectSpan({ start: 6, end: 9 }) }, { discrete: true })
     })
     const setData = vi.fn()
     fireEvent.copy(textarea, { clipboardData: { setData, getData: () => '' } })
@@ -2017,7 +2017,7 @@ describe('decorations', () => {
     expect(shell.snapshot.draft).toBe('before @w1 after')
 
     act(() => {
-      shell.editor.update(() => { $selectDetectSpan({ start: 1, end: 4 }) }, { discrete: true })
+      shell.editor.update(() => { $selectDetectSpan({ start: 6, end: 9 }) }, { discrete: true })
     })
     fireEvent.cut(textarea, { clipboardData: { setData, getData: () => '' } })
     await vi.waitFor(() => {

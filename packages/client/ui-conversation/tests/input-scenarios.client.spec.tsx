@@ -383,7 +383,7 @@ describe('scenario H: the command chip deletes whole', () => {
     await vi.waitFor(() => { expect(b.controller.menu.getSnapshot().open).toBe(true) })
     await b.space()
     b.append('ship')
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const { end } = b.shell.caretSpan()
       b.erase(end - 1, end)
     }

@@ -1827,7 +1827,8 @@ describe('step filters', () => {
     expect(screen.getByText(say('steps.total', { total: 25 }))).toBeTruthy()
     expect(stepRows()).toHaveLength(24)
     expect(stepRow(2)).toBeTruthy()
-    expect(bodyRows().some(row => (row.textContent ?? '').startsWith(say('step.label', { step: 1 })))).toBe(false)
+    // Compare the label cell exactly: `Step 1` is a prefix of `Step 10`–`Step 19` and of a row's whole text.
+    expect(bodyRows().some(row => cellsOf(row)[0]?.textContent === say('step.label', { step: 1 }))).toBe(false)
 
     const readChip = (): HTMLElement => screen.getByRole('button', { name: 'read ×2' })
     expect(readChip().getAttribute('aria-pressed')).toBe('false')

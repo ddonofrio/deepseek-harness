@@ -54,5 +54,5 @@ it('appends a summary using the standalone workflow helper without project depen
     timeout: 20_000,
   })
   expect(await readFile(output, 'utf8')).toMatch(/^Previous summary\n/u)
-  expect(await readFile(output, 'utf8')).toContain('| Signing method (requested) |<code>unsigned</code> |')
+  expect(await readFile(output, 'utf8')).toContain('| Signing method (requested) | <code>unsigned</code> |')
 })

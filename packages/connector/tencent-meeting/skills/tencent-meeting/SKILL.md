@@ -1,6 +1,6 @@
 ---
 name: tencent-meeting
-description: Tencent Meeting plugin: use Tencent Meeting through tmeet for creating and querying meetings, invitee management, recordings and transcripts, smart minutes and Yuanbao minutes, meeting reports, in-meeting control, and event subscriptions. When the user mentions Tencent Meeting, a meeting number, a meeting recording, or minutes, load this skill first, then read the tmeet-skill sub-guide.
+description: "Tencent Meeting plugin: use Tencent Meeting through tmeet for creating and querying meetings, invitee management, recordings and transcripts, smart minutes and Yuanbao minutes, meeting reports, in-meeting control, and event subscriptions. When the user mentions Tencent Meeting, a meeting number, a meeting recording, or minutes, load this skill first, then read the tmeet-skill sub-guide."
 ---
 
 # Tencent Meeting plugin

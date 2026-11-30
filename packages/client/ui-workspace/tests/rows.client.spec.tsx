@@ -706,7 +706,7 @@ describe('workspace browser rows', () => {
       expect(screen.getAllByText('Project')).toHaveLength(2)
       expect(screen.getByText('/projects/project')).toBeTruthy()
       expect(screen.getByText(/^Created \d+-\d+-\d+ /)).toBeTruthy()
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy:/projects/project' })) })
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy: /projects/project' })) })
       expect(writeText).toHaveBeenCalledWith('/projects/project')
       expect(screen.getByRole('status').textContent).toBe('Copied')
     } finally {
@@ -786,7 +786,7 @@ describe('workspace browser rows', () => {
       act(() => { vi.advanceTimersByTime(800) })
       expect(screen.getByText('~/Documents/project')).toBeTruthy()
       expect(screen.queryByText('/home/u/Documents/project')).toBeNull()
-      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy:/home/u/Documents/project' })) })
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy: /home/u/Documents/project' })) })
       expect(writeText).toHaveBeenCalledWith('/home/u/Documents/project')
     } finally {
       restoreClipboard()
@@ -964,9 +964,9 @@ describe('workspace browser rows', () => {
       fireEvent(title, new MouseEvent('pointerout', { bubbles: true, relatedTarget: more }))
       fireEvent(more, new MouseEvent('pointerover', { bubbles: true, relatedTarget: title }))
       act(() => { vi.advanceTimersByTime(800) })
-      expect(screen.getByRole('button', { name: 'Copy:More hover' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Copy: More hover' })).toBeTruthy()
       fireEvent.click(more)
-      expect(screen.queryByRole('button', { name: 'Copy:More hover' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Copy: More hover' })).toBeNull()
     } finally {
       cleanup()
       vi.useRealTimers()
@@ -988,7 +988,7 @@ describe('workspace browser rows', () => {
       const row = screen.getByRole('treeitem')
       const title = screen.getByText('Action hover')
       const archive = screen.getByRole('button', { name: 'Archive' })
-      const card = () => screen.queryByRole('button', { name: 'Copy:Action hover' })
+      const card = () => screen.queryByRole('button', { name: 'Copy: Action hover' })
       fireEvent.pointerEnter(row)
       act(() => { vi.advanceTimersByTime(dwell) })
       if (dwell === 800) expect(card()).not.toBeNull()

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { DesktopOnboarding } from '../src/client/DesktopOnboarding.tsx'
@@ -276,7 +276,9 @@ it('traps Tab in confirmation, closes it, and keeps the selected page', async ()
 it('opens recharge directly from a credit warning', async () => {
   const h = mount('credit', 'zero')
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.onboardingLater })) })
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en.onboardingGoTopUp })) })
+  // English shares one label between the page's top-up button and the warning's; press the warning's.
+  const warning = within(screen.getByRole('dialog', { name: en.onboardingNoCreditTitle }))
+  await act(async () => { fireEvent.click(warning.getByRole('button', { name: en.onboardingGoTopUp })) })
   expect(h.openPlatformPage).toHaveBeenCalledWith('top-up', expect.any(Function))
   expect(screen.queryByRole('dialog', { name: en.onboardingNoCreditTitle })).toBeNull()
 })

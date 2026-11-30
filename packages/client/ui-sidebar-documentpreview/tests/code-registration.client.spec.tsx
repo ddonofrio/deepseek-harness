@@ -65,9 +65,11 @@ describe('code renderer registration', () => {
     await act(async () => { h.locale.setLocale('en') })
     expect(definition?.title()).toBe('Code')
     h.locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
-    h.locale.register('sidebarCodePreview', 'en-XA', { title: '[!! Code !!]' })
+    // Test-owned pseudo-locale pack: released alongside the feature below.
+    const releasePseudo = h.locale.register('sidebarCodePreview', 'en-XA', { title: '[!! Code !!]' })
     await act(async () => { h.locale.setLocale('en-XA') })
     expect(definition?.title()).toBe('[!! Code !!]')
+    releasePseudo()
     await feature.dispose()
     expect(h.previews.getSnapshot()).toEqual([])
     expect(h.rt.slots.entries(SLOT)).toEqual([])

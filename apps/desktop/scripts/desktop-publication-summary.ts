@@ -35,7 +35,7 @@ export async function desktopPublicationSummary(
     let size = 0
     const bytes = file.contents === undefined ? createReadStream(file.path) : [Buffer.from(file.contents)]
     for await (const chunk of bytes) { size += chunk.length; hash.update(chunk) }
-    files.push(row(link(url(file.key), file.filename), `${size} bytes |${code(hash.digest('hex'))}`))
+    files.push(row(link(url(file.key), file.filename), `${size} bytes | ${code(hash.digest('hex'))}`))
   }
   const installerExtension = plan.target === 'win-x64' ? '.exe' : '.dmg'
   const installers = plan.artifacts.filter(file => !file.channelMetadata && file.filename.endsWith(installerExtension))

@@ -48,12 +48,12 @@ async function fixture(indexes: readonly string[] = [URL_A]) {
 
 const document = {
   format: 1,
-  title: { en: 'Market', 'en-XA': '[!! Market !!]' },
+  title: { en: 'Market', 'en-xa': '[!! Market !!]' },
   metadata: { categories: { tools: { title: 'Tools' } }, labels: { official: { title: 'Official' } }, sortKeys: { downloads: { title: 'Downloads', order: 'desc' } } },
   plugins: [
     {
       name: 'dsh-a', author: 'Jane', homepage: 'https://example.com/a', repository: { url: 'https://github.com/o/a' },
-      title: { en: 'A', 'en-XA': '[!! A !!]' }, description: { en: 'Does A', 'en-XA': '[!! Does A !!]' },
+      title: { en: 'A', 'en-xa': '[!! A !!]' }, description: { en: 'Does A', 'en-xa': '[!! Does A !!]' },
       metadata: { category: 'tools', labels: ['official'], sortKeys: { downloads: 5 } },
       versions: [
         { version: '1.0.0', publishTimestamp: 1790476800, source: { type: 'npm', registry: 'https://r.example/' } },
@@ -71,7 +71,7 @@ it('lists configured indexes with English titles', async () => {
   expect((await call({ action: 'list_indexes' })).json).toEqual({ indexes: [{ url: URL_A, title: null }] })
   await ctx.pluginMarket.search(URL_A, { sort: { kind: 'index' }, offset: 0, limit: 1 })
   expect((await call({ action: 'list_indexes' })).json).toEqual({ indexes: [{ url: URL_A, title: 'Plain' }] })
-  serve({ format: 1, title: { en: 'Localized', 'en-XA': '[!! Localized !!]' }, plugins: [] })
+  serve({ format: 1, title: { en: 'Localized', 'en-xa': '[!! Localized !!]' }, plugins: [] })
   await ctx.pluginMarket.search(URL_A, { sort: { kind: 'index' }, offset: 0, limit: 1, refresh: true })
   expect((await call({ action: 'list_indexes' })).json).toEqual({ indexes: [{ url: URL_A, title: 'Localized' }] })
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
