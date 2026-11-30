@@ -4,8 +4,6 @@ description: "New Web Sessions now default to Pair of coders with Agent Teamwork
 ---
 # Web Sessions default to Pair of coders
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 Web previously created a Session with the `standard` preset and Agent Teamwork off when no saved choices existed. It now selects `pair` and saves Teamwork on for a new Pair of coders root. Pair of coders creates its one partner independently; Teamwork adds the shared task board. Saved preset defaults and existing Session Team selections still take precedence, and other presets still start with Teamwork off.

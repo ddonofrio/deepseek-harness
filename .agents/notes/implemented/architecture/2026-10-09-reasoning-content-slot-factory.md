@@ -2,8 +2,6 @@
 
 Status: implemented
 
-English | [中文](2026-10-09-reasoning-content-slot-factory.zh.md)
-
 ## Problem
 
 Reasoning bodies need to let third parties replace or wrap their presentation while reusing the official Markdown renderer, localized labels, and compact typography. An optional renderer parameter that makes the host choose between direct rendering and a chain fallback leaves the default body outside the registration system and forces plugins to maintain another Markdown call.
@@ -32,10 +30,10 @@ The Factory receives no Session identity, reads no Session, and owns no translat
 ```text
 ReasoningRow
   └─ conversation.chat.reasoning.body
-       ├─ 官方默认 Body ───────────┐
-       └─ 第三方 Body → 自有控件 ─┤
-                                  └─ conversation.chat.reasoning.content
-                                       └─ MarkdownText
+       ├─ Official default Body ───────┐
+       └─ Third-party Body → own control ─┤
+                                          └─ conversation.chat.reasoning.content
+                                           └─ MarkdownText
 ```
 
 The body render position:

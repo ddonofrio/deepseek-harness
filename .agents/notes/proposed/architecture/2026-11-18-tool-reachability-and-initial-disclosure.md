@@ -2,8 +2,6 @@
 
 Status: proposed
 
-English | [中文](2026-11-18-tool-reachability-and-initial-disclosure.zh.md)
-
 ## Problem
 
 Both executors disclose every reachable tool in full at every step: `tool-executor-native` through the request `tools` field, `tool-executor-ptc` through the `tools:sdk` section. No per-tool statement exists for how the model may call a tool and how much it receives before any discovery; `ToolSchema.deferLoading` names one provider mechanism instead.

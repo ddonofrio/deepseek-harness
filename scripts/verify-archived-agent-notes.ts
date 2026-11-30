@@ -8,6 +8,7 @@ import {
   extendArchiveManifest,
   parseArchiveManifest,
   renderArchiveManifest,
+  sealsRetiredTranslations,
   validateArchiveArtifacts,
   validateArchiveManifestExtension,
   type ArchiveManifest,
@@ -83,19 +84,22 @@ if (existsSync(manifestPath)) {
   errors.push('archived/manifest.json is required; seal new artifacts with `pnpm run verify-archived-agent-notes --write`')
 }
 
+// A manifest that still seals retired translation artifacts predates the English-only archive;
+// `--write` performs that one migration by dropping those seals and resealing the English notes.
+const extended = extendArchiveManifest(manifest, artifacts, writeMode && sealsRetiredTranslations(manifest))
+errors.push(...extended.errors)
+if (!writeMode) {
+  for (const path of extended.retired) errors.push(`${path}: retired translation artifact is still sealed; run \`pnpm run verify-archived-agent-notes --write\``)
+  for (const path of extended.added) errors.push(`${path}: archived artifact is not sealed in manifest.json`)
+}
+
 // CI supplies its trusted pre-change commit; local writes compare with committed HEAD.
 const baselineRef = process.env.DSH_ARCHIVE_BASE_REF ?? 'HEAD'
 try {
   const baseline = readBaselineManifest(baselineRef)
-  errors.push(...validateArchiveManifestExtension(baseline, manifest))
+  errors.push(...validateArchiveManifestExtension(baseline, writeMode ? { version: 1, files: extended.files } : manifest))
 } catch (error: unknown) {
   errors.push(`archived/manifest.json: cannot read baseline ${JSON.stringify(baselineRef)}: ${error instanceof Error ? error.message : String(error)}`)
-}
-
-const extended = extendArchiveManifest(manifest, artifacts)
-errors.push(...extended.errors)
-if (!writeMode) {
-  for (const path of extended.added) errors.push(`${path}: archived artifact is not sealed in manifest.json`)
 }
 
 if (errors.length > 0) {
@@ -109,7 +113,9 @@ if (writeMode) {
   if (!existsSync(manifestPath) || readFileSync(manifestPath, 'utf8') !== rendered) {
     writeFileSync(manifestPath, rendered)
   }
-  console.log(`verify-archived-agent-notes: sealed ${extended.added.length} new artifact(s); existing seals unchanged.`)
+  console.log(extended.retired.length === 0 && extended.resealed.length === 0
+    ? `verify-archived-agent-notes: sealed ${extended.added.length} new artifact(s); existing seals unchanged.`
+    : `verify-archived-agent-notes: sealed ${extended.added.length} new artifact(s); English-only migration dropped ${extended.retired.length} retired translation seal(s) and resealed ${extended.resealed.length} English note(s).`)
 } else {
   console.log(`verify-archived-agent-notes: ${artifacts.size} frozen artifact(s) checked across ${kinds.size} kind(s).`)
 }

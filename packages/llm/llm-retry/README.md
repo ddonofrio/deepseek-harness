@@ -5,8 +5,6 @@ kind: "package-reference"
 
 # @deepseek-ai/dsh-llm-retry
 
-English | [中文](README.zh.md)
-
 ## Summary
 
 Mount `@deepseek-ai/dsh-llm-retry` to retry failed model requests at durable agent-step boundaries. HTTP 400 responses receive three total attempts at one-second intervals; other failures follow the provider `retryPolicy`, which chooses bounded normal-mode retries or unlimited always-mode retries. Scheduled attempts reach the session log before backoff, and cancellation leaves consistent history. Retries re-run the failed step in the same open turn, while direct `ctx.llm.stream()` calls remain single-attempt. Each retry is another billed provider request.

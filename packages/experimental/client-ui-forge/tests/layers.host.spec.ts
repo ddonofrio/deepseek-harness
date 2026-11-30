@@ -64,7 +64,7 @@ describe('attributesOf', () => {
     const paths = [
       'packages/experimental/client-ui-forge/locale/en.json', 'packages/experimental/client-ui-forge/src/client/locales.ts',
       'packages/experimental/client-ui-forge/src/types.ts', 'packages/typert/generator/tests/fixtures/remote-model/packages/domain/src/types.ts',
-      'packages/client/locale/package.json', 'snapshots/session/headless.snapshot.ts', 'README.i18n.yaml', 'docs/persistence-schema.json',
+      'packages/client/locale/package.json', 'snapshots/session/headless.snapshot.ts', 'docs/notes.yaml', 'docs/persistence-schema.json',
     ]
     const { stdout } = await run('git', ['check-attr', 'dsh-review-layer', 'linguist-generated', '--', ...paths])
     const expected = paths.map((path) => {
@@ -85,7 +85,7 @@ describe('FileLayers', () => {
       'po/zh_CN.po', 'App/en.lproj/Localizable.strings', 'app/src/main/res/values-zh/strings.xml', 'Cargo.lock', 'go.sum', 'uv.lock',
       'go.mod', 'Cargo.toml', 'pyproject.toml', 'lib.gemspec', 'build.gradle.kts', 'App.csproj', 'Package.swift', 'include/api.h',
       'stubs/api.pyi', 'api/service.proto', 'schema.graphql', 'openapi.yaml', 'index.d.ts', 'package.json',
-      'src/main.rs', 'docs/config-catalog.md', 'tsconfig.json', 'README.i18n.yaml',
+      'src/main.rs', 'docs/config-catalog.md', 'tsconfig.json', 'docs/notes.yaml',
     ])).toEqual([
       'pkg/server_test.go test', 'pkg/testdata/in.txt test', 'app/test_api.py test', 'app/api_test.py test', 'conftest.py test',
       'spec/models/user_spec.rb test', 'Tests/AppTests/AppTests.swift test', 'App.Tests/UnitTest1.cs test', 'src/a.spec.ts test',
@@ -94,7 +94,7 @@ describe('FileLayers', () => {
       'go.mod interface', 'Cargo.toml interface', 'pyproject.toml interface', 'lib.gemspec interface', 'build.gradle.kts interface',
       'App.csproj interface', 'Package.swift interface', 'include/api.h interface', 'stubs/api.pyi interface', 'api/service.proto interface',
       'schema.graphql interface', 'openapi.yaml interface', 'index.d.ts interface', 'package.json interface',
-      'src/main.rs implementation', 'docs/config-catalog.md implementation', 'tsconfig.json implementation', 'README.i18n.yaml implementation',
+      'src/main.rs implementation', 'docs/config-catalog.md implementation', 'tsconfig.json implementation', 'docs/notes.yaml implementation',
     ])
   })
 

@@ -2,8 +2,6 @@
 
 Status: implemented
 
-English | [中文](2026-10-21-section-based-system-updates.zh.md)
-
 ## Problem
 
 Whole-prompt updates repeat unchanged instructions whenever one contributor changes. Separate contributor state, retirement queues and provisional admission records duplicate lifecycle and commitment facts, while process-local comparison loses resume and fork history. Scope overrides must change effective instructions without retiring a logical source that still has a live owner.

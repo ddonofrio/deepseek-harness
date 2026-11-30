@@ -5,8 +5,6 @@ description: "Undescribed pi-ai models inherit a 100,000-token context window in
 
 # pi-ai context-window fallback
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 For models whose context capacity is absent from both configuration and the installed catalog, `llm-pi-ai` lowers `defaultContextWindow` from 1,000,000 to 100,000 tokens. Existing custom OpenAI-compatible routes without an explicit capacity compact earlier and report the smaller window. A model entry's `contextWindow`, an installed-catalog value, and a route's configured `defaultContextWindow` still take precedence over the fallback.

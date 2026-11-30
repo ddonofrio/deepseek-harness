@@ -5,8 +5,6 @@ kind: persistence-change
 
 # 2026-11-29-coding-pair-lead-reminder
 
-English | [中文](2026-11-29-coding-pair-lead-reminder.zh.md)
-
 ## Summary
 
 Adds a persisted source kind for the coding-pair lead reminder.

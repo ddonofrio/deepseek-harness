@@ -5,8 +5,6 @@ description: "The compaction trigger uses the full model window and removes the 
 
 # Automatic compaction threshold
 
-English | [中文](guide.zh.md)
-
 ## Change
 
 `compaction-basic` replaces its fixed headroom with a trigger based on the full context window. The default threshold is 75%. The summary request defaults to a separate output cap of 8,192 tokens.
