@@ -100,7 +100,7 @@ The generated [config catalog](../../../docs/config-catalog.md#deepseek-aidsh-we
 
 #### What the model sees
 
-The skill catalog lists one `wecom` skill. Its Chinese description names the WeCom features it covers and tells the agent to load it, then read the matching guide, whenever the user mentions WeCom or those features or gives a `doc.weixin.qq.com` or `drive.weixin.qq.com` link.
+The skill catalog lists one `wecom` skill. Its description names the WeCom features it covers and tells the agent to load it, then read the matching guide, whenever the user mentions WeCom or those features or gives a `doc.weixin.qq.com` or `drive.weixin.qq.com` link.
 
 #### Token effect
 

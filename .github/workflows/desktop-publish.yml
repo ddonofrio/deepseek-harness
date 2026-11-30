@@ -6,21 +6,21 @@ on:
   workflow_dispatch:
     inputs:
       package_run_id:
-        description: '打包运行 ID：填写成功的 Package Desktop run ID；发布环境和 release ID 沿用原包'
+        description: 'Package run ID: the run ID of a successful Package Desktop run; the publish environment and release ID are inherited from that package'
         type: string
         required: true
       staging_percentage:
-        description: '更新灰度比例：0–100 整数，默认 100；留空沿用包内值，作用于原包所属渠道'
+        description: 'Update staging percentage: integer 0–100, default 100; leave empty to keep the value in the package; applies to the channel of the original package'
         type: string
         required: false
         default: '100'
       upload_website:
-        description: '同时上传官网安装包并刷新缓存（仅 production）；取消后仅执行版本与自动更新发布'
+        description: 'Also upload the website installers and refresh the cache (production only); when cleared, only the version and auto-update release is published'
         type: boolean
         default: true
         required: true
       package_run_attempt:
-        description: '打包尝试次数：留空选择最新一次，且必须成功；失败时不会回退到旧包'
+        description: 'Package attempt number: leave empty to pick the latest attempt, which must have succeeded; a failed attempt never falls back to an older package'
         type: string
         required: false
         default: ''

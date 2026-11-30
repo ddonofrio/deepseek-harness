@@ -106,7 +106,7 @@ The [CLI account Service](../cli-account/README.md) gives the model that path in
 
 #### What the model sees
 
-The skill catalog lists one `dingtalk` skill. Its Chinese description names the DingTalk products it covers and tells the agent to load it, then read the matching guide from its index, whenever the user mentions DingTalk or one of those products, or gives a DingTalk link.
+The skill catalog lists one `dingtalk` skill. Its description names the DingTalk products it covers and tells the agent to load it, then read the matching guide from its index, whenever the user mentions DingTalk or one of those products, or gives a DingTalk link.
 
 #### Token effect
 

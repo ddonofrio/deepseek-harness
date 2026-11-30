@@ -101,7 +101,7 @@ The generated [config catalog](../../../docs/config-catalog.md#deepseek-aidsh-te
 
 #### What the model sees
 
-The skill catalog lists one `tencent-meeting` skill. Its Chinese description names the Tencent Meeting features it covers and tells the agent to load it, then read the `tmeet-skill` guide, whenever the user mentions Tencent Meeting, a meeting code, or meeting recordings or minutes.
+The skill catalog lists one `tencent-meeting` skill. Its description names the Tencent Meeting features it covers and tells the agent to load it, then read the `tmeet-skill` guide, whenever the user mentions Tencent Meeting, a meeting code, or meeting recordings or minutes.
 
 #### Token effect
 

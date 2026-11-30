@@ -9,7 +9,7 @@ Probes for [the taxonomy](../SKILL.md#taxonomy), tuned during the 2026-08 purge.
 - Natural-language lines carry `-i` so sentence-initial capitals hit ("This PR adds…", "Probably fine…"); the first line, which matches code patterns, stays case-sensitive — `-i` would turn `\bT\d\b` and `\bP-I\b` into noise.
 - Bound complete phrases. `\bthis PR\b` must match "this PR adds" without matching "this project", "this process", or "this provider".
 - A zero-hit pattern proves nothing until it matches a known positive, and a noisy pattern proves nothing until it rejects a near-miss negative. Calibrate both before trusting a corpus result.
-- Target authoring-language probes at English surfaces: search Chinese residue in Markdown and code comments/JSDoc. Runtime locale dictionaries and fixtures that deliberately carry non-ASCII text are out of scope.
+- Target authoring-language probes at English surfaces: search Han-character residue in Markdown and code comments/JSDoc. Fixtures and tests that deliberately carry non-ASCII Unicode text, and docs that describe Unicode handling, are out of scope.
 
 ## English battery
 
@@ -23,15 +23,15 @@ rg -n --hidden -i 'probably |should be enough|should suffice|it simply|is safe �
 rg -n --hidden '§\d' ...
 ```
 
-## Chinese batteries
+## Authoring-language battery
 
 ```sh
-# Chinese authoring-language slips in English Markdown.
-rg -n --hidden '设计稿|评审|上一?轮|旧版|老的|不再|以前|本版|遗留|私有|(^|[^a-zA-Z])端([^a-zA-Z]|$)' --glob '*.md' ...
+# Han characters (untranslated working-language fragments) in English Markdown.
+rg -n --hidden '\p{Han}' --glob '*.md' ...
 
-# Chinese authoring-language slips in English code comments and JSDoc.
-rg -n --hidden '(^[[:space:]]*(//|/\*|\*)|//|/\*)[^\r\n]*(设计稿|评审|上一?轮|旧版|老的|不再|以前|本版|遗留|私有|端)' --glob '*.{ts,tsx,js,jsx,mjs,cjs,css}' ...
-rg -n --hidden '#[^\r\n]*(设计稿|评审|上一?轮|旧版|老的|不再|以前|本版|遗留|私有|端)' --glob '*.py' ...
+# Han characters in English code comments and JSDoc.
+rg -n --hidden '(^[[:space:]]*(//|/\*|\*)|//|/\*)[^\r\n]*\p{Han}' --glob '*.{ts,tsx,js,jsx,mjs,cjs,css}' ...
+rg -n --hidden '#[^\r\n]*\p{Han}' --glob '*.py' ...
 ```
 
 ## Known false-positive families

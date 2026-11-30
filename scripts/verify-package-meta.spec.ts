@@ -290,7 +290,7 @@ it.each([
 
 it('ignores unrelated locale content without requiring metadata exports', () => {
   manifest({ exports: { '.': './lib/index.js' }, files: ['lib'] })
-  json('locale/zh.json', { buttons: { save: '保存' }, enabled: true, other: null })
+  json('locale/en-xa.json', { buttons: { save: '[!! Save !!]' }, enabled: true, other: null })
   expect(packageMetaProblems(root)).toEqual([])
 })
 
@@ -304,14 +304,14 @@ it('ignores ordinary JSON metadata outside locale directories and resource expor
 it('accepts direct root metadata and per-field English fallback without built entries', () => {
   manifest()
   json('locale/en.json', { meta: { title: 'Plugin', description: '%literal%' }, buttons: { save: 'Save' } })
-  json('locale/zh.json', { meta: { title: '插件' }, nested: [1, null] })
-  json('locale/pt-BR.json', { meta: { description: 'Descrição' } })
+  json('locale/en-xa.json', { meta: { title: '[!! Plugin !!]' }, nested: [1, null] })
+  json('locale/en-xb.json', { meta: { description: '[!! %literal% !!]' } })
   file('locale/README.txt', 'Not a JSON resource.')
   expect(packageMetaProblems(root)).toEqual([])
   expect(existsSync(join(dir, 'lib'))).toBe(false)
 })
 
-it.each(['en', 'zh'])('rejects %s metadata resolved into build output without reading that JSON', (language) => {
+it.each(['en', 'en-xa'])('rejects %s metadata resolved into build output without reading that JSON', (language) => {
   manifest({
     exports: {
       './locale/*.json': './locale/*.json',
@@ -319,7 +319,7 @@ it.each(['en', 'zh'])('rejects %s metadata resolved into build output without re
     },
   })
   json('locale/en.json', { meta: { title: 'Plugin' } })
-  json('locale/zh.json', { meta: { title: '插件' } })
+  json('locale/en-xa.json', { meta: { title: '[!! Plugin !!]' } })
   file(`lib/locale/${language}.json`, '{')
   const problems = packageMetaProblems(root).join('\n')
   expect(problems).toContain(`${language}.json`)
@@ -378,9 +378,9 @@ it('validates root and multiple exported plugins independently', () => {
   })
   json('locale/root/en.json', { meta: { title: 'Bundle' } })
   json('locale/search/en.json', { meta: { title: 'Search' } })
-  json('locale/search/zh.json', { meta: { title: '搜索' } })
+  json('locale/search/en-xa.json', { meta: { title: '[!! Search !!]' } })
   json('locale/write/en.json', { meta: { description: 'Write files' } })
-  json('locale/write/zh.json', { meta: { description: '写入文件' } })
+  json('locale/write/en-xa.json', { meta: { description: '[!! Write files !!]' } })
   expect(packageMetaProblems(root)).toEqual([])
 })
 
