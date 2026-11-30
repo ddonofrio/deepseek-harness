@@ -135,17 +135,12 @@ export const en = {
   discard: 'Discard',
   settingsUnavailable: 'Timeline settings are unavailable. Enable the plugin, then reconnect.',
   settingsReadOnly: 'This profile’s configuration is read only.',
-  language: 'Task and report language',
-  languageHint:
-    'Applies to new task text and reports. Follow app uses the Harness display language. Follow chat lets the agent choose the language from the conversation.',
   progressDecimalsHint: 'Sets the number of decimal places shown for progress.',
   segmentedProgressHint: 'Shows completed, active, pending and blocked work as separate parts of the progress bar.',
   replaceTodoHint: 'Uses Timeline task trees in place of Todo tools in this profile.',
   autoOpenSidebar: 'Auto-open sidebar',
   autoOpenSidebarHint:
     'Opens the sidebar when the first task tree appears in a session and the window is wider than 768 px. You can still open it from the progress bar.',
-  followAppLanguage: 'Follow app',
-  followChatLanguage: 'Follow chat',
   progressDecimals: 'Progress decimal places',
   minutes: 'min',
   underSecond: '<1s',

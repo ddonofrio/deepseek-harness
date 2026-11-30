@@ -58,7 +58,7 @@ export function installReminders(ctx: Context, config: Config, storage: Timeline
             source: {
               kind: 'timeline-priority',
               form: 'notice',
-              summary: fixedText(config.language, config.uiLanguage).priority,
+              summary: fixedText.priority,
             },
             content: [
               {

@@ -6,7 +6,7 @@ import { scopeParentOf } from '@deepseek-ai/dsh-scope'
 import type { Config } from './config.ts'
 import { delegationContext, isWorker } from './delegation.ts'
 import type { OwnsAgent } from './delegation.ts'
-import { outputLanguage, taskLanguageInstruction } from './policy.ts'
+import { taskLanguageInstruction } from './policy.ts'
 import type { TimelineStorage } from './storage.ts'
 import { measureAll, prioritiesOf, prioritizedTasks } from './tasks.ts'
 
@@ -42,8 +42,7 @@ export function installGuidance(ctx: Context, config: Config, storage: TimelineS
     order: 120,
     text: ({ agent }) => {
       if (isWorker(agent)) return workerInstructions
-      const language = outputLanguage(config.language, config.uiLanguage)
-      return language === undefined ? instructions : `${instructions}\n\n${taskLanguageInstruction(language)}`
+      return `${instructions}\n\n${taskLanguageInstruction()}`
     },
     interpolate: false,
   })

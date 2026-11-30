@@ -245,8 +245,6 @@ export function installReports(ctx: Context, config: Config, storage: TimelineSt
       const settings = {
         intervalMs: config.intervalMs,
         rollupFactors: config.rollupFactors,
-        language: config.language,
-        uiLanguage: config.uiLanguage,
         levelPrompts: config.levelPrompts,
         reportMaxTokens: config.reportMaxTokens,
         ...(config.reportReasoningEffort === undefined ? {} : { reportReasoningEffort: config.reportReasoningEffort }),
@@ -280,7 +278,7 @@ export function installReports(ctx: Context, config: Config, storage: TimelineSt
         workMs,
         ranges,
         summary: {
-          progress: [fixedText(settings.language, settings.uiLanguage).noActivity],
+          progress: [fixedText.noActivity],
           uncertainties: [],
           userActions: [],
         },

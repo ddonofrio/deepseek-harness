@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { outputLanguages } from './policy.ts'
 import { CHECKPOINT_BYTES } from './checkpoint.ts'
 import {
   annotationId,
@@ -19,10 +18,6 @@ import {
 export const TIMELINE_CHANNEL = '/timeline'
 /** Method for applying a user edit. */
 export const TIMELINE_EDIT = 'edit'
-/** Method for reporting the owner browser's resolved UI language. */
-export const TIMELINE_LOCALE = 'locale'
-/** Accept only language identifiers supported for Timeline output. */
-export const browserLanguageSchema = z.enum(outputLanguages)
 const sessionId = z.string().min(1).max(256).transform(value => value as SessionId)
 /** Validate user actions before they reach session state. */
 export const editRequestSchema = z.discriminatedUnion('action', [

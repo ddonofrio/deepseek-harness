@@ -20,7 +20,7 @@ const steps: SpeechPreparationStep[] = [
 ]
 function fixture(preparation: SpeechPreparationState, connected = true) {
   const prepare = vi.fn(async (_id: SpeechProviderId) => {}), cancelPreparation = vi.fn(async (_id: SpeechProviderId) => {})
-  const props = { provider: { id, name: 'SenseVoiceSmall', location: 'host-local' as const, languages: ['auto', 'zh', 'en', 'ja'], preparation },
+  const props = { provider: { id, name: 'SenseVoiceSmall', location: 'host-local' as const, languages: ['en'], preparation },
     connected, prepare, cancelPreparation, t }
   return { ...render(<PreparationCard {...props} />), prepare, cancelPreparation, props }
 }
@@ -74,10 +74,10 @@ it('starts preparation and offers retry without showing progress for completed o
   await waitFor(() => { expect(screen.getByRole<HTMLButtonElement>('button', { name: en.retryPrepare }).disabled).toBe(false) })
   b.prepare.mockRejectedValueOnce(new Error('offline'))
   fireEvent.click(screen.getByRole('button', { name: en.retryPrepare }))
-  await screen.findByText('Speech recognition failed:offline')
+  await screen.findByText('Speech recognition failed: offline')
   b.prepare.mockRejectedValueOnce('network closed')
   fireEvent.click(screen.getByRole('button', { name: en.retryPrepare }))
-  await screen.findByText('Speech recognition failed:network closed')
+  await screen.findByText('Speech recognition failed: network closed')
   fireEvent.click(screen.getByRole('button', { name: en['short.failed'] }))
   expect(screen.queryByRole('progressbar')).toBeNull()
 })
@@ -112,9 +112,9 @@ it('explains download failures on the Host machine and retains an actionable ret
 })
 it('persists settings and reports disconnection in the detail card', async () => {
   const store = createSnapshotStore<SpeechReadiness>({ connected: true, error: null, catalog: {
-    selection: { providerId: id, language: 'auto' }, maxAudioBytes: 100, maxDurationSeconds: 120,
-    providers: [{ id, name: 'SenseVoiceSmall', location: 'host-local', languages: ['auto', 'zh', 'en', 'ja'], preparation: { phase: 'ready' } },
-      { id: 'cloud' as SpeechProviderId, name: 'Cloud', location: 'cloud', languages: ['auto', 'en', 'zh', 'ja', 'fr', 'it'], preparation: { phase: 'ready' } }],
+    selection: { providerId: id, language: 'en' }, maxAudioBytes: 100, maxDurationSeconds: 120,
+    providers: [{ id, name: 'SenseVoiceSmall', location: 'host-local', languages: ['en'], preparation: { phase: 'ready' } },
+      { id: 'cloud' as SpeechProviderId, name: 'Cloud', location: 'cloud', languages: ['en'], preparation: { phase: 'ready' } }],
   } })
   const configure = vi.fn<VoiceInputProps['configure']>(async () => {})
   const props = { useSpeechReadiness: bindSnapshotSelector(store), configure, t,
@@ -127,16 +127,13 @@ it('persists settings and reports disconnection in the detail card', async () =>
   const current = store.getSnapshot()
   act(() => { store.set({ ...current, catalog: { ...current.catalog!, selection: { providerId: 'cloud' as SpeechProviderId, language: 'en' } } }) })
   expect(screen.getByText(en.cloud)).toBeTruthy()
-  expect(within(screen.getByLabelText(en.language)).getAllByRole<HTMLOptionElement>('option').map(item => item.value))
-    .toEqual(['auto', 'en', 'zh', 'ja', 'fr', 'it'])
-  expect(within(screen.getByLabelText(en.language)).getByRole('option', { name: en.fr })).toBeTruthy()
-  expect(within(screen.getByLabelText(en.language)).getByRole('option', { name: 'it' })).toBeTruthy()
+  expect(screen.queryByRole('combobox', { name: 'Recognition language' })).toBeNull()
   configure.mockRejectedValueOnce(new Error('settings are read-only'))
-  fireEvent.change(screen.getByLabelText(en.language), { target: { value: 'zh' } })
-  await screen.findByText('Speech recognition failed:settings are read-only')
+  fireEvent.change(screen.getByLabelText(en.provider), { target: { value: id } })
+  await screen.findByText('Speech recognition failed: settings are read-only')
   configure.mockRejectedValueOnce('settings are locked')
-  fireEvent.change(screen.getByLabelText(en.language), { target: { value: 'ja' } })
-  await screen.findByText('Speech recognition failed:settings are locked')
+  fireEvent.change(screen.getByLabelText(en.provider), { target: { value: id } })
+  await screen.findByText('Speech recognition failed: settings are locked')
   act(() => { store.set({ catalog: null, connected: false, error: 'disconnected' }) })
   view.rerender(<VoicePreparation {...props} />)
   expect(screen.getByText(en.loading)).toBeTruthy()
@@ -212,10 +209,4 @@ it('locks source changes while a preparation request is pending and hides them d
   expect(screen.getByLabelText<HTMLSelectElement>(en.sourceChoice).disabled).toBe(true)
   b.rerender(<PreparationCard {...b.props} provider={{ ...provider, preparation: { phase: 'downloading', resource: 'model.onnx', completedBytes: 0 } }} />)
   expect(screen.queryByLabelText(en.sourceChoice)).toBeNull()
-})
-
-it('gives each speech recognition language a distinct English name', () => {
-  const names = [en.zh, en.en, en.yue, en.ja, en.es, en.fr, en.de, en.ru, en.pt, en.ko]
-  expect(new Set(names).size).toBe(names.length)
-  expect(en.fr).toBe('French')
 })

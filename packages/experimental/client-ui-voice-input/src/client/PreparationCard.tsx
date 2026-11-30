@@ -139,20 +139,12 @@ export function VoicePreparation({ useSpeechReadiness, ...props }: Pick<InjectFa
     finally { setSaving(false) }
   }
   const selected = catalog?.providers.find(provider => provider.id === catalog.selection.providerId)
-  const languageNames: Readonly<Record<string, string>> = {
-    auto: props.t('auto'), zh: props.t('zh'), en: props.t('en'), yue: props.t('yue'), ja: props.t('ja'), es: props.t('es'), fr: props.t('fr'), de: props.t('de'), ru: props.t('ru'), pt: props.t('pt'), ko: props.t('ko'),
-  }
   return <div>
     {catalog && <div className={css.preferences}>
       <MicrophonePicker {...props} />
       <label>{props.t('provider')}<select value={catalog.selection.providerId} disabled={!readiness.connected || saving}
         onChange={(event) => { void configure({ providerId: event.target.value as SpeechProviderId }) }}>
         {catalog.providers.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
-      </select></label>
-      <label>{props.t('language')}<select value={catalog.selection.language} disabled={!readiness.connected || saving}
-        onChange={(event) => { void configure({ language: event.target.value }) }}>
-        {selected?.languages.map(language =>
-          <option key={language} value={language}>{languageNames[language] ?? language}</option>)}
       </select></label>
       <p>{props.t(selected?.location === 'cloud' ? 'cloud' : 'local')}</p>
       {error && <p role="alert">{props.t('failed', { message: error })}</p>}

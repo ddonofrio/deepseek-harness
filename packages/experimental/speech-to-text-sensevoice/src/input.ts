@@ -1,8 +1,8 @@
 /** SenseVoice language support and input failures that leave native inference untouched. */
 import { validateWave } from '@deepseek-ai/dsh-experimental-speech-to-text/wave'
 
-/** Language hints accepted by both provider metadata and native inference. */
-export const languages: readonly string[] = ['auto', 'zh', 'en', 'yue', 'ja', 'ko']
+/** Language hints accepted by both provider metadata and native inference; recognition is English only. */
+export const languages: readonly string[] = ['en']
 
 /** A request rejected before native inference; the loaded worker remains reusable. */
 export class SpeechInputError extends Error {}

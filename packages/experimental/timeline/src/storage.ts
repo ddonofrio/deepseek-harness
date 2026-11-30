@@ -17,17 +17,14 @@ import type { TimelineReader, TimelineState } from './projection.ts'
 import { newId, requestRecordSchema, treeId } from './records.ts'
 import type { Annotation, TimelineRecordMap } from './records.ts'
 import {
-  browserLanguageSchema,
   editRequestSchema,
   TIMELINE_CHANNEL,
   TIMELINE_EDIT,
-  TIMELINE_LOCALE,
 } from './protocol.ts'
 import type { UserEdit, UserEditResult } from './protocol.ts'
 import { measureAll, prioritiesOf } from './tasks.ts'
 import { pendingControl } from './controls.ts'
 import { MAX_ANNOTATIONS } from './policy.ts'
-import type { OutputLanguage } from './policy.ts'
 import { TimelineError } from './error.ts'
 
 function changesUrgentPriority(
@@ -68,7 +65,6 @@ export class TimelineStorage extends Service implements TimelineReader {
     ctx: Context,
     private readonly projection: TimelineReader,
     private readonly config: Config,
-    setBrowserLanguage: (language: OutputLanguage) => void,
   ) {
     super(ctx, 'timeline')
     ctx.effect(() => async () => {
@@ -78,7 +74,7 @@ export class TimelineStorage extends Service implements TimelineReader {
     ctx.inject(['connection', 'webServer'], (scope) => {
       scope.connection.rpc.handle(TIMELINE_CHANNEL, async (method, payload, signal, peer) => {
         // oxlint-disable-next-line typescript/no-unnecessary-condition -- other plugins can define non-owner principals.
-        if (peer.principal.kind !== 'owner' || (method !== TIMELINE_EDIT && method !== TIMELINE_LOCALE)) {
+        if (peer.principal.kind !== 'owner' || method !== TIMELINE_EDIT) {
           return {
             ok: false,
             error: { code: 'timeline/forbidden', message: 'Timeline requests require owner access.', details: {} },
@@ -86,10 +82,6 @@ export class TimelineStorage extends Service implements TimelineReader {
         }
         try {
           signal.throwIfAborted()
-          if (method === TIMELINE_LOCALE) {
-            setBrowserLanguage(browserLanguageSchema.parse(payload))
-            return { ok: true, value: null }
-          }
           return { ok: true, value: await this.edit(editRequestSchema.parse(payload)) }
         } catch (error: unknown) {
           if (signal.aborted) throw error

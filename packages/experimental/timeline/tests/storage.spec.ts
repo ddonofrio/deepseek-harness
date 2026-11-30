@@ -6,7 +6,7 @@ import { Peer, type ConnectionRpcHandler } from '@deepseek-ai/dsh-client-connect
 import { reportId, taskId, treeId, treeSchema } from '../src/records.ts'
 import { patchTasks } from '../src/tasks.ts'
 import { MAX_ANNOTATIONS } from '../src/policy.ts'
-import { TIMELINE_CHANNEL, TIMELINE_EDIT, TIMELINE_LOCALE } from '../src/protocol.ts'
+import { TIMELINE_CHANNEL, TIMELINE_EDIT } from '../src/protocol.ts'
 import type { TimelineRecordMap } from '../src/records.ts'
 import { setup } from './fixture.ts'
 
@@ -111,13 +111,8 @@ describe('public Timeline storage', () => {
       const { signal } = new AbortController()
       const planning = async () => (await f.ctx.systemPrompt.assemble({ scope: f.agent }))
         .sections.find(section => section.name === 'timeline:planning')?.text
-      expect(await rpc(TIMELINE_LOCALE, 'zh-CN', signal, owner)).toEqual({ ok: true, value: null })
-      expect(await planning()).toContain('discussion replies in 简体中文')
-      expect(await rpc(TIMELINE_LOCALE, 'fr', signal, viewer)).toMatchObject({ ok: false, error: { code: 'timeline/forbidden' } })
-      expect(await rpc(TIMELINE_LOCALE, 'invalid', signal, owner)).toMatchObject({ ok: false, error: { code: 'timeline/request-failed' } })
-      expect(await planning()).toContain('discussion replies in 简体中文')
-      f.ctx.provide('settings', { describe: () => [{ ns: 'locale', value: { preference: 'fr' } }] } as never)
-      expect(await planning()).toContain('discussion replies in Français')
+      expect(await planning()).toContain('discussion replies in English')
+      expect(await rpc('locale', 'fr', signal, owner)).toMatchObject({ ok: false, error: { code: 'timeline/forbidden' } })
       expect(await rpc(TIMELINE_EDIT, input, signal, owner)).toMatchObject({ ok: true, value: { removed: false } })
       for (const [method, peer] of [['unknown', owner], [TIMELINE_EDIT, viewer]] as const)
         expect(await rpc(method, input, signal, peer)).toMatchObject({ ok: false, error: { code: 'timeline/forbidden' } })

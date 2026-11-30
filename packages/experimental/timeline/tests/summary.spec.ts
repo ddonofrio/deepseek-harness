@@ -7,7 +7,7 @@ import { Config, liveConfig } from '../src/config.ts'
 import { reportSchema } from '../src/records.ts'
 import type { IntervalReport, StoredRequest } from '../src/records.ts'
 import { summarizeReport } from '../src/summary.ts'
-import { taskLanguageInstruction } from '../src/policy.ts'
+import { languageInstruction, taskLanguageInstruction } from '../src/policy.ts'
 import { reportStyle } from '../src/prompt.ts'
 
 const summary = { progress: ['The planner saves changes after restart.'], uncertainties: [], userActions: [] }
@@ -77,7 +77,7 @@ describe('independent summary queries', () => {
     const { ctx, input } = await setup()
     input.request.system = 'Main system prefix'
     input.request.messages = [
-      createSystemMessage(`Main planning rules\n${taskLanguageInstruction('en')}`),
+      createSystemMessage(`Main planning rules\n${taskLanguageInstruction()}`),
       { role: 'user', content: [{ type: 'text', text: 'Check saved work.' }] },
     ]
     input.request.tools = []
@@ -107,42 +107,39 @@ describe('independent summary queries', () => {
       question.text.endsWith(`Previous summary (for comparison only):\n${JSON.stringify(previous)}`),
     ).toBe(true)
   })
-  it('sets the report language without changing the captured main prefix', async () => {
+  it('sets the English report rule without changing the captured main prefix', async () => {
     const { ctx, input } = await setup()
     input.request.system = 'English main prefix'
     input.request.messages = [
       createSystemMessage('Write in English.'),
       { role: 'user', content: [{ type: 'text', text: 'Check saved work.' }] },
     ]
-    input.settings.language = 'zh-CN'
     const captured = structuredClone(input.request)
     await summarizeReport(ctx.llm, input, new AbortController().signal)
     const sent = input.record.mock.calls[0]?.[0]
     expect(sent?.system).toBe(captured.system)
-    expect(JSON.stringify(sent?.messages.at(-1))).toContain('简体中文')
+    expect(JSON.stringify(sent?.messages.at(-1))).toContain(languageInstruction())
     expect(sent?.purpose).toBe('timeline-report')
     expect(sent?.messages[1]).toEqual(captured.messages[1])
     expect(input.request).toEqual(captured)
   })
-  it('sends the report style without a language rule when following the chat', async () => {
+  it('sends the report style with the English rule for interval reports and rollups', async () => {
     const { ctx, input } = await setup()
-    input.settings.language = 'chat'
     await summarizeReport(ctx.llm, input, new AbortController().signal)
     const question = input.record.mock.calls[0]?.[0].messages.at(-1)?.content[0]
     if (question?.type !== 'text') throw new Error('Missing report question')
-    expect(question.text.endsWith(reportStyle)).toBe(true)
+    expect(question.text.endsWith(`${reportStyle}\n\n${languageInstruction()}`)).toBe(true)
     input.children = [input.draft]
     input.draft = { ...input.draft, level: 1, children: [input.draft.id] }
     await summarizeReport(ctx.llm, input, new AbortController().signal)
-    expect(input.record.mock.calls[1]?.[0].system).toBe(reportStyle)
+    expect(input.record.mock.calls[1]?.[0].system).toBe(`${reportStyle}\n\n${languageInstruction()}`)
   })
-  it('uses the latest captured system message instead of rewriting an already updated language prefix', async () => {
+  it('uses the latest captured system message instead of rewriting an already updated prefix', async () => {
     const { ctx, input } = await setup()
-    input.settings.language = 'zh-CN'
     input.request.messages = [
-      createSystemMessage(taskLanguageInstruction('en')),
+      createSystemMessage(taskLanguageInstruction()),
       { role: 'user', content: [{ type: 'text', text: 'Continue the saved review.' }] },
-      createSystemMessage(taskLanguageInstruction('zh-CN')),
+      createSystemMessage(`Updated planning rules\n${taskLanguageInstruction()}`),
     ]
     const captured = structuredClone(input.request)
     await summarizeReport(ctx.llm, input, new AbortController().signal)

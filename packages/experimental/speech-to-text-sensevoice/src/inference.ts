@@ -41,7 +41,7 @@ export function createTranscriber(config: InferenceConfig): (audio: Uint8Array, 
   const sherpa = createRequire(import.meta.url)('sherpa-onnx-node') as Sherpa
   const nativeConfig = {
     featConfig: { sampleRate: 16000, featureDim: 80 },
-    modelConfig: { senseVoice: { model: config.model, language: 'auto', useInverseTextNormalization: 1 },
+    modelConfig: { senseVoice: { model: config.model, language: 'en', useInverseTextNormalization: 1 },
       tokens: config.tokens, numThreads: config.threads, provider: 'cpu', debug: 0 },
   }
   const recognizer = new sherpa.OfflineRecognizer(nativeConfig)

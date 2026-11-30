@@ -103,7 +103,7 @@ it('withdraws its Remote, localized slot and microphone captures on disposal', a
     const pending = actions.createRecording()
     assert(pending instanceof Recording)
     const dispose = vi.spyOn(pending, 'dispose')
-    await actions.configure({ language: 'zh' })
+    await actions.configure({ providerId: 'local' as SpeechProviderId })
     await actions.prepare('local' as SpeechProviderId)
     await actions.prepare('local' as SpeechProviderId, { downloadSource: 'https://hf-mirror.com' })
     expect(b.prepare).toHaveBeenLastCalledWith('local', { downloadSource: 'https://hf-mirror.com' })
@@ -118,7 +118,7 @@ it('withdraws its Remote, localized slot and microphone captures on disposal', a
     b.configure.mockResolvedValueOnce(failure as never)
     b.prepare.mockResolvedValueOnce(failure as never)
     b.cancelPreparation.mockResolvedValueOnce(failure as never)
-    await expect(actions.configure({ language: 'en' })).rejects.toThrow('offline')
+    await expect(actions.configure({ providerId: 'local' as SpeechProviderId })).rejects.toThrow('offline')
     await expect(actions.prepare('local' as SpeechProviderId)).rejects.toThrow('offline')
     await expect(actions.cancelPreparation('local' as SpeechProviderId)).rejects.toThrow('offline')
     const request = { providerId: 'local' as SpeechProviderId, audioBase64: '' }, signal = new AbortController().signal

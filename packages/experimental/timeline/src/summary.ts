@@ -4,7 +4,7 @@ import { BlockAssembler } from '@deepseek-ai/dsh-llm'
 import { ZodError } from 'zod'
 import type { Config } from './config.ts'
 import type { IntervalReport, StoredRequest, Summary } from './records.ts'
-import { languageInstruction, outputLanguage } from './policy.ts'
+import { languageInstruction } from './policy.ts'
 import { parseSummary, reportStyle } from './prompt.ts'
 
 declare module '@deepseek-ai/dsh-llm/types' {
@@ -18,7 +18,7 @@ interface SummaryInput {
   request: StoredRequest
   children: readonly IntervalReport[]
   previous: Summary | undefined
-  settings: Pick<Config, 'language' | 'uiLanguage' | 'levelPrompts' | 'summaryPrompt' | 'maxResponseBytes' | 'reportMaxTokens' | 'reportReasoningEffort'>
+  settings: Pick<Config, 'levelPrompts' | 'summaryPrompt' | 'maxResponseBytes' | 'reportMaxTokens' | 'reportReasoningEffort'>
   record: (request: StoredRequest) => Promise<void>
 }
 
@@ -41,9 +41,8 @@ export async function summarizeReport(
     purpose: 'timeline-report' as const,
     ...(snapshot.sessionId === undefined ? {} : { sessionId: snapshot.sessionId }),
   }
-  const language = outputLanguage(settings.language, settings.uiLanguage)
   const extra = settings.levelPrompts[draft.level]?.trim()
-  const style = language === undefined ? reportStyle : `${reportStyle}\n\n${languageInstruction(language)}`
+  const style = `${reportStyle}\n\n${languageInstruction()}`
   const question = (
     `Write a Timeline report for ${new Date(draft.start).toISOString()} to ${new Date(draft.end).toISOString()}.\n` +
     (children.length === 0
@@ -145,7 +144,7 @@ export async function summarizeReport(
   }
   const text = await query(request)
   try {
-    return parseSummary(text, language)
+    return parseSummary(text)
   } catch (error: unknown) {
     // One format-only repair shares this operation's timeout and concurrency slot.
     // It needs the draft, not another copy of the main conversation or tool history.
@@ -169,7 +168,7 @@ export async function summarizeReport(
       ],
     })
     try {
-      return parseSummary(rewritten, language)
+      return parseSummary(rewritten)
     } catch (cause: unknown) {
       throw new Error('The report did not meet the summary writing rules.', { cause })
     }

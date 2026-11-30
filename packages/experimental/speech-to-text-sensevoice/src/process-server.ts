@@ -37,7 +37,7 @@ export async function startRecognitionServer(token: string, maxAudioBytes: numbe
           const bytes = chunk as Buffer
           chunks.push(bytes)
         }
-        reply(200, transcribe(Buffer.concat(chunks), url.searchParams.get('language') ?? 'auto'))
+        reply(200, transcribe(Buffer.concat(chunks), url.searchParams.get('language') ?? 'en'))
       } catch (error) {
         reply(error instanceof SpeechInputError ? 400 : 500, {
           error: error instanceof Error ? error.message : String(error),

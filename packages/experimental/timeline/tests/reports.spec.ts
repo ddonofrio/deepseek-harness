@@ -11,7 +11,7 @@ import * as Timeline from '../src/index.ts'
 import type { PluginConfig } from '../src/config.ts'
 import { Adapter, setup, summary, settle, untilReleased } from './fixture.ts'
 import { reportSchema, requestRecordSchema, treeSchema } from '../src/records.ts'
-import { languageText, outputLanguages } from '../src/policy.ts'
+import { fixedText } from '../src/policy.ts'
 
 const fixtures: Awaited<ReturnType<typeof setup>>[] = []
 afterEach(async () => {
@@ -302,23 +302,13 @@ describe('background summaries through a real agent loop', () => {
     ])
     expect(adapter.checks).toEqual([])
   })
-  it.each(outputLanguages)('uses fixed %s no-activity text without a model query', async (language) => {
+  it('uses fixed English no-activity text without a model query', async () => {
     const adapter = new Adapter()
     adapter.calls = 0
-    const f = await running({ language }, adapter)
+    const f = await running({}, adapter)
     await vi.advanceTimersByTimeAsync(60000)
     await f.waitRecords('plugin:timeline/report')
-    expect(f.reports()[0]?.summary.progress).toEqual([languageText[language].noActivity])
-    expect(adapter.checks).toHaveLength(0)
-  })
-  it('writes no-activity text in the app language when following the chat', async () => {
-    const adapter = new Adapter()
-    adapter.calls = 0
-    const f = await running({ language: 'chat' }, adapter)
-    f.ctx.provide('settings', { describe: () => [{ ns: 'locale', value: { preference: 'ja' } }] } as never)
-    await vi.advanceTimersByTimeAsync(60000)
-    await f.waitRecords('plugin:timeline/report')
-    expect(f.reports()[0]?.summary.progress).toEqual([languageText.ja.noActivity])
+    expect(f.reports()[0]?.summary.progress).toEqual([fixedText.noActivity])
     expect(adapter.checks).toHaveLength(0)
   })
   it.each([true, false])(
@@ -469,22 +459,17 @@ describe('background summaries through a real agent loop', () => {
     expect(f.reports().at(-1)).toMatchObject({ level: 2, source: 'no-activity' })
     expect(adapter.checks).toHaveLength(0)
   })
-  it('uses the synced app language in the task prompt and zero-activity summaries', async () => {
+  it('uses English in the task prompt and zero-activity summaries', async () => {
     const adapter = new Adapter()
     adapter.calls = 0
-    const f = await running({ language: 'zh-CN' }, adapter)
+    const f = await running({}, adapter)
     const prompt = await f.ctx.systemPrompt.assemble({ scope: f.agent })
     expect(prompt.sections.find(section => section.name === 'timeline:planning')?.text).toContain(
-      "discussion replies in 简体中文. Follow the user's language instructions for all other work and conversation.",
+      "discussion replies in English. Follow the user's language instructions for all other work and conversation.",
     )
     await vi.advanceTimersByTimeAsync(60000)
     await f.waitRecords('plugin:timeline/report')
-    expect(f.reports()[0]?.summary.progress).toEqual(['无活动。'])
-    const references = f.plugin.effectiveConfig as PluginConfig
-    updateVolatile(references.language, Config({ language: 'en' }).language)
-    await vi.advanceTimersByTimeAsync(60000)
-    await f.waitRecords('plugin:timeline/report', 2)
-    expect(f.reports()[1]?.summary.progress).toEqual(['No activity.'])
+    expect(f.reports()[0]?.summary.progress).toEqual(['No activity.'])
   })
   it('repairs one overlong draft without repeating the conversation or consuming another interval', async () => {
     const adapter = new Adapter()
@@ -669,7 +654,7 @@ describe('background summaries through a real agent loop', () => {
   it('hard-codes no activity without calling the model, including later empty intervals', async () => {
     const adapter = new Adapter()
     adapter.calls = 0
-    const f = await running({ language: 'en' }, adapter)
+    const f = await running({}, adapter)
     await vi.advanceTimersByTimeAsync(60000)
     await f.waitRecords('plugin:timeline/report')
     expect(f.reports()[0]).toMatchObject({
@@ -709,24 +694,22 @@ describe('background summaries through a real agent loop', () => {
     ).toBe(true)
     expect(f.reports().map(report => report.level)).toEqual([0, 0, 1])
   })
-  it('uses the current plugin language for both report levels without changing or forking the working agent', async () => {
+  it('uses English for both report levels without changing or forking the working agent', async () => {
     const f = await running({ rollupFactors: [2], levelPrompts: ['', 'Combine the child results.'] })
     const original = structuredClone(f.adapter.main.at(-1)?.messages)
-    const references = f.plugin.effectiveConfig as PluginConfig
-    updateVolatile(references.language, Config({ language: 'zh-CN' }).language)
     await vi.advanceTimersByTimeAsync(60000)
     await f.waitRecords('plugin:timeline/report')
     const base = f.adapter.checks[0]
     expect(JSON.stringify(base?.messages)).toContain('Fix session recovery.')
     expect(JSON.stringify(base?.messages.at(-1))).toContain(
-      'All titles, descriptions, user-facing texts must be written in 简体中文.',
+      'All titles, descriptions, user-facing texts must be written in English.',
     )
     expect(base?.messages.slice(0, -1)).toEqual(original)
     await vi.advanceTimersByTimeAsync(60000)
     await f.waitRecords('plugin:timeline/report', 3)
-    expect(f.reports()[1]?.summary.progress).toEqual(['无活动。'])
+    expect(f.reports()[1]?.summary.progress).toEqual(['No activity.'])
     const rollup = f.adapter.checks.at(-1)
-    expect(rollup?.system).toContain('written in 简体中文.')
+    expect(rollup?.system).toContain('written in English.')
     expect(rollup?.messages).toHaveLength(1)
     expect(JSON.stringify(rollup?.messages)).toContain('Combine the child results.')
     expect(rollup?.messages[0]?.content.find(block => block.type === 'text')?.text).toContain('"start"')

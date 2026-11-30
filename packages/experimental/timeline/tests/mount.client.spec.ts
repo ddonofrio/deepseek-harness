@@ -10,7 +10,6 @@ import { expect, it, vi } from 'vitest'
 import { Config, liveConfig } from '../src/config.ts'
 import { MINUTE_MS, TIMELINE_CONFIG_ID, minuteAt } from '../src/policy.ts'
 import { taskId, treeId } from '../src/records.ts'
-import { TIMELINE_CHANNEL, TIMELINE_LOCALE } from '../src/protocol.ts'
 import { apply, inject } from '../src/client/index.ts'
 import type { PanelInjected } from '../src/client/Panel.tsx'
 import { editableSettings, type SettingsInjected } from '../src/client/Settings.tsx'
@@ -60,8 +59,7 @@ it('mounts and disposes the Timeline surfaces with session-owned actions and set
     const disabled = { ...ready, value: liveConfig(Config({ autoOpenSidebar: false })) }
     const form = createSnapshotStore(ready)
     const getForm = vi.fn(() => ({ ...form, mutate }))
-    const locale = new LocaleRuntime(ctx)
-    ctx.provide('locale', locale)
+    ctx.provide('locale', new LocaleRuntime(ctx))
     ctx.provide('sidebarRight', sidebar as never)
     ctx.provide('sidebarRightTabs', { register } as never)
     ctx.provide('sessions', { using, binding } as never)
@@ -80,17 +78,7 @@ it('mounts and disposes the Timeline surfaces with session-owned actions and set
     const plugin = await ctx.plugin({ inject, apply })
     expect(call).not.toHaveBeenCalled()
     connection.set('connected')
-    expect(call).toHaveBeenCalledExactlyOnceWith(TIMELINE_CHANNEL, TIMELINE_LOCALE, 'en', expect.any(AbortSignal))
-    const unregister = locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
-    expect(call).toHaveBeenCalledOnce()
-    unregister()
-    locale.setLocale('en')
-    expect(call).toHaveBeenLastCalledWith(TIMELINE_CHANNEL, TIMELINE_LOCALE, 'en', expect.any(AbortSignal))
-    connection.set('disconnected')
-    call.mockRejectedValueOnce(new Error('Transport unavailable'))
-    connection.set('connected')
-    expect(call).toHaveBeenCalledTimes(2)
-    expect(call).toHaveBeenLastCalledWith(TIMELINE_CHANNEL, TIMELINE_LOCALE, 'en', expect.any(AbortSignal))
+    expect(call).not.toHaveBeenCalled()
     const entry = (slot: typeof seats[number]) => {
       const inject = ctx.slots.entries(slot)[0]?.inject
       assert(inject !== undefined)

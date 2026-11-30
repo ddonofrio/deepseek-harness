@@ -60,9 +60,9 @@ Importing the same checkpoint again selects the existing tree. Add `--copy` to c
 
 The file has a format version separate from the plugin version. Export a tree from the standalone plugin before switching to this edition, then import the file here. Disable the standalone plugin before enabling this edition.
 
-### Set languages and writing guidance
+### Set writing guidance
 
-The interface follows the Harness display language. **Follow app** uses the display language set in Harness. If the display language is automatic, Timeline uses the connected browser’s language for new task text and reports. Without a browser language, it uses the Host language. **Follow chat** sets no language for new task text and reports. The agent chooses the language from the conversation and your instructions. A higher report level sees only the reports it combines, so its language can differ from the conversation. Text that Timeline writes without the model, such as the report for a period without activity, uses the same language as **Follow app**. Timeline supports English, Simplified Chinese, Japanese, Spanish, French, German, Russian, and Brazilian Portuguese.
+Timeline is English only. New task text and reports are written in English, and so is the text that Timeline writes without the model, such as the report for a period without activity. A `language` value saved by an earlier version is ignored.
 
 Edit **Task writing guidance** for task titles and details, **Instructions for all levels** for all reports, and the additional instructions for each report level. The defaults ask the agent to lead with concrete results, explain unfamiliar terms and numbers, and connect findings to your goal. You can restore the default guidance in the editor.
 
@@ -76,7 +76,7 @@ Edit **Task writing guidance** for task titles and details, **Instructions for a
 
 Timeline writes task and report changes to the Session log. The Session projection restores the plan, reports, and discussions when you reopen it. The agent that owns the plan records updates from delegated workers. The report scheduler adapts ideas from [dsh-progress-check](https://github.com/kermanx/dsh-progress-check), under the MIT license.
 
-The [Connection service](../../client/connection/README.md#browser-authentication-and-request-trust) mounts the Timeline RPC channel when the Web server is available. Timeline accepts edits and browser language updates from an authenticated owner.
+The [Connection service](../../client/connection/README.md#browser-authentication-and-request-trust) mounts the Timeline RPC channel when the Web server is available. Timeline accepts edits from an authenticated owner.
 
 </details>
 

@@ -90,7 +90,7 @@ describe('the Timeline Settings section', () => {
     rerender(<Fixture save={save} status="unavailable" writable={false} />)
     expect(screen.getByText(en.settingsUnavailable)).toBeTruthy()
     rerender(<Fixture save={save} writable={false} />)
-    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: en.language }).disabled).toBe(true)
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: en.progressDecimals }).disabled).toBe(true)
     rerender(<Fixture save={save} />)
     const task = screen.getByRole<HTMLTextAreaElement>('textbox', { name: en.taskPrompt })
     fireEvent.change(task, { target: { value: 'Show verification evidence.' } })
@@ -208,7 +208,6 @@ describe('the Timeline Settings section', () => {
   })
   it('keeps prompt selection and resets global instructions when editing hour intervals', () => {
     render(<Fixture save={vi.fn()} />)
-    fireEvent.change(screen.getByRole('combobox', { name: en.language }), { target: { value: 'invalid' } })
     fireEvent.change(screen.getByRole('combobox', { name: en.progressDecimals }), { target: { value: 'invalid' } })
     expect(saveButton().disabled).toBe(true)
     const prompt = screen.getByRole<HTMLTextAreaElement>('textbox', { name: en.prompt })
@@ -274,29 +273,11 @@ describe('the Timeline Settings section', () => {
       'Global progress instructions.',
     )
   })
-  it('offers Follow app, Follow chat, and precision choices, retaining drafts after a refused write', async () => {
+  it('offers precision choices without a language chooser, retaining drafts after a refused write', async () => {
     const save = vi.fn().mockResolvedValue(false)
     render(<Fixture save={save} />)
     expect(screen.queryByLabelText(/Visible history/)).toBeNull()
-    const language = screen.getByRole('combobox', { name: 'Task and report language' })
-    expect((language as HTMLSelectElement).value).toBe('ui')
-    expect(
-      within(language)
-        .getAllByRole('option')
-        .map(option => option.textContent),
-    ).toEqual([
-      'Follow app',
-      'Follow chat',
-      'English',
-      '简体中文',
-      '日本語',
-      'Español',
-      'Français',
-      'Deutsch',
-      'Русский',
-      'Português (Brasil)',
-    ])
-    fireEvent.change(language, { target: { value: 'chat' } })
+    expect(screen.queryByRole('combobox', { name: 'Task and report language' })).toBeNull()
     fireEvent.change(screen.getByRole('combobox', { name: 'Progress decimal places' }), {
       target: { value: '3' },
     })
@@ -308,7 +289,7 @@ describe('the Timeline Settings section', () => {
     fireEvent.click(saveButton())
     expect(await screen.findByText(en.saveFailed)).toBeTruthy()
     expect(save).toHaveBeenCalledWith(
-      { ...value, language: 'chat', progressDecimals: 3, summaryPrompt: 'Keep this draft.' },
+      { ...value, progressDecimals: 3, summaryPrompt: 'Keep this draft.' },
       9,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))

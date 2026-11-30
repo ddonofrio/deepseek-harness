@@ -35,7 +35,7 @@ interface Registration {
 export default class SpeechToText extends Service {
   static Config = z.object({
     defaultProvider: z.string().min(1).required().volatile(),
-    language: z.string().min(1).default('auto').volatile(),
+    language: z.string().min(1).default('en').volatile(),
   })
 
   private readonly providers = new Map<SpeechProviderId, Registration>()
@@ -136,9 +136,15 @@ export default class SpeechToText extends Service {
     const entry = this.entryId
     if (settings === undefined || entry === undefined) throw new Error('Speech selection requires the settings service and a profile entry')
     const id = patch.providerId ?? this.config.defaultProvider.get() as SpeechProviderId
-    this.selectedProvider(id, patch.language ?? this.config.language.get())
+    this.selectedProvider(id, patch.language ?? this.storedLanguage(id))
     await settings.update(entry, { ...patch.providerId === undefined ? {} : { defaultProvider: patch.providerId },
       ...patch.language === undefined ? {} : { language: patch.language } })
+  }
+
+  /** Stored language, or English when a profile still holds a language the provider no longer supports. */
+  private storedLanguage(id: SpeechProviderId): string {
+    const stored = this.config.language.get()
+    return this.providers.get(id)?.provider.info.languages.includes(stored) === false ? 'en' : stored
   }
 
   private selectedProvider(id: SpeechProviderId, language: string): SpeechProvider {
@@ -179,7 +185,7 @@ export default class SpeechToText extends Service {
    */
   resolve(request: SpeechRequest): SpeechSpec {
     const id = request.providerId ?? this.config.defaultProvider.get() as SpeechProviderId
-    const language = request.language ?? this.config.language.get()
+    const language = request.language ?? this.storedLanguage(id)
     return { provider: this.selectedProvider(id, language), audio: request.audio, language }
   }
 

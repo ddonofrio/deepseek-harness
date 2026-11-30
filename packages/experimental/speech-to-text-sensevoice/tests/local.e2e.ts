@@ -20,7 +20,7 @@ it.skipIf(!dataRoot || !audioPath)('prepares a real local recognizer, transcribe
   try {
     worker.prepare()
     await vi.waitFor(() => { expect(worker.snapshot().phase).toBe('ready') }, { timeout: 3_600_000 })
-    const input = { audio: await readFile(audioPath!), language: 'zh' }
+    const input = { audio: await readFile(audioPath!), language: 'en' }
     const cold = await worker.transcribe(input, new AbortController().signal)
     const warm = await worker.transcribe(input, new AbortController().signal)
     expect(cold.text.length).toBeGreaterThan(0)

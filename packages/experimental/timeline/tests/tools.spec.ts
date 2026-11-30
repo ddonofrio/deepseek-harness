@@ -503,35 +503,20 @@ describe('agent tools in the production loop', () => {
       await f.close()
     }
   })
-  it('updates the fixed language rule in the next prompt assembly', async () => {
-    const f = await setup({ language: 'en' })
+  it('adds the English rule to the planning guidance', async () => {
+    const f = await setup()
     try {
       const prompt = () => f.ctx.systemPrompt.assemble({ scope: f.agent })
-      expect(
-        (await prompt()).sections.find(section => section.name === 'timeline:planning')?.text,
-      ).toContain(
-        "discussion replies in English. Follow the user's language instructions for all other work and conversation.",
-      )
-      updateVolatile((f.plugin.effectiveConfig as PluginConfig).language, Config({ language: 'zh-CN' }).language)
       const text = (await prompt()).sections.find(section => section.name === 'timeline:planning')?.text
       expect(text).toContain('For Timeline task-tree content only')
-      expect(text).toContain('discussion replies in 简体中文.')
+      expect(text).toContain(
+        "discussion replies in English. Follow the user's language instructions for all other work and conversation.",
+      )
       expect(text).not.toContain('All titles, descriptions, user-facing texts must')
       expect(text).toContain("reuse the goal's tree")
       expect(text).toContain('Group work by deliverable and split large steps into checkable child tasks.')
       expect(text).not.toContain('weight')
       expect(text).not.toContain('timeline_reply')
-    } finally {
-      await f.close()
-    }
-  })
-  it('adds no language rule to the planning guidance when following the chat', async () => {
-    const f = await setup({ language: 'chat' })
-    try {
-      const prompt = await f.ctx.systemPrompt.assemble({ scope: f.agent })
-      const text = prompt.sections.find(section => section.name === 'timeline:planning')?.text
-      expect(text).toContain("reuse the goal's tree")
-      expect(text?.endsWith("Keep replies focused on the user's work.")).toBe(true)
     } finally {
       await f.close()
     }

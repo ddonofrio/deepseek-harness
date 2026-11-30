@@ -37,7 +37,7 @@ describe('manager-owned delegated planning', () => {
     }
   })
   it('hides worker planning, keeps user forks independent, and shares bounded assignment references', async () => {
-    const f = await setup({ intervalMs: 86400000, language: 'zh-CN' })
+    const f = await setup({ intervalMs: 86400000 })
     let sequence = 0
     const call = (name: string, args: object) =>
       executeTool(f.ctx, {
@@ -80,7 +80,6 @@ describe('manager-owned delegated planning', () => {
         const guidance = prompt.sections.find(section => section.name === 'timeline:planning')?.text
         expect(guidance).toContain('The manager owns the shared Timeline tree')
         expect(guidance).not.toContain('timeline_pull')
-        expect(guidance).not.toContain('简体中文')
         expect(guidance).not.toContain('task-tree content only')
         const context = prompt.contexts.find(context => context.name === 'timeline:state')?.text
         expect(context).toContain(firstTree)

@@ -1,8 +1,8 @@
 import Schema from '@deepseek-ai/schemastery'
 import type { Volatile } from '@deepseek-ai/cordis'
 import defaults from './defaults.ts'
-import { appLanguage, defaultReportCadence, languages, MINUTE_MS, PROMPT_LIMIT, progressPrecisions } from './policy.ts'
-import type { Language, OutputLanguage, ProgressPrecision } from './policy.ts'
+import { defaultReportCadence, MINUTE_MS, PROMPT_LIMIT, progressPrecisions } from './policy.ts'
+import type { ProgressPrecision } from './policy.ts'
 import { reportPeriods, validReportPeriods } from './periods.ts'
 
 /** Profile-owned task tracking, report cadence, and summarization instructions. */
@@ -13,10 +13,6 @@ export interface Config {
   intervalMs: number
   /** Ratios between successive report periods. */
   rollupFactors: number[]
-  /** Language for task trees, report summaries, and discussion replies. */
-  language: Language
-  /** Host display language used for task and report text. */
-  uiLanguage: OutputLanguage
   /** Number of decimal places in displayed progress. */
   progressDecimals: ProgressPrecision
   /** Show progress by status on the bar. */
@@ -57,8 +53,6 @@ export interface PluginConfig extends Pick<Config, 'maxTasks' | 'maxTrees' | 'ma
   intervalMs: Volatile<Config['intervalMs']>
   /** Ratios between successive report periods. */
   rollupFactors: Volatile<Config['rollupFactors']>
-  /** Language for task trees, report summaries, and discussion replies. */
-  language: Volatile<Config['language']>
   /** Number of decimal places in displayed progress. */
   progressDecimals: Volatile<Config['progressDecimals']>
   /** Show progress by status on the bar. */
@@ -100,12 +94,6 @@ export const Config: Schema<Partial<Config>, PluginConfig> = Schema.object({
     .max(4)
     .default([...defaultReportCadence.rollupFactors])
     .description('Ratios between strictly increasing hierarchy periods. Fractional ratios are supported.')
-    .volatile(),
-  language: Schema.union(languages)
-    .default('ui')
-    .description(
-      'Language for Timeline task-tree text and background summaries only; other work is unchanged.',
-    )
     .volatile(),
   progressDecimals: Schema.union(progressPrecisions)
     .default(2)
@@ -184,10 +172,9 @@ Object.defineProperty(Config, '~standard', {
 /**
  * Keep loader-owned references; reparsing them here would detach live settings updates.
  * @param input - input to validate.
- * @param readLanguage - the Host display language reader.
  * @returns a view that reads the current value of each live setting.
  */
-export function liveConfig(input: PluginConfig, readLanguage = () => Intl.DateTimeFormat().resolvedOptions().locale): Config {
+export function liveConfig(input: PluginConfig): Config {
   return {
     get reportsEnabled() {
       return input.reportsEnabled.get()
@@ -197,12 +184,6 @@ export function liveConfig(input: PluginConfig, readLanguage = () => Intl.DateTi
     },
     get rollupFactors() {
       return [...input.rollupFactors.get()]
-    },
-    get language() {
-      return input.language.get()
-    },
-    get uiLanguage() {
-      return appLanguage(readLanguage())
     },
     get progressDecimals() {
       return input.progressDecimals.get()

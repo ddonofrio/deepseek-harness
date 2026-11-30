@@ -26,8 +26,8 @@ function fixture(recording?: Recording, navigable = true) {
     setDraft: vi.fn(), persistDraft: vi.fn(), addAttachments: vi.fn(() => true), removeAttachment: vi.fn(),
     pruneAttachments: vi.fn(), submit: vi.fn() }
   const readiness = createSnapshotStore<SpeechReadiness>({ connected: true, error: null, catalog: {
-    providers: [{ id, name: 'SenseVoiceSmall', location: 'host-local', languages: ['auto', 'zh', 'en', 'ja'], preparation: { phase: 'ready' } }],
-    selection: { providerId: id, language: 'auto' }, maxAudioBytes: 100, maxDurationSeconds: 120,
+    providers: [{ id, name: 'SenseVoiceSmall', location: 'host-local', languages: ['en'], preparation: { phase: 'ready' } }],
+    selection: { providerId: id, language: 'en' }, maxAudioBytes: 100, maxDurationSeconds: 120,
   } })
   const transcribe = vi.fn<(request: unknown, signal: AbortSignal) => Promise<RemoteResult<Transcript>>>(
     async () => ({ ok: true, value: transcript }))
@@ -91,14 +91,15 @@ it.each([false, true])('invalidates permission settlement after cancel (failure=
   expect(screen.queryByText('permission closed')).toBeNull()
 })
 
-it('keeps provider and language fixed and preserves conflicting text for explicit insertion', async () => {
+it('keeps the provider fixed, requests English and preserves conflicting text for explicit insertion', async () => {
   const b = fixture(); b.inputActions.insertText.mockReturnValue(false)
   await start()
   const state = b.readiness.getSnapshot()
-  act(() => { b.readiness.set({ ...state, catalog: { ...state.catalog!, selection: { providerId: id, language: 'en' } } }) })
+  act(() => { b.readiness.set({ ...state, catalog: { ...state.catalog!, selection: { providerId: 'other' as typeof id, language: 'en' } } }) })
   stop()
   const insert = await screen.findByRole('button', { name: en.insert })
-  expect(b.transcribe).toHaveBeenCalledWith(expect.objectContaining({ language: 'auto' }), expect.any(AbortSignal))
+  expect(b.transcribe).toHaveBeenCalledWith(expect.objectContaining({ providerId: id, language: 'en' }), expect.any(AbortSignal))
+  act(() => { b.readiness.set(state) })
   fireEvent.click(insert)
   expect(screen.getByRole('button', { name: en.insert })).toBeTruthy()
   b.inputActions.insertText.mockReturnValue(true)

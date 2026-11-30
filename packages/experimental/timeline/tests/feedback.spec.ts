@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import * as Timeline from '../src/index.ts'
 import type {} from '../src/reminders.ts'
-import { languageText } from '../src/policy.ts'
+import { fixedText } from '../src/policy.ts'
 import { reportSchema, taskId } from '../src/records.ts'
 import { prioritiesOf } from '../src/tasks.ts'
 import { setup } from './fixture.ts'
@@ -278,10 +278,9 @@ describe('user-owned Timeline feedback', () => {
       await f.close()
     }
   })
-  it('summarizes a P0 notice in the app language when following the chat', async () => {
-    const f = await fixture({ language: 'chat' })
+  it('summarizes a P0 notice in English', async () => {
+    const f = await fixture()
     try {
-      f.ctx.provide('settings', { describe: () => [{ ns: 'locale', value: { preference: 'ja' } }] } as never)
       f.start()
       await f.adapter.ready.promise
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -289,7 +288,7 @@ describe('user-owned Timeline feedback', () => {
       await vi.advanceTimersByTimeAsync(750)
       expect(
         f.agent.inbox.nextStep.find(message => message.source.kind === 'timeline-priority')?.source,
-      ).toMatchObject({ summary: languageText.ja.priority })
+      ).toMatchObject({ summary: fixedText.priority })
     } finally {
       vi.useRealTimers()
       await f.close()

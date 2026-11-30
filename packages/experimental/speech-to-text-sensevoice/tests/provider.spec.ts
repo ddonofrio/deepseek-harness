@@ -12,7 +12,7 @@ it.each(['int8', 'fp32'] as const)('registers %s lazily and joins inference befo
   const ctx = new Context()
   try {
     await ctx.plugin(LocalSubprocess)
-    await ctx.plugin(SpeechToText, { defaultProvider: 'sensevoice-local', language: 'auto' })
+    await ctx.plugin(SpeechToText, { defaultProvider: 'sensevoice-local', language: 'en' })
     const transcribe = vi.spyOn(SenseVoiceWorker.prototype, 'transcribe')
     const fiber = ctx.plugin(Provider, { dataRoot: process.cwd(), precision,
       ...precision === 'fp32' ? { modelOrigin: 'https://private.example' } : {},
@@ -20,7 +20,7 @@ it.each(['int8', 'fp32'] as const)('registers %s lazily and joins inference befo
     await fiber
     expect(transcribe).not.toHaveBeenCalled()
     const speech = ctx.get('speechToText')!
-    expect(speech.listProviders()).toMatchObject([{ id: 'sensevoice-local', location: 'host-local', languages: ['auto', 'zh', 'en', 'yue', 'ja', 'ko'] }])
+    expect(speech.listProviders()).toMatchObject([{ id: 'sensevoice-local', location: 'host-local', languages: ['en'] }])
     expect(speech.listProviders()[0]?.setupEstimate).toEqual({
       recommendedDiskBytes: precision === 'int8' ? 1e9 : 2e9, expectedMemoryBytes: precision === 'int8' ? 1e9 : 2e9,
       minimumMinutes: 1, maximumMinutes: 10,

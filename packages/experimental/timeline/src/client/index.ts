@@ -26,11 +26,10 @@ import type { TaskCardInjected } from './TaskCard.tsx'
 import type { SettingsInjected } from './Settings.tsx'
 import { dictionaries } from './locales.ts'
 import './timeline.css'
-import { appLanguage, minuteAt, TIMELINE_CONFIG_ID } from '../policy.ts'
+import { minuteAt, TIMELINE_CONFIG_ID } from '../policy.ts'
 import { startMinuteClock } from './clock.ts'
 import type { Config } from '../config.ts'
 import { createTaskRequester } from './actions.ts'
-import { TIMELINE_CHANNEL, TIMELINE_LOCALE } from '../protocol.ts'
 
 // Leave the conversation visible when the sidebar would take over a narrow window.
 const SIDEBAR_AUTO_OPEN_QUERY = '(width > 768px)'
@@ -57,29 +56,6 @@ export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('timeline', dictionaries), 'timeline: labels')
   const t = ctx.locale.bind('timeline')
   const connection = ctx.get('connection') as ConnectionHandle
-  ctx.effect(() => {
-    const controller = new AbortController()
-    let sent: string | undefined
-    const sync = () => {
-      if (connection.state.getSnapshot() !== 'connected') {
-        sent = undefined
-        return
-      }
-      const language = appLanguage(ctx.locale.getSnapshot().active)
-      if (language === sent) return
-      sent = language
-      void connection.rpc.call(TIMELINE_CHANNEL, TIMELINE_LOCALE, language, controller.signal)
-        .catch(() => undefined)
-    }
-    const stopConnection = connection.state.subscribe(sync)
-    const stopLocale = ctx.locale.subscribe(sync)
-    sync()
-    return () => {
-      stopLocale()
-      stopConnection()
-      controller.abort()
-    }
-  }, 'timeline: browser language')
   const sessions = ctx.get('sessions') as ISessions
   const sidebar = ctx.sidebarRight
   const isSidebarOpen = (sessionId: SessionId) =>
@@ -138,7 +114,6 @@ export function apply(ctx: Context): void {
               reportsEnabled: value.reportsEnabled,
               intervalMs,
               rollupFactors,
-              language: value.language,
               progressDecimals: value.progressDecimals,
               segmentedProgress: value.segmentedProgress,
               allowTodo: value.allowTodo,

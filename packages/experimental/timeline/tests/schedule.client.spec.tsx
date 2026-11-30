@@ -679,11 +679,11 @@ describe('the column timeline', () => {
     expect(screen.getByText(/Interval at the time: 2m · Agent work time: 46s/)).toBeTruthy()
     expect(screen.queryByText(/1\.27m/)).toBeNull()
   })
-  it('preserves saved report language and opens child details without changing the timetable', () => {
+  it('preserves saved no-activity text and opens child details without changing the timetable', () => {
     const quiet = reportSchema.parse({
       ...report,
       source: 'no-activity',
-      summary: { progress: ['无活动。'], uncertainties: [], userActions: [] },
+      summary: { progress: ['No activity.'], uncertainties: [], userActions: [] },
     })
     const parent = reportSchema.parse({ ...rollup, children: [quiet.id] })
     const saved = { ...view, reports: [quiet, parent] }
@@ -701,9 +701,9 @@ describe('the column timeline', () => {
         />
       </>,
     )
-    expect(screen.getByRole('button', { name: /Open report:.*无活动。/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Open report:.*No activity\./ })).toBeTruthy()
     fireEvent.click(
-      within(screen.getByLabelText('Details')).getByRole('button', { name: '无活动。', hidden: true }),
+      within(screen.getByLabelText('Details')).getByRole('button', { name: 'No activity.', hidden: true }),
     )
     expect(open).toHaveBeenCalledWith('base')
   })
