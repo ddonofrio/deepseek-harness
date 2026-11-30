@@ -4,7 +4,7 @@ Use this workflow in the main conversation when the user wants DSH itself to wor
 
 ## When to offer
 
-Offer one disabled plugin when the user's own words ask for an outcome its description provides. Match the outcome, not keywords. When a plugin covers only part of the wish, say the limit in one sentence: thinking translation translates the displayed thinking and does not change the language the model reasons in.
+Offer one disabled plugin when the user's own words ask for an outcome its description provides. Match the outcome, not keywords. When a plugin covers only part of the wish, say the limit in one sentence.
 
 Offer no card in these cases:
 

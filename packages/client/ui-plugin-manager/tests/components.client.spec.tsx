@@ -1540,7 +1540,7 @@ describe('PluginManagerPage', () => {
       '@deepseek-ai/dsh-experimental-inspector-profile',
     ])('pins enabled %s onto the main list and removes it when disabled', (first) => {
       const team = '@deepseek-ai/dsh-experimental-voice-input-bundle'
-      const second = '@deepseek-ai/dsh-experimental-cot-translation-bundle'
+      const second = '@deepseek-ai/dsh-experimental-terminal-bundle'
       const entry = (name: string, enabled: boolean): PackageView => pkg({ name, official: true, enabled })
       const b = renderTab({ packages: [entry(second, true), entry(team, true), entry(first, false)] })
       const cards = (group: 'extensions' | 'more'): (string | null)[] => {

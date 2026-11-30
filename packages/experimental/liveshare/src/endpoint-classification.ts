@@ -192,8 +192,6 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'speech/configure': 'owner-only', // owner voice input
   'claudeCodeMods/pressBand': 'owner-only', // owner Claude Code mods UI
   'claudeCodeMods/watchBand': 'owner-only', // owner Claude Code mods UI
-  'cotTranslation/limits': 'owner-only', // owner chain-of-thought translation UI
-  'cotTranslation/translate': 'owner-only', // owner chain-of-thought translation UI
   'cuaAccess/applicationIcons': 'owner-only', // owner computer-use permissions
   'cuaAccess/applications': 'owner-only', // owner computer-use permissions
   'cuaAccess/enablePersistentPtc': 'owner-only', // owner computer-use permissions

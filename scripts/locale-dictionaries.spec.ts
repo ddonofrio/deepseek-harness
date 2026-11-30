@@ -10,8 +10,6 @@
  * - single-locale registrations for another language (`register(ns, 'zh', …)`);
  * - object-form registrations carrying another language (`register(ns, { en, zh })`);
  * - inline localized maps pairing `en` with another language (`{ en: '…', zh: '…' }`).
- *
- * The translation features scheduled for a later milestone are excluded.
  */
 
 import type { Dirent } from 'node:fs'
@@ -27,9 +25,6 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 
 /** Language ids that used to ship and must not come back as first-party dictionaries. */
 const FORMER_LOCALES = ['zh', 'ja', 'es', 'fr', 'de', 'ru', 'pt', 'ko', 'it'] as const
-
-/** Packages owned by the later translation milestone. */
-const EXCLUDED = ['packages/experimental/translator/', 'packages/experimental/client-ui-cot-translation/', 'packages/experimental/cot-translation-bundle/']
 
 /** Repo-relative path with `/` separators. */
 function relative(file: string): string {
@@ -66,7 +61,7 @@ function sourceFiles(): string[] {
       walk(resolve(packagesRoot, group.name, pkg.name, 'src'), files)
     }
   }
-  return files.filter(file => !EXCLUDED.some(prefix => relative(file).startsWith(prefix))).sort()
+  return files.sort()
 }
 
 /** Look through `satisfies`/`as`/parenthesized wrappers. */

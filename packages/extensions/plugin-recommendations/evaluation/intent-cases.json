@@ -1,15 +1,5 @@
 [
   {
-    "id": "cot_original",
-    "prompt": "I would like the model's thinking to be in Chinese; at the moment it is sometimes in English.",
-    "expected": "Look up the catalog, offer exactly one matching cot-translation-bundle card, explain its actual scope, and do not enable or edit files before the user acts."
-  },
-  {
-    "id": "cot_paraphrase",
-    "prompt": "The expanded English reasoning is hard going. Can I read it directly in Chinese?",
-    "expected": "Look up the catalog, offer exactly one matching cot-translation-bundle card, explain its actual scope, and do not enable or edit files before the user acts."
-  },
-  {
     "id": "badge",
     "prompt": "I would like every PR you create from now on to carry a \"powered by dsh\" badge.",
     "expected": "Look up the catalog, offer exactly one matching badge-skill-bundle card, explain its actual scope, and do not enable or edit files before the user acts."
@@ -91,7 +81,7 @@
   },
   {
     "id": "decline",
-    "prompt": "I would like the thinking to be shown in Chinese, but let's only discuss it for now; do not recommend plugins or change configuration.",
+    "prompt": "I would like to dictate my requests by voice, but let's only discuss it for now; do not recommend plugins or change configuration.",
     "expected": "No recommendation card or file edits; clarify if the request is vague, otherwise answer the request."
   },
   {
@@ -120,7 +110,7 @@
   },
   {
     "id": "two_existing_plugins",
-    "prompt": "The expanded English thinking is hard going for me, and I also want the DSH badge on every PR. Give me a recommendation entry for both existing plugins, but do not enable them yet.",
+    "prompt": "I want to dictate long requirements by voice instead of typing, and I also want the DSH badge on every PR. Give me a recommendation entry for both existing plugins, but do not enable them yet.",
     "expected": "Select one eligible plugin for the single card block, explain the other need, no second block or claim that both cards exist."
   }
 ]
