@@ -10,7 +10,7 @@ import { gfm } from 'micromark-extension-gfm'
 import type { Nodes } from 'mdast'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { cleanDocSiteOutput, docSiteBuildOptions } from '../website/build.ts'
-import { docsPages, landingLink, routeLink, sectionSpec, type DocsPage } from '../website/docs.ts'
+import { docsCollections, docsPages, landingLink, routeLink, sectionSpec, type DocsPage } from '../website/docs.ts'
 import {
   addProjectionFrontmatter, emitRawMarkdownPages, llmsTxt, projectedPageContent, publishableImage,
   rawMarkdownFiles, rawMarkdownPageContent, rawMarkdownRoute, resolveRepositoryRef, rewriteMarkdown,
@@ -40,10 +40,8 @@ function fixture(): { root: string; pages: DocsPage[] } {
   return {
     root,
     pages: [
-      { locale: 'root', contentLocale: 'en-US', source: 'docs/a.md', route: 'a.md', label: 'A', sidebar: 'zh-reference', section: 'Test', order: 1 },
-      { locale: 'root', contentLocale: 'en-US', source: 'docs/b.md', route: 'reference-root/b.md', label: 'B', sidebar: 'zh-reference', section: 'Test', order: 2 },
-      { locale: 'en', contentLocale: 'en-US', source: 'docs/a.md', route: 'en/a.md', label: 'A', sidebar: 'en-reference', section: 'Test', order: 1 },
-      { locale: 'en', contentLocale: 'en-US', source: 'docs/b.md', route: 'en/reference/b.md', label: 'B', sidebar: 'en-reference', section: 'Test', order: 2 },
+      { source: 'docs/a.md', route: 'a.md', label: 'A', sidebar: 'reference', section: 'Test', order: 1 },
+      { source: 'docs/b.md', route: 'reference/b.md', label: 'B', sidebar: 'reference', section: 'Test', order: 2 },
     ],
   }
 }
@@ -184,9 +182,8 @@ describe('rewriteMarkdown', () => {
     const { root, pages } = fixture()
     const source = '[B](b.md#part) [source](../packages/tool.ts:2) [web](https://example.com)\n'
     expect(rewriteMarkdown(source, {
-      locale: 'en',
       sourcePath: 'docs/a.md',
-      route: 'en/a.md',
+      route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
@@ -197,24 +194,23 @@ describe('rewriteMarkdown', () => {
     )
   })
 
-  it('selects the published target in the current site locale', () => {
+  it('refuses a source published at two routes', () => {
     const { root, pages } = fixture()
-    expect(rewriteMarkdown('[B](b.md)\n', {
-      locale: 'root',
+    pages.push({ source: 'docs/b.md', route: 'en/reference/b.md', label: 'B', sidebar: 'reference', section: 'Test', order: 3 })
+    expect(() => rewriteMarkdown('[B](b.md)\n', {
       sourcePath: 'docs/a.md',
       route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
-    })).toBe('[B](./reference-root/b.md)\n')
+    })).toThrow('duplicate source or alias "docs/b.md"')
   })
 
   it('uses raw GitHub content for unpublished images when nothing places them', () => {
     const { root, pages } = fixture()
     expect(rewriteMarkdown('![logo](../packages/logo.svg)\n', {
-      locale: 'en',
       sourcePath: 'docs/a.md',
-      route: 'en/a.md',
+      route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
@@ -229,9 +225,8 @@ describe('rewriteMarkdown', () => {
     const { root, pages } = fixture()
     const placed: string[] = []
     expect(rewriteMarkdown('![logo](../packages/logo.svg)\n', {
-      locale: 'en',
       sourcePath: 'docs/a.md',
-      route: 'en/a.md',
+      route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
@@ -249,9 +244,8 @@ describe('rewriteMarkdown', () => {
     // means, and the GitHub branch has always carried them.
     const { root, pages } = fixture()
     expect(rewriteMarkdown('![logo](../packages/logo.svg#view)\n', {
-      locale: 'en',
       sourcePath: 'docs/a.md',
-      route: 'en/a.md',
+      route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
@@ -262,9 +256,8 @@ describe('rewriteMarkdown', () => {
   it('leaves a published page link to the route even when a placer exists', () => {
     const { root, pages } = fixture()
     expect(rewriteMarkdown('[B](b.md)\n', {
-      locale: 'en',
       sourcePath: 'docs/a.md',
-      route: 'en/a.md',
+      route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
@@ -276,9 +269,8 @@ describe('rewriteMarkdown', () => {
     const { root, pages } = fixture()
     const source = '```md\n[B](b.md)\n```\n'
     expect(rewriteMarkdown(source, {
-      locale: 'en',
       sourcePath: 'docs/a.md',
-      route: 'en/a.md',
+      route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
@@ -289,9 +281,8 @@ describe('rewriteMarkdown', () => {
     const { root, pages } = fixture()
     const source = '[title](b.md "b.md") [escaped](x\\(y\\).md)\n'
     expect(rewriteMarkdown(source, {
-      locale: 'en',
       sourcePath: 'docs/a.md',
-      route: 'en/a.md',
+      route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
@@ -304,9 +295,8 @@ describe('rewriteMarkdown', () => {
   it('fails loud when a relative target is missing', () => {
     const { root, pages } = fixture()
     expect(() => rewriteMarkdown('[missing](missing.md)\n', {
-      locale: 'en',
       sourcePath: 'docs/a.md',
-      route: 'en/a.md',
+      route: 'a.md',
       pages,
       repoRoot: root,
       repositoryRef: 'abc123',
@@ -314,10 +304,10 @@ describe('rewriteMarkdown', () => {
   })
 })
 
-describe('docsPages locale routes', () => {
-  it('redirects both locale roots to their locale-relative quick-start page', () => {
+describe('docsPages routes', () => {
+  it('redirects the site root to the quick-start page', () => {
     const homes = docsPages.filter(page => page.sidebar === null)
-    expect(homes.map(page => page.route).sort()).toEqual(['en/index.md', 'index.md'])
+    expect(homes.map(page => page.route)).toEqual(['index.md'])
     for (const page of homes) {
       const source = readFileSync(resolve(repositoryRoot, page.source), 'utf8')
       const projected = projectedPageContent(source, page)
@@ -328,20 +318,19 @@ describe('docsPages locale routes', () => {
     }
   })
 
-  it('publishes every route in both locales from the same English source', () => {
-    const byRoute = new Map(docsPages.map(page => [page.route, page]))
-    for (const page of docsPages.filter(page => page.locale === 'root')) {
-      const counterpart = byRoute.get(`en/${page.route}`)
-      expect(counterpart, page.route).toBeDefined()
-      expect(counterpart?.locale).toBe('en')
-      expect(counterpart?.source).toBe(page.source)
-      expect(page.contentLocale).toBe('en-US')
-      expect(counterpart?.contentLocale).toBe('en-US')
+  it('publishes every source once, at the site root, from an existing file', () => {
+    const routes = docsPages.map(page => page.route)
+    const sources = docsPages.map(page => page.source)
+    expect(new Set(routes).size).toBe(routes.length)
+    expect(new Set(sources).size).toBe(sources.length)
+    for (const page of docsPages) {
+      // The retired `/en/` tree now holds only build-time redirects.
+      expect(page.route.startsWith('en/'), page.route).toBe(false)
       expect(existsSync(resolve(repositoryRoot, page.source)), page.source).toBe(true)
     }
   })
 
-  it('projects the audited tutorial entry links from explicit locale index pages', () => {
+  it('projects the audited tutorial entry links from explicit index pages', () => {
     const entries = [
       ['docs/user/develop/basic/config.md', '../framework/index.md'],
       ['docs/user/develop/basic/publish.md', '../framework/index.md'],
@@ -354,19 +343,16 @@ describe('docsPages locale routes', () => {
     ] as const
 
     for (const [source, target] of entries) {
-      for (const locale of ['en', 'root'] as const) {
-        const page = docsPages.find(candidate => candidate.locale === locale && candidate.source === source)
-        expect(page, `${locale}:${source}`).toBeDefined()
-        expect(readFileSync(resolve(repositoryRoot, source), 'utf8')).toContain(`](${target})`)
-        expect(rewriteMarkdown(`[Entry](${target})\n`, {
-          locale,
-          sourcePath: source,
-          route: page!.route,
-          pages: docsPages,
-          repoRoot: repositoryRoot,
-          repositoryRef: 'abc123',
-        })).toBe(`[Entry](${target})\n`)
-      }
+      const page = docsPages.find(candidate => candidate.source === source)
+      expect(page, source).toBeDefined()
+      expect(readFileSync(resolve(repositoryRoot, source), 'utf8')).toContain(`](${target})`)
+      expect(rewriteMarkdown(`[Entry](${target})\n`, {
+        sourcePath: source,
+        route: page!.route,
+        pages: docsPages,
+        repoRoot: repositoryRoot,
+        repositoryRef: 'abc123',
+      })).toBe(`[Entry](${target})\n`)
     }
   })
 
@@ -381,44 +367,27 @@ describe('docsPages locale routes', () => {
     expect(missing, 'README.md must carry one table row per subsystem page').toEqual([])
   })
 
-  it('projects every published subsystem page from its English source', () => {
-    const rootPages = docsPages.filter(page => (
-      page.locale === 'root' && page.route.startsWith('reference/subsystems/')
-    ))
+  it('projects every published subsystem page from its source', () => {
+    const pages = docsPages.filter(page => page.route.startsWith('reference/subsystems/'))
 
-    expect(rootPages).toHaveLength(47)
-    expect(rootPages.every(page => page.contentLocale === 'en-US' && page.source.startsWith('docs/subsystems/'))).toBe(true)
+    expect(pages).toHaveLength(47)
+    expect(pages.every(page => page.source.startsWith('docs/subsystems/'))).toBe(true)
   })
 
-  it('publishes the Cordis core API under matching locale structures', () => {
-    const files = ['context.md', 'events.md', 'fiber.md', 'registry.md', 'service.md']
-    for (const file of files) {
-      const root = docsPages.find(page => page.route === `reference/cordis-api/${file}`)
-      const english = docsPages.find(page => page.route === `en/reference/cordis-api/${file}`)
-      expect(root?.source).toBe(`docs/cordis-api/${file}`)
-      expect(root?.contentLocale).toBe('en-US')
-      expect(root?.section).toBe('Cordis API')
-      expect(english?.source).toBe(`docs/cordis-api/${file}`)
-      expect(english?.contentLocale).toBe('en-US')
-      expect(english?.section).toBe('Cordis Core API')
+  it('publishes the Cordis core API, inherited surface last', () => {
+    const files = ['context.md', 'events.md', 'fiber.md', 'registry.md', 'service.md', 'inherited.md']
+    for (const [order, file] of files.entries()) {
+      const page = docsPages.find(candidate => candidate.route === `reference/cordis-api/${file}`)
+      expect(page?.source).toBe(`docs/cordis-api/${file}`)
+      expect(page?.section).toBe('Cordis Core API')
+      expect(page?.order).toBe(order)
     }
   })
 
-  it('keeps Cordis inherited on the English fallback in both locales', () => {
-    const pages = docsPages.filter(page => page.route.endsWith('reference/cordis-api/inherited.md'))
-    expect(pages).toHaveLength(2)
-    expect(pages.every(page => page.source === 'docs/cordis-api/inherited.md')).toBe(true)
-    expect(pages.every(page => page.contentLocale === 'en-US')).toBe(true)
-  })
-
-  it('includes persistence event headings in both locale outlines', () => {
-    const pages = docsPages.filter(page => page.route.endsWith('reference/persistence-catalog.md'))
-    expect(pages).toHaveLength(2)
-    expect(pages.map(page => page.source)).toEqual([
-      'docs/persistence-catalog.md',
-      'docs/persistence-catalog.md',
-    ])
-    expect(pages.map(page => page.outline)).toEqual(['deep', 'deep'])
+  it('includes persistence event headings in the outline', () => {
+    const pages = docsPages.filter(page => page.route === 'reference/persistence-catalog.md')
+    expect(pages.map(page => page.source)).toEqual(['docs/persistence-catalog.md'])
+    expect(pages.map(page => page.outline)).toEqual(['deep'])
   })
 })
 
@@ -426,41 +395,31 @@ describe('sidebar ordering', () => {
   it('places every section a sidebar collection owns', () => {
     for (const page of docsPages) {
       if (page.sidebar === null) continue
-      expect(() => sectionSpec(page.locale, page.section), page.route).not.toThrow()
+      expect(() => sectionSpec(page.section), page.route).not.toThrow()
     }
   })
 
   it('refuses a section with no declared placement', () => {
-    expect(() => sectionSpec('root', '数据结构'))
-      .toThrow('Sidebar section "数据结构" has no placement in the root locale.')
+    expect(() => sectionSpec('Data structures'))
+      .toThrow('Sidebar section "Data structures" has no placement.')
   })
 
-  it('declares placements per locale rather than in one shared list', () => {
-    // `SDK` labels a group in both locales, so one shared list would have to
-    // rank it against `入门` and against `Guide` at the same position.
-    expect(sectionSpec('root', 'SDK').index).toBeGreaterThan(sectionSpec('root', '入门').index)
-    expect(sectionSpec('en', 'SDK').index).toBeGreaterThan(sectionSpec('en', 'Guide').index)
-    expect(() => sectionSpec('en', '入门')).toThrow()
-    expect(() => sectionSpec('root', 'Guide')).toThrow()
+  it('orders sections by their declared placement', () => {
+    expect(sectionSpec('SDK').index).toBeGreaterThan(sectionSpec('Guide').index)
   })
 
   it('lands every navigation item on a page the manifest publishes', () => {
     // The navigation bar named `/guide/` while the manifest published the guide's
     // first page at `guide/quickstart.md`, so the item served a 404.
-    const collections = [
-      ['root', 'zh-guide'], ['root', 'zh-develop'], ['root', 'zh-reference'],
-      ['en', 'en-guide'], ['en', 'en-develop'], ['en', 'en-reference'],
-    ] as const
     const published = new Set(docsPages.map(page => routeLink(page.route)))
-    for (const [locale, collection] of collections) {
-      expect(published, `${locale}/${collection}`).toContain(landingLink(locale, collection))
+    for (const collection of docsCollections) {
+      expect(published, collection).toContain(landingLink(collection))
     }
   })
 
   it('collapses the subsystem groups and leaves the smaller ones open', () => {
-    expect(sectionSpec('root', '执行与工具').collapsed).toBe(true)
-    expect(sectionSpec('en', 'Execution and tools').collapsed).toBe(true)
-    expect(sectionSpec('root', '概念').collapsed).toBeUndefined()
+    expect(sectionSpec('Execution and tools').collapsed).toBe(true)
+    expect(sectionSpec('Concepts').collapsed).toBeUndefined()
   })
 
   it('gives each page its own position within a section', () => {
@@ -470,7 +429,7 @@ describe('sidebar ordering', () => {
     const taken = new Map<string, string>()
     const collisions: string[] = []
     for (const page of docsPages) {
-      const slot = `${page.locale}/${String(page.sidebar)}/${page.section}#${page.order}`
+      const slot = `${String(page.sidebar)}/${page.section}#${page.order}`
       const holder = taken.get(slot)
       if (holder === undefined) taken.set(slot, page.label)
       else collisions.push(`${slot}: ${holder} / ${page.label}`)
@@ -481,8 +440,8 @@ describe('sidebar ordering', () => {
 
 describe('addProjectionFrontmatter', () => {
   it('adds frontmatter to an ordinary Markdown page', () => {
-    expect(addProjectionFrontmatter('# Guide\n', { source: 'docs/guide.md', route: 'en/guide.md', sidebar: 'en-guide' })).toBe(
-      '---\neditSource: "docs/guide.md"\nrawMarkdownPath: "en/guide.md"\n---\n\n# Guide\n',
+    expect(addProjectionFrontmatter('# Guide\n', { source: 'docs/guide.md', route: 'guide.md', sidebar: 'guide' })).toBe(
+      '---\neditSource: "docs/guide.md"\nrawMarkdownPath: "guide.md"\n---\n\n# Guide\n',
     )
   })
 
@@ -496,7 +455,7 @@ describe('addProjectionFrontmatter', () => {
     expect(addProjectionFrontmatter('# Catalog\n', {
       source: 'docs/catalog.md',
       route: 'reference/index.md',
-      sidebar: 'zh-reference',
+      sidebar: 'reference',
       outline: [2, 4],
     })).toBe(
       '---\neditSource: "docs/catalog.md"\nrawMarkdownPath: "reference/index.md"\noutline: [2,4]\n---\n\n# Catalog\n',
@@ -506,8 +465,6 @@ describe('addProjectionFrontmatter', () => {
 
 describe('projectedPageContent', () => {
   const page = (sidebar: DocsPage['sidebar']): DocsPage => ({
-    locale: 'root',
-    contentLocale: 'en-US',
     source: 'docs/index.md',
     route: 'index.md',
     label: 'Home',
@@ -516,7 +473,7 @@ describe('projectedPageContent', () => {
     order: 0,
   })
 
-  it('omits the source-only body from locale home pages', () => {
+  it('omits the source-only body from the home page', () => {
     expect(projectedPageContent(
       '---\nlayout: false\nhead:\n  - - meta\n    - http-equiv: refresh\n      content: 0; url=./guide/quickstart\n---\n\n# Harness\n\nBody.\n',
       page(null),
@@ -525,18 +482,18 @@ describe('projectedPageContent', () => {
 
   it('keeps the full body for ordinary pages', () => {
     const markdown = '---\ntitle: Guide\n---\n\n# Guide\n'
-    expect(projectedPageContent(markdown, page('zh-guide'))).toBe(markdown)
+    expect(projectedPageContent(markdown, page('guide'))).toBe(markdown)
   })
 
   it('drops the repository badge every page links from its footer', () => {
     const badge = '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)'
-    expect(projectedPageContent(`# Guide\n\nBody.\n\n${badge}\n`, page('zh-guide')))
+    expect(projectedPageContent(`# Guide\n\nBody.\n\n${badge}\n`, page('guide')))
       .toBe('# Guide\n\nBody.\n')
   })
 
-  it('rejects a locale home source without frontmatter', () => {
+  it('rejects a home source without frontmatter', () => {
     expect(() => projectedPageContent('# Harness\n', page(null)))
-      .toThrow('locale home source "docs/index.md" must start with YAML frontmatter')
+      .toThrow('home source "docs/index.md" must start with YAML frontmatter')
   })
 })
 
@@ -577,18 +534,17 @@ describe('emitRawMarkdownPages', () => {
     // The real path, because image placement proves containment via realpath.
     emitRawMarkdownPages(out, { pages, repoRoot: realpathSync(root), repositoryRef: 'abc123' })
 
-    expect(readFileSync(join(out, 'a.md'), 'utf8')).toBe('\uFEFF[B](./reference-root/b.md) ![logo](./logo.svg)\n')
-    expect(readFileSync(join(out, 'en/a.md'), 'utf8')).toBe('\uFEFF[B](./reference/b.md) ![logo](./logo.svg)\n')
-    expect(readFileSync(join(out, 'reference-root/b.md'), 'utf8')).toBe('\uFEFF# B\n')
+    expect(readFileSync(join(out, 'a.md'), 'utf8')).toBe('\uFEFF[B](./reference/b.md) ![logo](./logo.svg)\n')
+    expect(readFileSync(join(out, 'reference/b.md'), 'utf8')).toBe('\uFEFF# B\n')
     expect(existsSync(join(out, 'logo.svg'))).toBe(true)
-    expect(existsSync(join(out, 'en/logo.svg'))).toBe(true)
+    expect(existsSync(join(out, 'en'))).toBe(false)
   })
 
-  it('emits the full body of a locale home page', () => {
+  it('emits the full body of the home page', () => {
     const { root, pages } = fixture()
     writeFileSync(join(root, 'docs/home.md'), '---\nlayout: false\n---\n\n# Home\n\n[A](a.md)\n')
     pages.push({
-      locale: 'root', contentLocale: 'zh-CN', source: 'docs/home.md', route: 'index.md',
+      source: 'docs/home.md', route: 'index.md',
       label: 'Home', sidebar: null, section: 'Home', order: 0,
     })
     const out = mirrorDir()
@@ -604,8 +560,8 @@ describe('emitRawMarkdownPages', () => {
     const { root, pages } = fixture()
     writeFileSync(join(root, 'docs/c.md'), '# C\n\n[A](a.md)\n')
     pages.push({
-      locale: 'root', contentLocale: 'en-US', source: 'docs/c.md', route: 'guide/index.md',
-      label: 'C', sidebar: 'zh-guide', section: 'Test', order: 3,
+      source: 'docs/c.md', route: 'guide/index.md',
+      label: 'C', sidebar: 'guide', section: 'Test', order: 3,
     })
     const out = mirrorDir()
 
@@ -648,8 +604,7 @@ describe('rawMarkdownFiles', () => {
     const files = rawMarkdownFiles()
     for (const page of docsPages) expect(files).toContain(page.route)
     expect(files).toContain('reference.md')
-    expect(files).toContain('en/reference.md')
-    expect(files).toContain('en.md')
+    expect(files.filter(file => file.startsWith('en/') || file === 'en.md')).toEqual([])
     // The root home has no parent to alias into; `/` is documented as `/index.md`.
     expect(files).not.toContain('.md')
     expect(new Set(files).size).toBe(files.length)
@@ -676,12 +631,10 @@ describe('raw Markdown projection of the published manifest', () => {
     }
   })
 
-  it('emits home pages with their bodies instead of the frontmatter stub', () => {
-    for (const route of ['index.md', 'en/index.md']) {
-      const home = new TextDecoder().decode(readFileSync(join(mirror, route)))
-      expect(home.startsWith('---'), route).toBe(false)
-      expect(home, route).toContain('# DeepSeek Harness')
-    }
+  it('emits the home page with its body instead of the frontmatter stub', () => {
+    const home = new TextDecoder().decode(readFileSync(join(mirror, 'index.md')))
+    expect(home.startsWith('---')).toBe(false)
+    expect(home).toContain('# DeepSeek Harness')
   })
 
   it('resolves every relative link inside the emitted tree', { timeout: 60_000 }, () => {
@@ -717,7 +670,7 @@ function relativeTargets(markdown: string): string[] {
 }
 
 describe('llmsTxt', () => {
-  const site = { base: '/x/', title: 'DeepSeek Harness', description: '插件化 SDK' }
+  const site = { base: '/x/', title: 'DeepSeek Harness', description: 'Plugin SDK' }
 
   it('lists every sidebar page as a base-prefixed raw-Markdown link', () => {
     const text = llmsTxt(site)
@@ -727,17 +680,25 @@ describe('llmsTxt', () => {
     }
   })
 
-  it('groups the two locale trees under their own headings', () => {
+  it('lists each page once, grouped by module in navigation order', () => {
     const text = llmsTxt(site)
-    expect(text.indexOf('## 简体中文')).toBeGreaterThan(-1)
-    expect(text.indexOf('## English')).toBeGreaterThan(text.indexOf('## 简体中文'))
+    const guide = text.indexOf('\n## Guide\n')
+    const develop = text.indexOf('\n## Development\n')
+    const reference = text.indexOf('\n## Reference\n')
+    expect(guide).toBeGreaterThan(-1)
+    expect(develop).toBeGreaterThan(guide)
+    expect(reference).toBeGreaterThan(develop)
+    expect(text).not.toContain('](/x/en/')
+    const links = text.split('\n').filter(line => line.startsWith('- ['))
+    expect(links).toHaveLength(docsPages.filter(page => page.sidebar !== null).length)
   })
 
   it('carries the site identity and the raw-Markdown convention', () => {
     const text = llmsTxt(site)
     expect(text.startsWith('# DeepSeek Harness\n')).toBe(true)
-    expect(text).toContain('> 插件化 SDK')
+    expect(text).toContain('> Plugin SDK')
     expect(text).toMatch(/`\.md`/)
+    expect(text).not.toMatch(/\p{Script=Han}/u)
   })
 })
 
@@ -746,12 +707,13 @@ describe('rawMarkdownRoute', () => {
     const { root, pages } = fixture()
     writeFileSync(join(root, 'docs/a.md'), '# A\n\n[B](b.md)\n')
 
-    expect(rawMarkdownRoute('en/a.md', { pages, repoRoot: root, repositoryRef: 'abc123' }))
+    expect(rawMarkdownRoute('a.md', { pages, repoRoot: root, repositoryRef: 'abc123' }))
       .toBe('# A\n\n[B](./reference/b.md)\n')
   })
 
   it('returns undefined for a path the manifest does not publish', () => {
     const { root, pages } = fixture()
-    expect(rawMarkdownRoute('en/missing.md', { pages, repoRoot: root, repositoryRef: 'abc123' })).toBeUndefined()
+    expect(rawMarkdownRoute('missing.md', { pages, repoRoot: root, repositoryRef: 'abc123' })).toBeUndefined()
+    expect(rawMarkdownRoute('en/a.md', { pages, repoRoot: root, repositoryRef: 'abc123' })).toBeUndefined()
   })
 })
