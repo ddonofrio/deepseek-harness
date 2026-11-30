@@ -487,7 +487,7 @@ const SEARCHABLE = {
   title: 'Market',
   metadata: {
     categories: { work: { title: { en: 'Productivity', zh: '效率' } }, fun: { title: 'Games' } },
-    labels: { official: { title: { en: 'Official', zh: '官方' } }, ui: { title: 'UI' } },
+    labels: { official: { title: { en: 'Official', 'en-xa': '[!! Official !!]' } }, ui: { title: 'UI' } },
     sortKeys: { downloads: { title: 'Downloads', order: 'desc' } },
   },
   plugins: [

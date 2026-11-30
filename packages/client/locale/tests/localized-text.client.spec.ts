@@ -26,7 +26,7 @@ describe('package text resolution', () => {
   it('resolves English by default and ignores map entries for unregistered languages', () => {
     const { locale } = make()
     const snapshot = locale.getSnapshot()
-    expect(locale.resolveText({ en: 'Tools', zh: '工具' })).toBe('Tools')
+    expect(locale.resolveText({ en: 'Tools', 'en-xa': '[!! Tools !!]' })).toBe('Tools')
     expect(locale.resolveText({ en: '' })).toBe('')
     expect(locale.getSnapshot()).toBe(snapshot)
     expect(snapshot.locales.map(item => item.id)).toEqual(['en'])

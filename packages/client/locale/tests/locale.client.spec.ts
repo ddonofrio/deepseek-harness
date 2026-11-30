@@ -41,7 +41,7 @@ describe('LocaleRuntime', () => {
   })
 
   it('ignores the browser language: no detection, English opens', () => {
-    vi.stubGlobal('navigator', { languages: ['zh-CN', 'ja'], language: 'zh-CN' })
+    vi.stubGlobal('navigator', { languages: [PSEUDO, PSEUDO_OTHER], language: PSEUDO })
     const { svc } = make()
     expect(svc.getLocale().active).toBe('en')
     addPseudo(svc)
@@ -203,7 +203,7 @@ describe('LocaleRuntime', () => {
 
   it('throws on unknown locale ids', () => {
     const { svc } = make()
-    expect(() => { svc.setLocale('zh') }).toThrow('not registered')
+    expect(() => { svc.setLocale(PSEUDO_OTHER) }).toThrow('not registered')
   })
 
   it('registers an external locale for selection, translation, persistence, and reversible disposal', () => {

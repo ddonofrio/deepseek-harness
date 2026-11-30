@@ -49,7 +49,7 @@ function reader(repositoryContents: Record<string, string> = {}, limits: { ttlMs
   return new DetailReader({ maxDocumentBytes: 100, maxImageBytes: 10, ttlMs: limits.ttlMs ?? 60_000 }, repositories)
 }
 
-const EN_ZH = ['zh', 'en']
+const PSEUDO_FIRST = ['en-xa', 'en']
 
 it('parses repositories from manifests, shorthands, and web pages', () => {
   expect(manifestRepository('github:o/r')).toEqual({ host: 'github.com', project: 'o/r', url: 'https://github.com/o/r.git', directory: '' })
@@ -76,7 +76,7 @@ it('reads the package document first, and reports an invalid one', async () => {
     'README.md': '# Readme',
   })
   const details = reader()
-  expect(await details.read({ files, dir: '', repository: 'manifest' }, EN_ZH)).toMatchObject({ status: 'found', origin: 'locale', markdown: '# Detail' })
+  expect(await details.read({ files, dir: '', repository: 'manifest' }, PSEUDO_FIRST)).toMatchObject({ status: 'found', origin: 'locale', markdown: '# Detail' })
   expect(await details.read({ files: memory('npm:r@1', { 'README.md': '# Readme' }), dir: '', repository: undefined }, ['en']))
     .toMatchObject({ origin: 'readme', markdown: '# Readme' })
   const missing = memory('npm:b@1', { 'locale/en.json': JSON.stringify({ meta: { detail: 'GONE.md' } }) })

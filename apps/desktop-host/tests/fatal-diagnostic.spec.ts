@@ -24,7 +24,7 @@ it.each([
   const report = renderCrashReport({ source: 'host', phase: 'startup', error: failure,
     hostDiagnostic: diagnostic, rendererConsole: [], operationHistoryPlanned: true,
     time: new Date('2026-10-19T00:00:00Z'),
-    app: { name: 'qualification', version: 'test', platform: 'win32', arch: 'x64', electron: 'test', node: process.version, locale: 'zh-CN' },
+    app: { name: 'qualification', version: 'test', platform: 'win32', arch: 'x64', electron: 'test', node: process.version, locale: 'en-XA' },
   })
   expect(report).toContain(`qualification-${stage}-failure`)
   expect(report).toContain('./failure.mjs')

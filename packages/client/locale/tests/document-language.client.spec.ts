@@ -52,7 +52,7 @@ const langOf = (): string => document.documentElement.lang
 describe('document language', () => {
   beforeEach(() => {
     // The plugin must not depend on the served markup's value.
-    document.documentElement.lang = 'zh-CN'
+    document.documentElement.lang = 'en-XB'
   })
 
   it('states English at activation, not the value the markup shipped', async () => {
