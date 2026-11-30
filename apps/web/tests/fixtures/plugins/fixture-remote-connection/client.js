@@ -7,10 +7,6 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register('fixtureRemoteConnection', {
-          zh: {
-            title: '自定义远程连接', invitation: '邀请编号', phase: '邀请状态',
-            create: '生成新邀请', cancel: '取消邀请', reload: '重新读取', close: '关闭设置',
-          },
           en: {
             title: 'Custom remote connection', invitation: 'Invitation ID', phase: 'Invitation state',
             create: 'Create invitation', cancel: 'Cancel invitation', reload: 'Reload', close: 'Close settings',

@@ -31,13 +31,13 @@ import {
 } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
+import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import type { DraftAttachmentId } from '../src/client/contract/input.ts'
 import { SessionInputShell } from '../src/client/input/facade.ts'
 import { $replaceDetectSpanWithText } from '../src/client/input/editor/span-map.ts'
 import { InputBar } from '../src/client/skeleton/InputBar.tsx'
 import type { InputBarProps } from '../src/client/skeleton/InputBar.tsx'
-import { zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { createComposerFileIntake } from '../src/client/input/file-intake.ts'
 
 // Every fixture carries the resource hook the resources plugin merges into GlobalStandardProps.
@@ -116,9 +116,9 @@ function commandSource(
 }
 
 const COMMANDS: FakeCommand[] = [
-  { name: 'goal', description: '设定目标', input: { hint: '目标内容' } },
-  { name: 'compact', description: '压缩上下文' },
-  { name: 'vision', description: '识别图片', input: { hint: '想问什么', attachments: true } },
+  { name: 'goal', description: 'Set a goal', input: { hint: 'Goal text' } },
+  { name: 'compact', description: 'Compact context' },
+  { name: 'vision', description: 'Describe images', input: { hint: 'What to ask', attachments: true } },
 ]
 
 const PNG: SubmitAttachment = { type: 'image', mediaType: 'image/png', data: 'AA==' }
@@ -207,7 +207,7 @@ async function scopedBench(register?: (inputTriggers: InputTriggerService) => vo
     stop: vi.fn(),
     retry: undefined,
     useStopShortcut: bindSnapshotSelector(createSnapshotStore<readonly string[]>([])),
-    t: makeTranslate(zh, commonZh),
+    t: makeTranslate(en, commonEn),
     variant: 'composer',
     occurrence: 'main',
   }
@@ -246,7 +246,7 @@ async function scopedBench(register?: (inputTriggers: InputTriggerService) => vo
 
 async function bench(executeImpl?: (line: string) => Promise<SubmitOutcome>) {
   const execute = vi.fn(executeImpl ?? ((line: string) =>
-    Promise.resolve({ kind: 'success' as const, text: `已执行 ${line}` })))
+    Promise.resolve({ kind: 'success' as const, text: `Executed ${line}` })))
   const { source, executed, envelopes } = commandSource(COMMANDS, execute)
   const base = await scopedBench((inputTriggers) => { inputTriggers.registerSource(source) })
   return { ...base, execute, executed, envelopes }
@@ -267,17 +267,17 @@ describe('scenario A: menu-pick /goal, type args, enter submits', () => {
     expect(b.shell.snapshot.phase).toBe('claimed')
     expect(b.shell.snapshot.draft).toBe('/goal ')
     expect(b.view.container.querySelector('[data-composer-command]')?.textContent).toBe('/goal')
-    // The zh dictionary owns a hint.goal entry, which overrides the machine's raw hint (production behavior).
-    expect(b.textarea.style.getPropertyValue('--dsh-composer-hint')).toBe(JSON.stringify('输入目标，智能体将持续执行'))
+    // The dictionary owns a hint.goal entry, which overrides the machine's raw hint (production behavior).
+    expect(b.textarea.style.getPropertyValue('--dsh-composer-hint')).toBe(JSON.stringify('describe the objective for a long-running task'))
     // Continue typing args; hint drops; claim holds.
-    b.append('发布 v1')
+    b.append('ship v1')
     expect(b.shell.snapshot.phase).toBe('claimed')
     // Enter: submitting → command execute → commit clears.
     fireEvent.keyDown(b.textarea, { key: 'Enter' })
-    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/goal 发布 v1', []) })
+    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/goal ship v1', []) })
     await vi.waitFor(() => { expect(b.shell.snapshot.draft).toBe('') })
     expect(b.shell.snapshot.phase).toBe('plain')
-    expect(b.view.getByText('已执行 /goal 发布 v1')).toBeTruthy()
+    expect(b.view.getByText('Executed /goal ship v1')).toBeTruthy()
     expect(b.sink).not.toHaveBeenCalled()
   })
 })
@@ -287,9 +287,9 @@ describe('scenario C: pasted /goal xxx + enter (menu never opened)', () => {
     const b = await bench()
     // Paste lands whole; caret at end means detectTrigger sees no token under
     // the caret mid-whitespace — menu stays closed; enter runs adjudication.
-    act(() => { b.shell.setDraft('/goal 尽快发布') })
+    act(() => { b.shell.setDraft('/goal ship soon') })
     fireEvent.keyDown(b.textarea, { key: 'Enter' })
-    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/goal 尽快发布', []) })
+    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/goal ship soon', []) })
     await vi.waitFor(() => { expect(b.shell.snapshot.phase).toBe('plain') })
     expect(b.shell.snapshot.draft).toBe('')
     expect(b.sink).not.toHaveBeenCalled()
@@ -316,10 +316,10 @@ describe('scenario D: execute-kind /compact', () => {
     await vi.waitFor(() => { expect(b.shell.snapshot.phase).toBe('plain') })
     cleanup()
     const b2 = await bench()
-    act(() => { b2.shell.setDraft('/compact 现在') })
+    act(() => { b2.shell.setDraft('/compact now') })
     fireEvent.keyDown(b2.textarea, { key: 'Enter' })
     // execute with trailing → matchEnter answers undefined → default sink.
-    await vi.waitFor(() => { expect(b2.sink).toHaveBeenCalledWith('/compact 现在', [], 'queue', expect.any(AbortSignal), expect.any(Function)) })
+    await vi.waitFor(() => { expect(b2.sink).toHaveBeenCalledWith('/compact now', [], 'queue', expect.any(AbortSignal), expect.any(Function)) })
     expect(b2.executed).toHaveLength(0)
   })
 })
@@ -328,9 +328,9 @@ describe('scenario: images ride an accepting command through the real pipeline',
   it('adjudication reports the image count; the claim chain serializes, submits, and consumes', async () => {
     const b = await bench()
     act(() => { b.shell.addAttachments(['img-1' as DraftAttachmentId]) })
-    act(() => { b.shell.setDraft('/vision 这张图是什么') })
+    act(() => { b.shell.setDraft('/vision what is in this image') })
     fireEvent.keyDown(b.textarea, { key: 'Enter' })
-    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/vision 这张图是什么', [PNG]) })
+    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/vision what is in this image', [PNG]) })
     // The envelope the controller forwarded to matchEnter carried the count.
     expect(b.envelopes).toEqual([{ attachments: 1 }])
     expect(b.serialize).toHaveBeenCalledWith(['img-1'])
@@ -342,9 +342,9 @@ describe('scenario: images ride an accepting command through the real pipeline',
 
   it('an imageless enter adjudicates with a zero-image envelope', async () => {
     const b = await bench()
-    act(() => { b.shell.setDraft('/goal 发布') })
+    act(() => { b.shell.setDraft('/goal ship') })
     fireEvent.keyDown(b.textarea, { key: 'Enter' })
-    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/goal 发布', []) })
+    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/goal ship', []) })
     expect(b.envelopes).toEqual([{ attachments: 0 }])
     expect(b.serialize).not.toHaveBeenCalled()
     expect(b.release).not.toHaveBeenCalled()
@@ -352,14 +352,14 @@ describe('scenario: images ride an accepting command through the real pipeline',
 })
 
 describe('scenario H: the command chip deletes whole', () => {
-  it.each(['goal', '目标', 'plan', '计划', 'feedback', '反馈'])('keeps /%s claimed until the chip itself is deleted', async (name) => {
-    const { source } = commandSource([{ name, description: name, input: { hint: '目标内容' } }],
+  it.each(['goal', 'plan', 'feedback'])('keeps /%s claimed until the chip itself is deleted', async (name) => {
+    const { source } = commandSource([{ name, description: name, input: { hint: 'Goal text' } }],
       () => Promise.resolve({ kind: 'success' }))
     const b = await scopedBench((triggers) => { triggers.registerSource(source) })
     b.type(`/${name}`)
     await b.space()
     expect(b.shell.snapshot.phase).toBe('claimed')
-    b.append('这是目标')
+    b.append('ship')
     for (let i = 0; i < 5; i++) {
       const { end } = b.shell.caretSpan()
       b.erase(end - 1, end)
@@ -382,7 +382,7 @@ describe('scenario H: the command chip deletes whole', () => {
     b.type('/goal')
     await vi.waitFor(() => { expect(b.controller.menu.getSnapshot().open).toBe(true) })
     await b.space()
-    b.append('发布')
+    b.append('ship')
     for (let i = 0; i < 3; i++) {
       const { end } = b.shell.caretSpan()
       b.erase(end - 1, end)
@@ -417,9 +417,9 @@ describe('scenario H: the command chip deletes whole', () => {
     expect(b.textarea.hasAttribute('data-composer-chip-selected')).toBe(false)
     b.deleteCharacter(true)
     expect(chip()?.hasAttribute('data-selected')).toBe(true)
-    b.append('发布')
+    b.append('ship')
     expect(chip()?.hasAttribute('data-selected')).toBe(false)
-    expect(b.shell.snapshot.draft).toBe('/goal发布')
+    expect(b.shell.snapshot.draft).toBe('/goalship')
     expect(b.shell.snapshot.phase).toBe('claimed')
   })
 
@@ -480,7 +480,7 @@ describe('scenario H: the command chip deletes whole', () => {
     b.type('/goal')
     await vi.waitFor(() => { expect(b.controller.menu.getSnapshot().open).toBe(true) })
     await b.space()
-    b.append('发布')
+    b.append('ship')
     act(() => {
       b.shell.editor.update(() => {
         const paragraph = $getRoot().getFirstChild()
@@ -493,7 +493,7 @@ describe('scenario H: the command chip deletes whole', () => {
     expect(chip()?.hasAttribute('data-selected')).toBe(true)
     b.deleteCharacter(false)
     expect(chip()).toBeNull()
-    expect(b.shell.snapshot.draft).toBe(' 发布')
+    expect(b.shell.snapshot.draft).toBe(' ship')
     expect(b.shell.snapshot.phase).toBe('plain')
   })
 
@@ -502,16 +502,16 @@ describe('scenario H: the command chip deletes whole', () => {
     b.type('/goal')
     await vi.waitFor(() => { expect(b.controller.menu.getSnapshot().open).toBe(true) })
     await b.space()
-    b.append('发布')
+    b.append('ship')
     // The caret right after the chip: Lexical writes into the argument text.
     act(() => {
       b.shell.editor.update(() => {
         const paragraph = $getRoot().getFirstChild()
         if (!$isElementNode(paragraph)) throw new Error('missing paragraph')
-        paragraph.select(1, 1).insertText('立即')
+        paragraph.select(1, 1).insertText('now')
       }, { discrete: true })
     })
-    expect(b.shell.snapshot.draft).toBe('/goal立即 发布')
+    expect(b.shell.snapshot.draft).toBe('/goalnow ship')
     expect(b.shell.snapshot.phase).toBe('claimed')
     expect(b.view.container.querySelector('[data-composer-command]')?.textContent).toBe('/goal')
   })
@@ -523,13 +523,13 @@ describe('scenario H: the command chip deletes whole', () => {
     // Space adjudication claims (space column, leadingInput).
     await b.space()
     expect(b.shell.snapshot.phase).toBe('claimed')
-    b.append('发布')
+    b.append('ship')
     b.erase(0, 1)
     expect(b.shell.snapshot.phase).toBe('plain')
-    expect(b.shell.snapshot.draft).toBe(' 发布')
+    expect(b.shell.snapshot.draft).toBe(' ship')
     expect(b.view.container.querySelector('[data-composer-command]')).toBeNull()
     fireEvent.keyDown(b.textarea, { key: 'Enter' })
-    expect(b.sink).toHaveBeenCalledWith('发布', [], 'queue', expect.any(AbortSignal), expect.any(Function))
+    expect(b.sink).toHaveBeenCalledWith('ship', [], 'queue', expect.any(AbortSignal), expect.any(Function))
     expect(b.execute).not.toHaveBeenCalled()
   })
 
@@ -538,16 +538,16 @@ describe('scenario H: the command chip deletes whole', () => {
     b.type('/goal')
     await vi.waitFor(() => { expect(b.controller.menu.getSnapshot().open).toBe(true) })
     await b.space()
-    b.append('发布')
+    b.append('ship')
     act(() => {
       b.shell.editor.update(() => {
         const paragraph = $getRoot().getFirstChild()
         if (!$isElementNode(paragraph)) throw new Error('missing paragraph')
-        paragraph.getFirstChild()?.insertBefore($createTextNode('看看 '))
+        paragraph.getFirstChild()?.insertBefore($createTextNode('look '))
       }, { discrete: true })
     })
     expect(b.shell.snapshot.phase).toBe('plain')
-    expect(b.shell.snapshot.draft).toBe('看看 /goal 发布')
+    expect(b.shell.snapshot.draft).toBe('look /goal ship')
     expect(b.view.container.querySelector('[data-composer-command]')).toBeNull()
   })
 
@@ -556,7 +556,7 @@ describe('scenario H: the command chip deletes whole', () => {
     b.type('/goal')
     await vi.waitFor(() => { expect(b.controller.menu.getSnapshot().open).toBe(true) })
     await b.space()
-    b.append('发布')
+    b.append('ship')
     b.erase(0, 1)
     expect(b.shell.snapshot.phase).toBe('plain')
     act(() => {
@@ -565,10 +565,10 @@ describe('scenario H: the command chip deletes whole', () => {
     })
     expect(b.shell.snapshot.phase).toBe('claimed')
     expect(b.shell.snapshot.claim?.name).toBe('goal')
-    expect(b.shell.snapshot.draft).toBe('/goal 发布')
+    expect(b.shell.snapshot.draft).toBe('/goal ship')
     expect(b.view.container.querySelector('[data-composer-command]')?.textContent).toBe('/goal')
     fireEvent.keyDown(b.textarea, { key: 'Enter' })
-    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/goal 发布', []) })
+    await vi.waitFor(() => { expect(b.execute).toHaveBeenCalledWith('/goal ship', []) })
   })
 })
 
@@ -620,9 +620,9 @@ describe('scenario: reference decoration follows the current lexicon', () => {
 describe('scenario I: unknown /xyz + enter', () => {
   it('adjudication misses in one hop and the whole line rides the default sink', async () => {
     const b = await bench()
-    act(() => { b.shell.setDraft('/xyz 干点啥') })
+    act(() => { b.shell.setDraft('/xyz do something') })
     fireEvent.keyDown(b.textarea, { key: 'Enter' })
-    await vi.waitFor(() => { expect(b.sink).toHaveBeenCalledWith('/xyz 干点啥', [], 'queue', expect.any(AbortSignal), expect.any(Function)) })
+    await vi.waitFor(() => { expect(b.sink).toHaveBeenCalledWith('/xyz do something', [], 'queue', expect.any(AbortSignal), expect.any(Function)) })
     await vi.waitFor(() => { expect(b.shell.snapshot.phase).toBe('plain') })
     expect(b.execute).not.toHaveBeenCalled()
   })
@@ -633,14 +633,14 @@ describe('scenario I: unknown /xyz + enter', () => {
         trigger: '/', name: 'command',
         candidates: () => Promise.resolve([]),
         onPick: () => undefined,
-        matchEnter: () => Promise.reject(new Error('目录预热失败')),
+        matchEnter: () => Promise.reject(new Error('Directory warmup failed')),
       } as never)
     })
-    act(() => { b.shell.setDraft('/plan 上线') })
+    act(() => { b.shell.setDraft('/plan go live') })
     fireEvent.keyDown(b.textarea, { key: 'Enter' })
-    await vi.waitFor(() => { expect(b.view.getByText('目录预热失败')).toBeTruthy() })
+    await vi.waitFor(() => { expect(b.view.getByText('Directory warmup failed')).toBeTruthy() })
     // Never a silent downgrade: draft retained, sink untouched.
-    expect(b.shell.snapshot.draft).toBe('/plan 上线')
+    expect(b.shell.snapshot.draft).toBe('/plan go live')
     expect(b.sink).not.toHaveBeenCalled()
   })
 })

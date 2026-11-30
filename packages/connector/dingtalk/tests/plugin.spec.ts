@@ -41,8 +41,8 @@ describe('DingTalk plugin', () => {
     expect(catalog.map(skill => `${skill.provider}/${skill.source}/${skill.name}`)).toEqual(['dingtalk/bundled/dingtalk'])
 
     const entry = await ctx.skills.get('dingtalk')
-    expect(entry?.content).toContain('`dws` 由钉钉插件下载，按当前 runtime context 给出的绝对路径运行，不要直接按名称运行')
-    expect(entry?.content).toContain('不要运行 `dws skill setup`')
+    expect(entry?.content).toContain('`dws` is downloaded by the DingTalk plugin; run it by the absolute path the current runtime context gives, never by bare name')
+    expect(entry?.content).toContain('do not run `dws skill setup`')
     expect(entry?.resourceBase?.kind).toBe('directory')
     const base = entry?.resourceBase?.kind === 'directory' ? entry.resourceBase.path : ''
     expect(base).toMatch(/[\\/]cache[\\/]dingtalk[\\/]skill-[0-9a-f]{16}[\\/]dingtalk$/u)

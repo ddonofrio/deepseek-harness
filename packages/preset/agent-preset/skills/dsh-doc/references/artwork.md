@@ -24,7 +24,7 @@ Draw an icon that is recognizable at row size and belongs beside the icons of in
 
 ## Feature image
 
-For an optional feature image, follow `references/plugin-details.md`: the document contains only that image, while `meta.description` explains functionality and usage. That reference owns preview composition, language variants, export rules, and verification; the icon rules above remain specific to small icons. Draw the feature image after the plugin works. Each image must fit `pluginManager.detailImageMaxBytes` (5 MiB by default).
+For an optional feature image, follow `references/plugin-details.md`: the document contains only that image, while `meta.description` explains functionality and usage. That reference owns preview composition, export rules, and verification; the icon rules above remain specific to small icons. Draw the feature image after the plugin works. Each image must fit `pluginManager.detailImageMaxBytes` (5 MiB by default).
 
 ## Review
 

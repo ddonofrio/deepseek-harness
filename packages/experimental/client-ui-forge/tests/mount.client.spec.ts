@@ -31,7 +31,7 @@ import { ChangesTabTitle } from '../src/client/ChangesTabTitle.tsx'
 import {
   CheckoutRow, ConnectionRow, LocalChangesRow, type CheckoutRowInjected, type ConnectionRowInjected, type LocalChangesRowInjected,
 } from '../src/client/EnvironmentRows.tsx'
-import { en, NS, zh } from '../src/client/locales.ts'
+import { en, NS } from '../src/client/locales.ts'
 import { inject, mountForgePanel, WORKTREE_NS, WORKTREE_ROW_KEY } from '../src/client/mount.ts'
 import type { SessionListInjected } from '../src/client/session-list.ts'
 import { SessionHoverForge } from '../src/client/SessionHoverForge.tsx'
@@ -472,7 +472,7 @@ describe('mountForgePanel registration', () => {
     const section = f.entry('conversation.session.panel.section', ChangeRequestsSection)
     expect(section).toMatchObject({ options: { id: 'change-requests', order: 100 }, locale: NS })
     const label = section?.options.label
-    expect([en['tab.title'], zh['tab.title']]).toContain(typeof label === 'function' ? label() : label)
+    expect(en['tab.title']).toBe(typeof label === 'function' ? label() : label)
     expect(f.entry('conversation.session.panel.section.actions', ChangeRequestsActions))
       .toMatchObject({ options: { key: 'change-requests' }, locale: NS })
     expect(f.ctx.slots.entries('conversation.session.panel.section.actions').map(registration => registration.options.key)).toEqual(['change-requests'])
@@ -751,11 +751,12 @@ describe('mountForgePanel Session stores', () => {
     const locale = f.section(S1).hooks.locale
     const changed = vi.fn()
     const unsubscribe = locale.subscribe(changed)
-    f.ctx.locale.addLanguage({ id: 'de', label: 'Deutsch', fallback: 'en' })
-    f.ctx.locale.setLocale('de')
-    expect(locale.getSnapshot()).toBe('de')
-    expect(f.ctx.locale.bind(NS)('tab.title')).toBe('Änderungsanfragen')
-    expect(f.ctx.locale.bind(NS)('change.mergeTitle', { name: '#7', base: 'main' })).toBe('#7 in main zusammenführen')
+    f.ctx.locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
+    f.ctx.locale.register(NS, 'en-XA', { 'tab.title': '[!! Change requests !!]', 'change.mergeTitle': '[!! Merge {name} into {base} !!]' })
+    f.ctx.locale.setLocale('en-XA')
+    expect(locale.getSnapshot()).toBe('en-XA')
+    expect(f.ctx.locale.bind(NS)('tab.title')).toBe('[!! Change requests !!]')
+    expect(f.ctx.locale.bind(NS)('change.mergeTitle', { name: '#7', base: 'main' })).toBe('[!! Merge #7 into main !!]')
     expect(changed).toHaveBeenCalled()
     unsubscribe()
     f.sessions.scope.mockReturnValue(undefined)
@@ -1306,7 +1307,7 @@ describe('mountForgePanel changes view', () => {
     f.changes(S1).createChangeRequest()
     await settle()
     const text = send.mock.calls[0]?.[0]
-    expect([en['changes.local.prompt'], zh['changes.local.prompt']]).toContain(text)
+    expect(text).toBe(en['changes.local.prompt'])
     expect(f.notice()).toMatchObject({ key: 'toast.prompted', tone: 'success', params: { text } })
 
     send.mockRejectedValueOnce(new Error('rejected'))
@@ -1460,7 +1461,7 @@ describe('mountForgePanel review page', () => {
     expect(f.entry('main', ReviewPage)?.children).toEqual({ 'forge.review.conversation': { kind: 'single', scope: 'session' } })
     const row = f.entry('sidebar.panellist', ReviewNavIcon)
     expect(row).toMatchObject({ options: { id: REVIEW_PANEL, order: 20 }, locale: NS })
-    expect([en['reviewPage.panel'], zh['reviewPage.panel']]).toContain(resolveSlotLabel(row?.options.label))
+    expect(resolveSlotLabel(row?.options.label)).toBe(en['reviewPage.panel'])
     expect(f.entry('sidebar.panellist.trailing', ReviewNavCount)).toMatchObject({ options: { id: REVIEW_PANEL }, locale: NS })
     expect(f.entry('forge.review.conversation', ReviewConversation)).toMatchObject({ locale: NS })
     await f.dispose()

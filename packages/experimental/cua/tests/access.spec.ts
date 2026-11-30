@@ -530,7 +530,7 @@ it('retires a control connection after reporting failed cleanup so later status 
   expect(native.instances.at(-1)).not.toBe(previous)
   expect(previous.dispose).toHaveBeenCalledOnce()
 })
-it.each([new NativeError('SETTINGS_UNAVAILABLE', '请手动打开系统设置'), new Error('transport ended'), new NativeError('NATIVE_EXIT', 'helper exited')])(
+it.each([new NativeError('SETTINGS_UNAVAILABLE', 'Open System Settings manually'), new Error('transport ended'), new NativeError('NATIVE_EXIT', 'helper exited')])(
   'preserves provider and transport settings failures: %s', async (failure) => {
     const f = await setup()
     await f.ctx.cuaAccess.systemStatus()

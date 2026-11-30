@@ -124,7 +124,7 @@ it.each(['accepted', 'unconfirmed', 'incomplete', 'wrong-journal', 'upload', 'pu
     expect(submit).toHaveBeenCalledOnce()
     expect(submit.mock.calls[0]?.[0]).toMatchObject({ ZoneId: 'zone-fixture' })
     expect(query).toHaveBeenCalledTimes(2)
-    expect(output.mock.calls.map(call => String(call[0])).join('')).toContain('::warning title=官网缓存刷新结果未确认::')
+    expect(output.mock.calls.map(call => String(call[0])).join('')).toContain('::warning title=Website cache purge result unconfirmed::')
     expect(JSON.parse(await readFile(join(records, 'state.json'), 'utf8'))).toMatchObject({ upload: 'uploaded', purge: { status: 'unknown' } })
     await expect(await readFile(summary, 'utf8')).toMatchFileSnapshot(`./expected/website-purge-${scenario}.md`)
     expect(await readFile(summary, 'utf8')).not.toContain('fixture-key')

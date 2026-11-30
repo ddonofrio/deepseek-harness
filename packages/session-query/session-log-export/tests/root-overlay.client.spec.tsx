@@ -28,7 +28,6 @@ it('keeps the export overlay across real Session rebinding and removes it when i
   const { ctx } = runtime
   ctx.provide('locale', new LocaleRuntime(ctx))
   runtime.slots.installLocale(ctx.locale)
-  ctx.locale.setLocale('en')
   const registry = new MenuRegistry(vi.fn())
   onTestFinished(() => { registry.dispose() })
   ctx.provide('contextMenus', {

@@ -71,7 +71,7 @@ After a failed authorization, a disconnected or unavailable section also shows t
 |---|---|
 | [`src/index.ts`](src/index.ts) | The `ctx.mcpAccounts` service and its registration |
 | [`src/account.ts`](src/account.ts) | The server account source, the section's display, and its copy |
-| [`src/locales.ts`](src/locales.ts) | The copy every connector shares, in eight languages |
+| [`src/locales.ts`](src/locales.ts) | The copy every connector shares, in English |
 | [`src/types.ts`](src/types.ts) | The registration and connector copy types |
 
 </details>

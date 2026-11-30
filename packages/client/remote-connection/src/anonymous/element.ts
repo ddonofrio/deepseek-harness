@@ -11,8 +11,8 @@ interface PairingElement extends HTMLElement {
  * Define the anonymous element from explicitly supplied browser code and public data.
  * Serialized into the public script; no runtime dependency may escape its parameters.
  * @param mount - instance-owned pairing interaction.
- * @param locales - public dictionaries selected by browser language.
- * @param labels - public request labels selected by browser language.
+ * @param locales - public English dictionaries.
+ * @param labels - public English request labels.
  * @param css - plugin-owned anonymous-page styles.
  * @param recovery - validated public timing and recovery limits.
  * @returns the registered element constructor.
@@ -34,10 +34,7 @@ export function definePairingElement(
       if (this.dispose !== undefined) return
       const view = this.ownerDocument.defaultView
       if (view === null) return
-      const language = view.navigator.language.toLowerCase()
-      const t = language.startsWith('zh') ? locales.zh : locales.en
-      const label = labels[language.replace(/-.*/, '')] ?? labels.en
-      this.dispose = mount(this, styles, t, label, {
+      this.dispose = mount(this, styles, locales.en, labels.en, {
         request: view.fetch.bind(view), navigate(url) { view.location.href = url },
       }, recovery)
       const style = this.ownerDocument.createElement('style')

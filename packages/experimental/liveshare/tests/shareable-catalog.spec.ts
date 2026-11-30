@@ -65,7 +65,7 @@ describe('shareableViewerCatalog', () => {
     expect(groups[0]).toMatchObject({
       plugin: 'forgePanel',
       package: '@deepseek-ai/dsh-experimental-client-ui-forge',
-      titles: { zh: '变更请求面板', en: 'Change request panel' },
+      titles: { en: 'Change request panel' },
     })
   })
 
@@ -170,12 +170,12 @@ describe('shareableViewerCatalog', () => {
     const groups = shareableViewerCatalog(local, () => ({
       package: '@fixture/bundle',
       bundle: '@fixture/bundle',
-      titles: { zh: '变更请求与工作树' },
+      titles: { en: 'Change requests and worktrees' },
     }))
     expect(groups).toEqual([{
       plugin: '@fixture/bundle',
       package: '@fixture/bundle',
-      titles: { zh: '变更请求与工作树' },
+      titles: { en: 'Change requests and worktrees' },
       endpoints: ['forgePanel/follow', 'worktree/create'],
     }])
   })
@@ -212,15 +212,18 @@ describe('packageRoot', () => {
 })
 
 describe('readTitles', () => {
-  it('keeps every readable title and skips missing or invalid locale files', () => {
+  it('keeps the readable English title and ignores locale files of other languages', () => {
     const root = fixture({
       'locale/en.json': '{"meta":{"title":"Mek Git"}}',
-      'locale/zh.json': '{"meta":{"title":"Mek 仓库"}}',
-      'locale/ja.json': '{not json',
-      'locale/es.json': '{"meta":{"title":42}}',
-      'locale/fr.json': '{"meta":{"title":""}}',
+      'locale/en-XA.json': '{"meta":{"title":"[!! Mek Git !!]"}}',
     })
-    expect(readTitles(root)).toEqual({ en: 'Mek Git', zh: 'Mek 仓库' })
+    expect(readTitles(root)).toEqual({ en: 'Mek Git' })
+  })
+
+  it('skips an invalid, non-string, or empty English title', () => {
+    expect(readTitles(fixture({ 'locale/en.json': '{not json' }))).toBeUndefined()
+    expect(readTitles(fixture({ 'locale/en.json': '{"meta":{"title":42}}' }))).toBeUndefined()
+    expect(readTitles(fixture({ 'locale/en.json': '{"meta":{"title":""}}' }))).toBeUndefined()
   })
 
   it('returns undefined when the package ships no title', () => {

@@ -3,7 +3,7 @@ import { JSDOM } from 'jsdom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { installMandatoryUpdateOverlay } from '../src/preload-mandatory-overlay.ts'
 import { MANDATORY_IPC } from '../src/mandatory-update-ipc.ts'
-import { resolveDesktopLocale } from '../src/locale.ts'
+import { DESKTOP_LOCALE } from '../src/locale.ts'
 import type { MandatoryUpdateView } from '../src/mandatory-update-window.ts'
 
 const ipc = vi.hoisted(() => ({ on: vi.fn(), off: vi.fn(), invoke: vi.fn(async () => {}) }))
@@ -32,7 +32,7 @@ function setup() {
   installMandatoryUpdateOverlay()
   const publish = ipc.on.mock.calls.find(([name]) => name === MANDATORY_IPC.state)![1] as
     (event: unknown, state: MandatoryUpdateView) => void
-  const view: MandatoryUpdateView = { locale: resolveDesktopLocale('zh-CN'), policy: { blocking: true, checking: false },
+  const view: MandatoryUpdateView = { locale: DESKTOP_LOCALE, policy: { blocking: true, checking: false },
     update: { phase: 'available', version: '2.0.0' }, deferred: false }
   publish({}, view)
   ipc.invoke.mockClear()

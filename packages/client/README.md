@@ -32,7 +32,7 @@ The kernel packages boot and serve the page; the UI feature packages present it.
 | [`ui-shortcuts/`](ui-shortcuts/README.md) | Presents the keyboard shortcut reference | — |
 | [`store/`](store/README.md) | Provides React-free observable and snapshot-store primitives | — |
 | [`hmr/`](hmr/README.md) | Refreshes client plugins during development | — |
-| [`locale/`](locale/README.md) | Provides localization preferences and message dictionaries | `ctx.locale` |
+| [`locale/`](locale/README.md) | Provides the English message dictionaries, `t()` lookup, and the language-pack extension point | `ctx.locale` |
 | [`test-runtime/`](../test-support/client-runtime/README.md) | Shared repository test support for client feature packages | — |
 | [`ui-renderer/`](ui-renderer/README.md) | Binds slot data to React and mounts the assembled application | `ctx.uiRenderer` |
 | [`ui-slots/`](ui-slots/README.md) | Defines typed extension Slots and reusable Component Factories | — |

@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, ipcMain, nativeTheme, protocol } from 'electron'
-import { resolveDesktopLocale } from '../../lib/types/locale.js'
+import { DESKTOP_LOCALE } from '../../lib/types/locale.js'
 import { UPDATE_DIALOG_IPC } from '../../lib/types/update-dialog.js'
 import { MANDATORY_IPC } from '../../lib/types/mandatory-update-ipc.js'
 
@@ -19,7 +19,7 @@ app.on('window-all-closed', () => {})
 async function main() {
   await app.whenReady()
   const original = nativeTheme.themeSource
-  const locale = resolveDesktopLocale('en')
+  const locale = DESKTOP_LOCALE
   const results = []
   const windows = []
   const deadline = setTimeout(() => { console.error('Theme qualification deadline exceeded'); app.exit(1) }, 30000)

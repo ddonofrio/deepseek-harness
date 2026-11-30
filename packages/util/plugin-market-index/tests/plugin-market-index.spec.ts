@@ -15,10 +15,10 @@ function entry(overrides: Record<string, unknown> = {}): Record<string, unknown>
 function document(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     format: 1,
-    title: { en: 'Example Market', zh: '示例市场' },
+    title: { en: 'Example Market', 'en-xa': '[!! Example Market !!]' },
     metadata: {
       categories: { productivity: { title: 'Productivity' } },
-      labels: { official: { title: { en: 'Official', zh: '官方' } }, ui: { title: 'UI' } },
+      labels: { official: { title: { en: 'Official', 'en-xa': '[!! Official !!]' } }, ui: { title: 'UI' } },
       sortKeys: { downloads: { title: 'Downloads', order: 'desc' } },
     },
     plugins: [entry()],
@@ -51,7 +51,7 @@ describe('parseMarketIndex', () => {
       extra: true,
       plugins: [
         entry({
-          title: { en: 'Foo', 'zh-cn': '甲' },
+          title: { en: 'Foo', 'en-xa': '[!! Foo !!]' },
           description: 'Does foo',
           icon: 'icons/foo.svg',
           author: 'Jane Doe',
@@ -77,17 +77,17 @@ describe('parseMarketIndex', () => {
     }), INDEX_URL)
     expect(index).toEqual({
       format: 1,
-      title: { en: 'Example Market', zh: '示例市场' },
+      title: { en: 'Example Market', 'en-xa': '[!! Example Market !!]' },
       description: 'Community bundles',
       metadata: {
         categories: { productivity: { title: 'Productivity' } },
-        labels: { official: { title: { en: 'Official', zh: '官方' } }, ui: { title: 'UI' } },
+        labels: { official: { title: { en: 'Official', 'en-xa': '[!! Official !!]' } }, ui: { title: 'UI' } },
         sortKeys: { downloads: { title: 'Downloads', order: 'desc' } },
       },
       plugins: [
         {
           name: '@scope/dsh-foo',
-          title: { en: 'Foo', 'zh-cn': '甲' },
+          title: { en: 'Foo', 'en-xa': '[!! Foo !!]' },
           description: 'Does foo',
           icon: 'https://market.example/dsh/icons/foo.svg',
           author: 'Jane Doe',
@@ -121,7 +121,7 @@ describe('parseMarketIndex', () => {
       metadata: {
         future: [],
         categories: { productivity: { title: 'Productivity', future: null } },
-        labels: { official: { title: { en: 'Official', zh: '官方' }, future: false }, ui: { title: 'UI' } },
+        labels: { official: { title: { en: 'Official', 'en-xa': '[!! Official !!]' }, future: false }, ui: { title: 'UI' } },
         sortKeys: { downloads: { title: 'Downloads', order: 'desc', future: {} } },
       },
       plugins: [entry({ versions: [npmVersion({ future: [], source: { type: 'npm', future: false } })] })],
@@ -187,7 +187,7 @@ describe('parseMarketIndex', () => {
     expect(rejection([]).message).toBe('$ must be an object')
     expect(rejection(document({ format: 2 })).path).toBe('$.format')
     expect(rejection(document({ title: '  ' })).message).toBe('$.title must be a string with a non-whitespace character')
-    expect(rejection(document({ title: { zh: '市场' } })).message).toBe('$.title must contain en')
+    expect(rejection(document({ title: { 'en-xa': '[!! Market !!]' } })).message).toBe('$.title must contain en')
     expect(rejection(document({ title: { EN: 'Market' } })).message).toBe('$.title.EN must be keyed by a lowercase language id')
     expect(rejection(document({ plugins: {} })).message).toBe('$.plugins must be an array')
     expect(rejection(document({ metadata: [] })).message).toBe('$.metadata must be an object')

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { resolveDesktopLocale } from '../src/locale.ts'
+import { DESKTOP_LOCALE } from '../src/locale.ts'
 import { needsWelcome, WELCOME_IPC } from '../src/welcome-api.ts'
 
 const electron = vi.hoisted(() => ({
@@ -51,15 +51,16 @@ const operations = {
 
 describe('desktop welcome window', () => {
   it.each(['darwin', 'win32', 'linux'] as const)('keeps the %s preview fixed-size and sandboxed', (platform) => {
-    const options = welcomeWindowOptions(platform, resolveDesktopLocale('zh-CN'))
+    const options = welcomeWindowOptions(platform, DESKTOP_LOCALE)
     expect(options).toMatchObject({
       width: 600, height: 700, useContentSize: true, center: true, show: false,
       resizable: false, maximizable: false, fullscreenable: false,
+      title: DESKTOP_LOCALE.messages.welcomeTitle,
       webPreferences: {
         nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true,
-        additionalArguments: ['--dsh-welcome-locale=zh-CN'],
       },
     })
+    expect(options.webPreferences?.additionalArguments).toBeUndefined()
     expect(options.webPreferences?.preload).toMatch(/preload-welcome\.cjs$/u)
     if (platform === 'darwin') {
       expect(options.vibrancy).toBe('menu')
@@ -80,7 +81,7 @@ describe('desktop welcome window', () => {
     const loaded = Promise.withResolvers<undefined>()
     window.loadFile.mockReturnValue(loaded.promise)
     electron.create.mockReturnValue(window)
-    const opening = openWelcomeWindow(resolveDesktopLocale('en'), operations)
+    const opening = openWelcomeWindow(DESKTOP_LOCALE, operations)
     expect(window.show).not.toHaveBeenCalled()
     expect(window.loadFile).toHaveBeenCalledWith(join(electron.root, 'renderer', 'welcome.html'))
     expect(window.webContents.setWindowOpenHandler.mock.calls[0]![0]()).toEqual({ action: 'deny' })
@@ -96,7 +97,7 @@ describe('desktop welcome window', () => {
     const window = createWindow()
     window.loadFile.mockRejectedValue(new Error('missing welcome document'))
     electron.create.mockReturnValue(window)
-    await expect(openWelcomeWindow(resolveDesktopLocale('en'), operations)).rejects.toThrow('missing welcome document')
+    await expect(openWelcomeWindow(DESKTOP_LOCALE, operations)).rejects.toThrow('missing welcome document')
     expect(window.destroy).toHaveBeenCalledOnce()
     expect(electron.handlers.size).toBe(0)
     expect(window.show).not.toHaveBeenCalled()
@@ -106,7 +107,7 @@ describe('desktop welcome window', () => {
     const window = createWindow()
     window.isDestroyed.mockReturnValue(true)
     electron.create.mockReturnValue(window)
-    await openWelcomeWindow(resolveDesktopLocale('en'), operations)
+    await openWelcomeWindow(DESKTOP_LOCALE, operations)
     expect(window.show).not.toHaveBeenCalled()
     expect(window.destroy).not.toHaveBeenCalled()
   })
@@ -118,7 +119,7 @@ describe('desktop welcome window', () => {
     const skip = vi.fn(operations.skip)
     const copySignInLink = vi.fn(operations.copySignInLink)
     const takeNotice = vi.fn(async () => 'session-expired' as const)
-    await openWelcomeWindow(resolveDesktopLocale('en'), { ...operations, saveApiKey, skip, copySignInLink, takeNotice })
+    await openWelcomeWindow(DESKTOP_LOCALE, { ...operations, saveApiKey, skip, copySignInLink, takeNotice })
     const own = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
     const take = electron.handlers.get(WELCOME_IPC.takeNotice)!
     await expect(take({ ...own, senderFrame: {} })).rejects.toThrow('unowned frame')
@@ -148,8 +149,8 @@ describe('desktop welcome window', () => {
     const loaded = Promise.withResolvers<undefined>()
     previous.loadFile.mockReturnValue(loaded.promise)
     electron.create.mockReturnValueOnce(previous).mockReturnValueOnce(current)
-    const opening = openWelcomeWindow(resolveDesktopLocale('en'), operations)
-    await openWelcomeWindow(resolveDesktopLocale('en'), operations)
+    const opening = openWelcomeWindow(DESKTOP_LOCALE, operations)
+    await openWelcomeWindow(DESKTOP_LOCALE, operations)
     loaded.resolve(undefined)
     await opening
     expect(previous.show).not.toHaveBeenCalled()
@@ -164,10 +165,10 @@ describe('desktop welcome window', () => {
     electron.create.mockReturnValueOnce(previous).mockReturnValueOnce(current)
     const previousStart = vi.fn(operations.startSignIn)
     const currentStart = vi.fn(operations.startSignIn)
-    await openWelcomeWindow(resolveDesktopLocale('en'), { ...operations, startSignIn: previousStart })
+    await openWelcomeWindow(DESKTOP_LOCALE, { ...operations, startSignIn: previousStart })
     const previousHandler = electron.handlers.get(WELCOME_IPC.start)!
     const previousSender = { sender: previous.webContents, senderFrame: previous.webContents.mainFrame }
-    await openWelcomeWindow(resolveDesktopLocale('en'), { ...operations, startSignIn: currentStart })
+    await openWelcomeWindow(DESKTOP_LOCALE, { ...operations, startSignIn: currentStart })
     const currentHandler = electron.handlers.get(WELCOME_IPC.start)!
     await expect(previousHandler(previousSender)).rejects.toThrow('unowned frame')
     await expect(currentHandler(previousSender)).rejects.toThrow('unowned frame')
@@ -193,7 +194,7 @@ it('accepts only permitted event fields and reads the current policy over IPC', 
   electron.create.mockReturnValue(window)
   const analytics = vi.fn(async () => {})
   let enabled = true
-  await openWelcomeWindow(resolveDesktopLocale('en'), { ...operations, analytics, analyticsEnabled: async () => enabled })
+  await openWelcomeWindow(DESKTOP_LOCALE, { ...operations, analytics, analyticsEnabled: async () => enabled })
   const own = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
   const policy = electron.handlers.get(WELCOME_IPC.analyticsEnabled)!
   expect(await policy(own)).toBe(true)

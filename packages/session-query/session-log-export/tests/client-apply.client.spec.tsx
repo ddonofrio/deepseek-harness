@@ -10,6 +10,7 @@ import { SessionMarkdownCopyToast } from '../src/client/CopyToast.tsx'
 import type { SessionMarkdownCopyToastInjected } from '../src/client/CopyToast.tsx'
 import { SessionLogDownloadDialog, type SessionLogDownloadDialogInjected } from '../src/client/Dialog.tsx'
 import { apply, inject } from '../src/client/index.ts'
+import { NS } from '../src/client/locales.ts'
 
 const SID = 'session-export-apply' as SessionId
 
@@ -42,7 +43,6 @@ async function bench() {
   const slots = ctx.get('slots') as SlotRegistry
   const declaration = declare(slots)
   ctx.provide('locale', new LocaleRuntime(ctx))
-  ctx.locale.setLocale('en')
   const failed = vi.fn(), registry = new MenuRegistry(failed)
   onTestFinished(() => { registry.dispose() })
   const active = createSnapshotStore<ContextMenuTarget | null>(null)
@@ -138,7 +138,9 @@ describe('session-log-download browser plugin', () => {
     const face = injectedOf(b.slots.entries('shell.overlay')[0]) as SessionMarkdownCopyToastInjected
     expect(face.hooks.sessionMarkdownCopy.getSnapshot().notice?.kind).toBe('preparationFailed')
     expect(b.failed).not.toHaveBeenCalled()
-    b.ctx.locale.setLocale('zh')
+    b.ctx.locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
+    b.ctx.locale.register(NS, 'en-XA', { 'menu.copyMarkdown': '[!! Copy Session as Markdown !!]' })
+    b.ctx.locale.setLocale('en-XA')
     expect(menu.source.getSnapshot()[0]?.label).not.toBe('Copy Session as Markdown')
   })
 

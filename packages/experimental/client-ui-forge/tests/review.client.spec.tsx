@@ -26,7 +26,7 @@ const file: ForgeDiffFile = { path: 'a.ts', previousPath: null, status: 'modifie
   ] }
 
 const selection: ReviewSelection = { source: { kind: 'change', url: 'https://github.com/octo/demo/pull/7', headSha: 'a'.repeat(40), commits: null },
-  comment: { ...selectReviewLines(file, 'R', 3, 4)!, body: '为什么新增这两行？' } }
+  comment: { ...selectReviewLines(file, 'R', 3, 4)!, body: 'Why were these two lines added?' } }
 afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks() })
 
 /** Store comment drafts the way an earlier panel kept them in the browser, then open the queue over them. */
@@ -110,27 +110,27 @@ describe('review references', () => {
     const input = view.getByRole('textbox')
     const send = view.getByRole('button', { name: 'Add to input' })
     expect(send).toHaveProperty('disabled', true)
-    fireEvent.change(input, { target: { value: '先检查' } })
+    fireEvent.change(input, { target: { value: 'Check first' } })
     expect(send).toHaveProperty('disabled', false)
     commits.mockClear()
-    for (const value of ['先检查边界', '先检查边界\n再补测试', '先检查边界\n再补测试。']) fireEvent.change(input, { target: { value } })
+    for (const value of ['Check the bounds first', 'Check the bounds first\nThen add tests', 'Check the bounds first\nThen add tests.']) fireEvent.change(input, { target: { value } })
     expect(commits).not.toHaveBeenCalled()
     view.rerender(<Profiler id="comment" onRender={commits}>
       <ReviewComposer selection={empty} actions={{ ...actions }} close={close} t={t} />
     </Profiler>)
-    expect(input).toHaveProperty('value', '先检查边界\n再补测试。')
+    expect(input).toHaveProperty('value', 'Check the bounds first\nThen add tests.')
     fireEvent.change(input, { target: { value: ' \n' } })
     expect(send).toHaveProperty('disabled', true)
-    fireEvent.change(input, { target: { value: '已修改的内容' } })
+    fireEvent.change(input, { target: { value: 'Edited content' } })
     fireEvent.click(send)
-    expect(addToInput).toHaveBeenCalledWith({ ...selection, comment: { ...selection.comment, body: '已修改的内容' } })
+    expect(addToInput).toHaveBeenCalledWith({ ...selection, comment: { ...selection.comment, body: 'Edited content' } })
   })
   it('keeps sides, reversed ranges, and the complete hunk while refusing gaps and cross-hunk selection', () => {
     expect(selectReviewLines(file, 'R', 4, 3)).toEqual({ ...selection.comment, body: '' })
     expect(selectReviewLines(file, 'L', 3, 3)?.hunk).toContain('-old\n+new')
     expect(selectReviewLines(file, 'L', 4, 4)).toBeUndefined()
     expect(selectReviewLines(file, 'R', 4, 11)).toBeUndefined()
-    expect(formatReviewComment(selection, 1)).toBe(`## User Comment 1\nFile: a.ts\nSide: R\nLines: 3-4\nSource: https://github.com/octo/demo/pull/7\nCommit: ${'a'.repeat(40)}\nDiff hunk:\n\`\`\`diff\n@@ -2,2 +2,3 @@\n unchanged\n-old\n+new\n+another\n\`\`\`\nComment:\n为什么新增这两行？`)
+    expect(formatReviewComment(selection, 1)).toBe(`## User Comment 1\nFile: a.ts\nSide: R\nLines: 3-4\nSource: https://github.com/octo/demo/pull/7\nCommit: ${'a'.repeat(40)}\nDiff hunk:\n\`\`\`diff\n@@ -2,2 +2,3 @@\n unchanged\n-old\n+new\n+another\n\`\`\`\nComment:\nWhy were these two lines added?`)
     expect(formatReviewComment({ source: { kind: 'local', scope: 'staged', base: null, baseRef: null, commits: null }, comment: { ...selection.comment, startLine: 4, hunk: '```' } }, 2))
       .toContain('Lines: 4\nSource: Local (staged)\nDiff hunk:\n````diff\n```\n````')
     expect(formatReviewComment({ source: { kind: 'local', scope: 'branch', base: 'origin/release/2.4', baseRef: 'refs/remotes/origin/release/2.4', commits: null }, comment: selection.comment }, 3))
@@ -144,8 +144,8 @@ describe('review references', () => {
   })
   it('summarizes a composer quote by file name, side and lines, and comment', () => {
     expect(reviewQuoteSummary({ ...selection.comment, path: 'src/client/a.ts' }))
-      .toEqual({ label: 'a.ts R3–4', title: 'src/client/a.ts', detail: 'R3–4', body: '为什么新增这两行？' })
-    expect(reviewQuoteSummary({ ...selection.comment, side: 'L', endLine: 3 })).toEqual({ label: 'a.ts L3', title: 'a.ts', detail: 'L3', body: '为什么新增这两行？' })
+      .toEqual({ label: 'a.ts R3–4', title: 'src/client/a.ts', detail: 'R3–4', body: 'Why were these two lines added?' })
+    expect(reviewQuoteSummary({ ...selection.comment, side: 'L', endLine: 3 })).toEqual({ label: 'a.ts L3', title: 'a.ts', detail: 'L3', body: 'Why were these two lines added?' })
   })
   it('adds a quote without posting or closing when the input refuses it', () => {
     const addToInput = vi.fn<(selection: ReviewSelection) => boolean>().mockReturnValue(false)

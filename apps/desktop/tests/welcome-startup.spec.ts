@@ -32,7 +32,6 @@ const state = vi.hoisted(() => ({
   openDevTools: vi.fn(),
   closeWelcome: vi.fn(),
   welcomeLocale: undefined as DesktopLocale | undefined,
-  preference: 'zh',
   themePreference: 'system',
   hasApiKey: false,
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
@@ -121,7 +120,7 @@ vi.mock('../src/host-process.ts', () => ({
     stop = state.stopHost
     fetch() {
       return Promise.resolve(Response.json({
-        loggedIn: false, hasApiKey: state.hasApiKey, writable: true, localePreference: state.preference,
+        loggedIn: false, hasApiKey: state.hasApiKey, writable: true,
         themePreference: state.themePreference,
       }))
     }
@@ -130,11 +129,10 @@ vi.mock('../src/host-process.ts', () => ({
 vi.mock('../src/welcome-backend.ts', () => ({
   connectDesktopWelcome: () => ({
     analyticsEnabled: async () => false,
-    readLocalePreference: async () => state.preference,
     read: async () => {
       await state.beforeRead()
       return { loggedIn: false, hasApiKey: state.hasApiKey, writable: true,
-        localePreference: state.preference, themePreference: state.themePreference }
+        themePreference: state.themePreference }
     },
     save: async () => ({ ok: true }),
     account: {
@@ -181,7 +179,6 @@ afterEach(() => {
 it.each([false, true])('starts welcome onboarding without carrying update focus into login or skip (Windows update=%s)', async (updated) => {
   vi.resetModules()
   vi.clearAllMocks()
-  state.preference = 'zh'
   state.themePreference = updated ? 'dark' : 'light'
   state.hasApiKey = false
   state.operations = undefined
@@ -227,9 +224,9 @@ it.each([false, true])('starts welcome onboarding without carrying update focus 
   expect(state.loadWorkspace).toHaveBeenCalledExactlyOnceWith('dsh-app://app/')
   expect(state.showWorkspace).not.toHaveBeenCalled()
   state.loadWorkspace.mockClear()
-  expect(state.welcomeLocale).toMatchObject({ id: 'zh-CN' })
+  expect(state.welcomeLocale).toMatchObject({ id: 'en' })
   expect(await state.operations!.takeNotice()).toBeUndefined()
-  expect(state.dialogLocale!().id).toBe('zh-CN')
+  expect(state.dialogLocale!().id).toBe('en')
   const attemptId = 'login' as NonNullable<AccountView['attempt']>['id']
   const account: AccountView = { status: 'signed-out', links: { usageUrl: '', topUpUrl: '' },
     attempt: { id: attemptId, phase: 'waiting-browser', authorizeUrl: 'https://example.test/login' } }
@@ -260,20 +257,9 @@ it.each([false, true])('starts welcome onboarding without carrying update focus 
   expect(state.stopHost).not.toHaveBeenCalled()
   const contents = state.contents as { mainFrame: { url: string }; send: ReturnType<typeof vi.fn> }
   expect(contents.send).toHaveBeenCalledWith(DESKTOP_IPC.enterWorkspace)
-  const event = { sender: contents, senderFrame: contents.mainFrame }
-  const bootstrap = state.handlers.get(DESKTOP_IPC.localeBootstrap)!
-  expect(await bootstrap(event)).toEqual({ languages: ['en-US'], preference: 'zh' })
-  state.preference = 'en'
-  expect(await bootstrap(event)).toEqual({ languages: ['en-US'], preference: 'en' })
-  const changed = state.listeners.get(DESKTOP_IPC.localeChanged)!
-  const initialMenus = state.menu.mock.calls.length
-  changed({ ...event, senderFrame: {} }, 'en')
-  changed(event, 42)
-  expect(state.menu).toHaveBeenCalledTimes(initialMenus)
-  changed(event, 'en')
-  expect(state.dialogLocale!().id).toBe('en')
-  expect(state.menu).toHaveBeenCalledTimes(initialMenus + 1)
-  expect(await bootstrap(event)).toEqual({ languages: ['en-US'], preference: 'en' })
+  // The shell is English-only: no locale bootstrap or change channel exists.
+  expect(state.handlers.has('dsh-desktop:locale-bootstrap')).toBe(false)
+  expect(state.listeners.has('dsh-desktop:locale-changed')).toBe(false)
   const welcomeCount = state.beforeWelcome.mock.calls.length
   state.hasApiKey = true
   state.accountListener!({ ...account, status: 'credential-stored', attempt: null })

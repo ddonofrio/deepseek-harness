@@ -19,7 +19,7 @@ import { COPY } from '../src/locales.ts'
 import * as TencentDocs from '../src/index.ts'
 
 // Verbatim pin of the model-visible guidance in src/index.ts.
-const GUIDANCE = 'Tools named `mcp__tencent-docs__*` come from the Tencent Docs plugin. In user-facing replies, call it the Tencent Docs plugin (腾讯文档插件 in Chinese), not MCP.'
+const GUIDANCE = 'Tools named `mcp__tencent-docs__*` come from the Tencent Docs plugin. In user-facing replies, call it the Tencent Docs plugin, not MCP.'
   + ' If no `mcp__tencent-docs__*` tool appears in your tool list, Tencent Docs is not connected yet; ask the user to connect it on the Tencent Docs plugin page in Plugins.'
 
 async function fixture(servers: Record<string, unknown> = {}) {

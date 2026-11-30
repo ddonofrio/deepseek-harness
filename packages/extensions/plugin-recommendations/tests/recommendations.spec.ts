@@ -22,7 +22,7 @@ describe('official recommendations', () => {
     const noMeta = { ...bundle }
     delete noMeta.meta
     f.manager.listBundles.mockResolvedValue([
-      { ...bundle, meta: { title: { en: 'Search', zh: '搜索' }, description: { en: 'Search past conversations.', zh: '搜索过往对话。' } } },
+      { ...bundle, meta: { title: { en: 'Search' }, description: { en: 'Search past conversations.' } } },
       { ...bundle, name: 'enabled', enabled: true },
       { ...noMeta, name: 'described', description: 'History search' }, { ...noMeta, name: 'bare' },
       { ...bundle, name: 'custom', official: false }, { ...bundle, name: 'missing', availability: 'missing' },
@@ -72,7 +72,7 @@ describe('official recommendations', () => {
     expect(await f.ctx.pluginRecommendations.describe(f.agent, cardId)).toEqual({ status: 'refused', reason: 'unknown' })
     f.propose()
     expect(await f.ctx.pluginRecommendations.describe(f.agent, cardId)).toEqual({
-      status: 'available', title: { en: 'Search', zh: '搜索' }, description: 'Search past conversations.', enabled: false,
+      status: 'available', title: { en: 'Search' }, description: 'Search past conversations.', enabled: false,
     })
     const noMeta = { ...bundle }
     delete noMeta.meta

@@ -7,7 +7,6 @@ import { act, cleanup, fireEvent, waitFor, within } from '@testing-library/react
 import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
-import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ILayout, MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { PropsRenderSlots, PropsRuntime, SlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
@@ -57,10 +56,13 @@ async function bench(collapsed = false, track?: TrackProductEvent) {
       ctx.provide('uiWorkspace', { startSession: vi.fn() } as never)
       ctx.provide('locale', locale)
       if (track !== undefined) ctx.provide('productAnalytics', { track } as never)
-      ctx.effect(() => locale.register('common', { zh: commonZh, en: commonEn }), 'panel test: common locale')
-      ctx.effect(() => locale.register('sidebar-panel-test', {
-        zh: { alpha: '甲面板' }, en: { alpha: 'Alpha panel' },
-      }), 'panel test: panel locale')
+      ctx.effect(() => locale.register('common', { en: commonEn }), 'panel test: common locale')
+      ctx.effect(() => {
+        locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
+        const base = locale.register('sidebar-panel-test', { en: { alpha: 'Alpha panel' } })
+        const pseudo = locale.register('sidebar-panel-test', 'en-XA', { alpha: '[!! Alpha panel !!]' })
+        return () => { pseudo(); base() }
+      },'panel test: panel locale')
       ctx.slots.installLocale(locale)
       ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: 'conversation' }, () => (
         <p>Conversation content</p>
@@ -268,9 +270,9 @@ describe('sidebar global panels', () => {
     await mountPanels(runtime, locale)
     const navigation = await view.findByRole('navigation', { name: 'Global panels' })
     const entries = runtime.slots.entries('sidebar.panellist')
-    act(() => { locale.setLocale('zh') })
+    act(() => { locale.setLocale('en-XA') })
     await waitFor(() => {
-      expect(within(navigation).getByRole('button', { name: '甲面板' }).textContent).toBe('甲面板')
+      expect(within(navigation).getByRole('button', { name: '[!! Alpha panel !!]' }).textContent).toBe('[!! Alpha panel !!]')
     })
     expect(within(navigation).getByRole('button', { name: 'Beta panel' }).textContent).toBe('Beta panel')
     expect(runtime.slots.entries('sidebar.panellist')).toBe(entries)
@@ -322,10 +324,10 @@ describe('sidebar global panels', () => {
     expect(runtime.slots.spec('sidebar.panellist')).toBeUndefined()
     expect(runtime.slots.entries('sidebar.panellist')).toEqual([])
     expect(view.getByRole('heading', { name: 'Alpha content' })).toBeTruthy()
-    act(() => { locale.setLocale('zh') })
+    act(() => { locale.setLocale('en-XA') })
     expect(view.queryByRole('navigation')).toBeNull()
     await runtime.mount({ inject: [...inject], apply })
-    const restored = await view.findByRole('button', { name: '甲面板' })
+    const restored = await view.findByRole('button', { name: '[!! Alpha panel !!]' })
     expect(restored.getAttribute('aria-current')).toBe('page')
     const icon = within(restored).getByTestId(`${ALPHA}-icon`)
     expect(icon.getAttribute('data-active')).toBe('true')

@@ -22,7 +22,7 @@ describe('localizedValues', () => {
   it('returns every language of a localized value', () => {
     expect(localizedValues(undefined)).toEqual([])
     expect(localizedValues('Plain')).toEqual(['Plain'])
-    expect(localizedValues({ en: 'Filter', zh: '筛选' })).toEqual(['Filter', '筛选'])
+    expect(localizedValues({ en: 'Filter', 'en-xa': '[!! Filter !!]' })).toEqual(['Filter', '[!! Filter !!]'])
   })
 })
 
@@ -61,12 +61,12 @@ describe('TextSearchIndex.search', () => {
     const items: readonly Row[] = [
       { id: 'refactor', title: 'Refactor build pipeline' },
       { id: 'flash', title: 'DeepSeekFlash' },
-      { id: 'zh', title: '插件筛选' },
+      { id: 'cjk', title: '插件筛选' },
     ]
     expect(ids('fab', items)).toEqual([])
     expect(ids('rbp', items)).toEqual(['refactor'])
     expect(ids('sflsh', items)).toEqual(['flash'])
-    expect(ids('件选', items)).toEqual(['zh'])
+    expect(ids('件选', items)).toEqual(['cjk'])
     // A word start after a separator also begins a match.
     expect(ids('bz', [{ id: 'foo-bar baz' }])).toEqual(['foo-bar baz'])
   })
@@ -105,16 +105,16 @@ describe('TextSearchIndex.search', () => {
 
   it('matches every language of localized values', () => {
     const items = [
-      { id: 'plugin-filter', title: { en: 'Plugin filter', zh: '插件筛选' }, description: { en: 'Filter by name', zh: '按名称筛选' } },
+      { id: 'plugin-filter', title: { en: 'Plugin filter', 'en-xa': '[!! Widget picker !!]' }, description: { en: 'Filter by name', 'en-xa': '[!! Match by label !!]' } },
     ]
     const localizedKeys = (item: typeof items[number]): SearchKeys => ({
       fuzzy: [item.id, ...localizedValues(item.title)],
       substring: localizedValues(item.description),
     })
-    expect(search(items, '筛选', localizedKeys)).toEqual(items)
-    expect(search(items, '名称', localizedKeys)).toEqual(items)
-    expect(search(items, 'plugin 筛选', localizedKeys)).toEqual(items)
-    expect(search(items, '选筛', localizedKeys)).toEqual([])
+    expect(search(items, 'picker', localizedKeys)).toEqual(items)
+    expect(search(items, 'label', localizedKeys)).toEqual(items)
+    expect(search(items, 'plugin picker', localizedKeys)).toEqual(items)
+    expect(search(items, 'rekcip', localizedKeys)).toEqual([])
   })
 
   it('ignores case, width, and diacritics', () => {

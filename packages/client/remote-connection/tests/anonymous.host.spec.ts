@@ -33,7 +33,7 @@ function url(input: Parameters<typeof fetch>[0] | undefined): string {
   if (input === undefined) throw new Error('Missing request URL')
   return input instanceof Request ? input.url : input.toString()
 }
-function fixture(language = 'zh', overrides: Partial<PairingRecovery> = {}) {
+function fixture(overrides: Partial<PairingRecovery> = {}) {
   const policy = { ...recovery, ...overrides }
   const pool = new PairingRequests({ ...policy, maxRequests: 32, requestIntervalMs: 1 })
   let last: PairingTicket | undefined
@@ -54,8 +54,7 @@ function fixture(language = 'zh', overrides: Partial<PairingRecovery> = {}) {
   })
   const navigate = vi.fn<(value: string) => void>()
   const method = document.querySelector<HTMLElement>('#pairing-method')!
-  dispose = mountPairing(method, {}, language === 'zh' ? pairingLocales.zh : pairingLocales.en,
-    pairingMethodLabels[language] ?? pairingMethodLabels.en, { request, navigate }, policy)
+  dispose = mountPairing(method, {}, pairingLocales.en, pairingMethodLabels.en, { request, navigate }, policy)
   return {
     request, navigate, pool, issue,
     ticket() { if (last === undefined) throw new Error('No ticket received'); return last },
@@ -78,7 +77,7 @@ it('keeps credentials out of the DOM, polls the mounted application, and signs i
   expect(ticket.secret).toMatch(/^[A-Za-z0-9_-]{43}$/u)
   expect(document.body.innerHTML).not.toContain(ticket.secret)
   expect(document.getElementById('auth-pair-retry')).toBeNull()
-  expect(button('request').textContent).toBe('重新申请')
+  expect(button('request').textContent).toBe('Request again')
   expect(button('request').disabled).toBe(false)
   expect(url(f.request.mock.calls[0]?.[0])).toBe('https://host.example/tools/dsh/pairing/request')
   f.approve()
@@ -108,9 +107,9 @@ it('retries a lost creation response with the same credentials without duplicati
   expect(state()).toBe('waiting')
 })
 
-it.each(['zh', 'en'] as const)('shows rate limiting during creation and status recovery with the same credentials in %s', async (language) => {
-  const f = fixture(language)
-  const locale = pairingLocales[language]
+it('shows rate limiting during creation and status recovery with the same credentials', async () => {
+  const f = fixture()
+  const locale = pairingLocales.en
   f.request.mockResolvedValueOnce(new Response('{"status":"busy"}', { status: 429 }))
   await create()
   const held = payload(f.request.mock.calls[0]?.[1])
@@ -140,9 +139,9 @@ it.each(['zh', 'en'] as const)('shows rate limiting during creation and status r
 })
 
 it.each([
-  ['zh', 'request', 2], ['en', 'status', 0],
-] as const)('offers Request again when rate limits exhaust %s %s recovery with %s retries', async (language, operation, maxRetries) => {
-  const f = fixture(language, { maxRetries })
+  ['request', 2], ['status', 0],
+] as const)('offers Request again when rate limits exhaust %s recovery with %s retries', async (operation, maxRetries) => {
+  const f = fixture({ maxRetries })
   if (operation === 'status') await create()
   const before = f.request.mock.calls.length
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -156,7 +155,7 @@ it.each([
   expect(attempts).toHaveLength(maxRetries + 1)
   expect(attempts.map(([, init]) => payload(init))).toEqual(Array.from({ length: maxRetries + 1 }, () => held))
   expect(state()).toBe('error')
-  expect(document.querySelector('[role="alert"]')?.textContent).toBe(pairingLocales[language].pairRateLimitError)
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe(pairingLocales.en.pairRateLimitError)
   expect(document.body.innerHTML).not.toContain(held.secret)
   expect(button('request').disabled).toBe(false)
   expect(vi.getTimerCount()).toBe(0)
@@ -170,8 +169,8 @@ it.each([
   expect(state()).toBe('waiting')
 })
 
-it.each(['zh', 'en'])('automatically backs off status failures and exposes only Request again after exhaustion in %s', async (language) => {
-  const f = fixture(language)
+it('automatically backs off status failures and exposes only Request again after exhaustion', async () => {
+  const f = fixture()
   await create()
   const original = f.ticket()
   f.request.mockRejectedValueOnce(new Error('offline'))
@@ -188,7 +187,7 @@ it.each(['zh', 'en'])('automatically backs off status failures and exposes only 
   expect(f.request).toHaveBeenCalledTimes(3)
   await vi.advanceTimersByTimeAsync(1)
   expect(state()).toBe('error')
-  expect(document.querySelector('[role="alert"]')?.textContent).toBe(language === 'zh' ? pairingLocales.zh.pairError : pairingLocales.en.pairError)
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe(pairingLocales.en.pairError)
   expect(button('request').disabled).toBe(false)
   expect(document.getElementById('auth-pair-retry')).toBeNull()
   expect(vi.getTimerCount()).toBe(0)
@@ -310,7 +309,7 @@ it('collects a completed old request instead of creating another when cancellati
 })
 
 it.each([200, 401])('automatically checks browser authorization at expiry and handles HTTP %s', async (status) => {
-  const f = fixture('zh', { requestTtlMs: 2000 })
+  const f = fixture({ requestTtlMs: 2000 })
   await create()
   f.request.mockResolvedValueOnce(new Response('{"status":"pending"}'))
     .mockResolvedValueOnce(new Response(null, { status }))
@@ -322,14 +321,14 @@ it.each([200, 401])('automatically checks browser authorization at expiry and ha
 })
 
 it('retries a hung authorization check automatically and preserves the ticket when the retry budget is exhausted', async () => {
-  const f = fixture('zh', { requestTtlMs: 2000 })
+  const f = fixture({ requestTtlMs: 2000 })
   await create()
   const held = Promise.withResolvers<Response>()
   f.request.mockResolvedValueOnce(new Response('{"status":"pending"}')).mockReturnValueOnce(held.promise)
     .mockResolvedValueOnce(new Response(null, { status: 503 })).mockRejectedValueOnce(new Error('offline'))
   await vi.advanceTimersByTimeAsync(5500)
   expect(state()).toBe('error')
-  expect(document.querySelector('[role="alert"]')?.textContent).toBe(pairingLocales.zh.pairCheckError)
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe(pairingLocales.en.pairCheckError)
   expect(button('request').disabled).toBe(false)
   expect(f.request.mock.calls.filter(([input]) => url(input).endsWith('/request'))).toHaveLength(1)
   await create()
@@ -342,7 +341,7 @@ it('retries a hung authorization check automatically and preserves the ticket wh
 })
 
 it('checks a delivered Cookie when a completed response body crosses the local deadline', async () => {
-  const f = fixture('zh', { requestTtlMs: 2000, requestTimeoutMs: 5000 })
+  const f = fixture({ requestTtlMs: 2000, requestTimeoutMs: 5000 })
   await create()
   f.approve()
   const normal = f.request.getMockImplementation()!
@@ -420,7 +419,7 @@ it.each(['request', 'status', 'cancel'] as const)('does not accept invalid JSON 
 })
 
 it('caps retry delays and restarts the budget after a successful pending response', async () => {
-  const f = fixture('zh', { maxRetries: 4, retryMaxDelayMs: 1500 })
+  const f = fixture({ maxRetries: 4, retryMaxDelayMs: 1500 })
   await create()
   f.request.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'))
     .mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(new Response('{"status":"pending"}'))
@@ -504,7 +503,7 @@ it.each([null, 'invalid'])('rejects a non-object creation response: %s', async (
 })
 
 it('cancels a Host request that outlives the local countdown because creation arrived later', async () => {
-  const f = fixture('zh', { requestTtlMs: 2000 })
+  const f = fixture({ requestTtlMs: 2000 })
   const normal = f.request.getMockImplementation()!
   const received = Promise.withResolvers<undefined>()
   f.request.mockImplementationOnce(async (...args) => { await received.promise; return normal(...args) })
@@ -523,7 +522,7 @@ it('cancels a Host request that outlives the local countdown because creation ar
 })
 
 it.each(['replace', 'cancel'] as const)('settles an interrupted %s at the deadline before another request can start', async (action) => {
-  const f = fixture('zh', { requestTtlMs: 2000, requestTimeoutMs: 5000 })
+  const f = fixture({ requestTtlMs: 2000, requestTimeoutMs: 5000 })
   await create()
   const old = Promise.withResolvers<Response>()
   f.request.mockResolvedValueOnce(new Response('{"status":"pending"}'))
@@ -540,7 +539,7 @@ it.each(['replace', 'cancel'] as const)('settles an interrupted %s at the deadli
 })
 
 it.each(['request', 'cancel'] as const)('checks expiry when decoding a %s creation response consumes its remaining lifetime', async (action) => {
-  const f = fixture('zh', { requestTtlMs: 2000 })
+  const f = fixture({ requestTtlMs: 2000 })
   const normal = f.request.getMockImplementation()!
   const pending = Promise.withResolvers<Response>()
   if (action === 'cancel') {
@@ -567,7 +566,7 @@ it.each(['request', 'cancel'] as const)('checks expiry when decoding a %s creati
 })
 
 it('ignores a disposed authorization check and does not restart it on pageshow', async () => {
-  const f = fixture('zh', { requestTtlMs: 2000 })
+  const f = fixture({ requestTtlMs: 2000 })
   await create()
   const old = Promise.withResolvers<Response>()
   f.request.mockResolvedValueOnce(new Response('{"status":"pending"}')).mockReturnValueOnce(old.promise)
@@ -627,7 +626,7 @@ it.each(['replace', 'cancel'] as const)('checks authorization when a %s response
 })
 
 it('recovers and cancels an unknown creation after its local deadline before enabling another applicant', async () => {
-  const f = fixture('zh', { requestTtlMs: 2000 })
+  const f = fixture({ requestTtlMs: 2000 })
   const old = Promise.withResolvers<Response>()
   f.request.mockReturnValueOnce(old.promise).mockReturnValueOnce(old.promise)
   await create()

@@ -58,7 +58,7 @@ describe('desktop welcome Web operations', () => {
     expect(await backend.analyticsEnabled()).toBe(true)
     expect(await backend.save('sk-example')).toEqual({ ok: true })
     expect(host.keys.get('CUSTOM_DEEPSEEK_KEY')).toBe('sk-example')
-    expect(await backend.read()).toEqual({ loggedIn: false, hasApiKey: true, writable: true, localePreference: null, themePreference: 'system' })
+    expect(await backend.read()).toEqual({ loggedIn: false, hasApiKey: true, writable: true, themePreference: 'system' })
     for (const [input, init] of host.send.mock.calls) {
       expect(input).toMatch(/^http:\/\/127\.0\.0\.1:19387\/api\//u)
       expect(init).toMatchObject({ redirect: 'error', headers: { cookie } })
@@ -66,23 +66,16 @@ describe('desktop welcome Web operations', () => {
     }
   })
 
-  it('reads the explicit language preference and recognizes another provider key', async () => {
+  it('ignores a stored language preference and recognizes another provider key', async () => {
     const host = transport('zh')
     host.keys.set('EXAMPLE_API_KEY', 'sk-other')
     const backend = connectDesktopWelcome(url, cookie, host.send)
-    expect(await backend.read()).toMatchObject({ localePreference: 'zh', hasApiKey: true })
+    const state = await backend.read()
+    expect(state).toMatchObject({ hasApiKey: true })
+    expect(state).not.toHaveProperty('localePreference')
     host.keys.clear()
     expect(await backend.read()).toMatchObject({ hasApiKey: false })
     expect(host.send.mock.calls.every(([, init]) => !(init?.body as string | undefined)?.includes('credentials/set'))).toBe(true)
-  })
-
-  it('reads language without querying account or model providers', async () => {
-    const host = transport('zh')
-    const backend = connectDesktopWelcome(url, cookie, host.send)
-    host.send.mockClear()
-    expect(await backend.readLocalePreference()).toBe('zh')
-    expect(host.send).toHaveBeenCalledOnce()
-    expect(host.send.mock.calls[0]![0]).toContain('/api/settings/describe')
   })
 
   it('allows profiles without the official provider and retains custom key detection', async () => {

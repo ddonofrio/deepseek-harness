@@ -14,7 +14,7 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import * as messageQuotes from '@deepseek-ai/dsh-message-quotes/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import {
-  SlotTestRuntime, stubConfigForm, usePinnedBrowserLanguages,
+  SlotTestRuntime, stubConfigForm,
 } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionBehaviorOverrides } from '@deepseek-ai/dsh-client-test-runtime'
 import {
@@ -36,8 +36,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'quote-probe': { kind: 'single'; scope: 'session' }
   }
 }
-
-usePinnedBrowserLanguages('zh-CN')
 
 const ROOT = 'root-1' as SessionId
 
@@ -172,13 +170,12 @@ async function bench(renderQuote = false) {
 }
 
 describe('Conversation inject API', () => {
-  it.each(['zh', 'en'])('submits empty continuation input in the %s locale', async (locale) => {
+  it('submits empty continuation input', async () => {
     const b = await bench()
     onTestFinished(() => b.runtime.dispose())
     await b.runtime.sessions.replaceEvents(ROOT, continuationTurn({ kind: 'error', error: { code: 'SERVER', message: 'busy' } }))
     await b.runtime.sessions.setProjection(ROOT, 'conversationContinuation', SessionSeq(5))
     const composer = b.composerApi(ROOT)
-    b.runtime.ctx.locale.setLocale(locale)
     const pending = Promise.withResolvers<Awaited<ReturnType<ISession['prompt']>>>()
     onTestFinished(() => { pending.resolve({ ok: true, value: { accepted: true } }) })
     b.sessionFake.prompt.mockImplementationOnce(() => pending.promise)
@@ -316,7 +313,7 @@ describe('Conversation inject API', () => {
     await vi.waitFor(() => { expect(contributions.has('file')).toBe(true) })
     const file = contributions.get('file')!
     const target = { sessionId: ROOT }
-    expect(file.label!()).toBe('文件')
+    expect(file.label!()).toBe('File')
     expect(file.available(target)).toBe(false)
     expect(file.available({ sessionId: 'missing' as SessionId })).toBe(false)
     if (file.ui.kind !== 'action') throw new Error('File must be an action')
@@ -566,7 +563,7 @@ describe('Conversation inject API', () => {
     const browser = await bench()
     const folder = new File([], 'project')
     expect(browser.composerApi(ROOT).addFiles?.([folder], new Set([folder])))
-      .toBe('只有桌面端支持添加文件夹，浏览器里请添加单个文件')
+      .toBe('Folders can only be added in the desktop app; add individual files in the browser')
     expect(browser.inputApi(ROOT).state.getSnapshot().attachmentIds).toEqual([])
     await browser.runtime.dispose()
 
@@ -588,7 +585,7 @@ describe('Conversation inject API', () => {
       // A directory the shell cannot name is refused even with the bridge present.
       const nameless = new File([], 'nameless')
       expect(composer.addFiles?.([nameless], new Set([nameless])))
-        .toBe('无法获取文件夹路径，请重新拖入')
+        .toBe('Could not obtain the folder path; drag it in again')
       await desktop.runtime.dispose()
     } finally {
       vi.unstubAllGlobals()
@@ -603,7 +600,7 @@ describe('Conversation inject API', () => {
     const composer = b.composerApi(ROOT)
     const editor = composer.keyboard!.editor
     const { state, actions } = b.inputApi(ROOT)
-    actions.setDraft('读取')
+    actions.setDraft('ab')
     editor.update(() => {
       const text = $getRoot().getAllTextNodes()[0]
       if (text === undefined || !$isTextNode(text)) throw new Error('expected text selection')
@@ -625,7 +622,7 @@ describe('Conversation inject API', () => {
     } })
     editor.update(() => { editor.dispatchCommand(PASTE_COMMAND, event) }, { discrete: true })
     // The Session works in `/proj`; each path still stays absolute, so it names the same file after the Session moves.
-    expect(state.getSnapshot().draft).toBe('读取 @/proj/a.txt @"/proj/my project/" @/proj/b.txt ')
+    expect(state.getSnapshot().draft).toBe('ab @/proj/a.txt @"/proj/my project/" @/proj/b.txt ')
     const renderText = createUserTextFixture()
     const view = render(<div>{renderText({ text: state.getSnapshot().draft, facts: {} })}</div>)
     expect(view.container.querySelector('[data-ref-chip="folder"]')?.textContent).toBe('my project')
@@ -641,7 +638,7 @@ describe('Conversation inject API', () => {
     actions.setDraft('keep this text')
     for (const name of ['bad"name', 'bad\nname']) {
       const files = [new File([], 'good.txt'), new File([], name)]
-      expect(b.composerApi(ROOT).addFiles?.(files)).toBe('路径含有无法引用的字符，请改名后再试')
+      expect(b.composerApi(ROOT).addFiles?.(files)).toBe('The path contains characters a reference cannot carry; rename it and try again')
       expect(state.getSnapshot().draft).toBe('keep this text')
       expect(state.getSnapshot().attachmentIds).toEqual([])
       expect(b.rootUpload).not.toHaveBeenCalled()

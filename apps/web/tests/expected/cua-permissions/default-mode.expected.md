@@ -1,4 +1,4 @@
-- group "新会话默认模式":
-  - strong: 新会话默认模式
-  - paragraph: 标准、创造和 PTC 模式均可使用 Computer Use。在此选择 PTC，可将其设为新会话的默认模式
-  - button "设为 PTC"
+- group "Default mode for new sessions":
+  - strong: Default mode for new sessions
+  - paragraph: Computer use is available in Standard, Creator, and PTC modes. Choose PTC here to make it the default for new sessions.
+  - button "Set to PTC"

@@ -66,7 +66,6 @@ export { syncedConfig } from './synced-config.ts'
 export { makeTranslate } from './translate.ts'
 export { allowAllAccess, allowAllAccessPlugin, StaticRemoteAccess, staticAccessPlugin } from './access.ts'
 export type { AccessStandardProps, StaticAccessPlugin } from './access.ts'
-export { usePinnedBrowserLanguages } from './locale-env.ts'
 
 /**
  * Bind an observable source to the production renderer's selector hook.

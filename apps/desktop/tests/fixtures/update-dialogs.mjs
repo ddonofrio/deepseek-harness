@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, nativeTheme, protocol } from 'electron'
 import { DesktopUpdateDialog } from '../../lib/types/update-dialog.js'
 import { DesktopBackgroundNotice } from '../../lib/types/background-notice.js'
-import { desktopUpdateReadyConfirmation, resolveDesktopLocale } from '../../lib/types/locale.js'
+import { desktopUpdateReadyConfirmation, DESKTOP_LOCALE } from '../../lib/types/locale.js'
 
 async function rendered(window) {
   await window.webContents.executeJavaScript(`new Promise((resolve, reject) => {
@@ -23,7 +23,7 @@ async function rendered(window) {
 export async function qualifyUpdateDialogs(root, fixture) {
   const theme = nativeTheme.themeSource
   nativeTheme.themeSource = 'light'
-  const locale = resolveDesktopLocale('zh-CN')
+  const locale = DESKTOP_LOCALE
   const messages = locale.messages
   const screenshots = []
   protocol.handle('dsh-app', async request => {

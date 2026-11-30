@@ -16,7 +16,7 @@ import { apply as applyLocale, inject as localeInject } from '@deepseek-ai/dsh-c
 import { apply, inject } from '../src/client/index.ts'
 import type { JobsRunningIndicatorInjected, JobsSectionInjected } from '../src/client/JobsSection.tsx'
 import { apply as applyNode } from '../src/index.ts'
-import { en, NS, zh } from '../src/client/locales.ts'
+import { en, NS } from '../src/client/locales.ts'
 
 /** Slot ledger reader: entry ids currently registered in the Session panel section list. */
 function sectionEntryIds(ctx: Context): (string | undefined)[] {
@@ -66,10 +66,6 @@ async function bench(): Promise<{ ctx: Context; fiber: ReturnType<Context['plugi
   ctx.provide('remote', { $on: () => () => {} } as never)
   ctx.provide('configForms', { developerTools: { enabled: createSnapshotStore(true) }, get: () => stubConfigForm().scope } as never)
   await ctx.plugin({ inject: localeInject, apply: applyLocale }).await()
-  // These specs assert the shipped Chinese copy. There is no jsdom `window` in
-  // this lane, so browser-language detection never runs and the locale comes
-  // from FALLBACK_LOCALE (en): state the asserted locale explicitly.
-  ctx.locale.setLocale('zh')
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   return { ctx, fiber }
@@ -110,7 +106,7 @@ describe('ui-jobs browser half', () => {
     expect(sectionEntryIds(ctx)).toContain('background-jobs')
     const entry = ctx.slots.entries('conversation.session.panel.section').find(candidate => candidate.options.id === 'background-jobs')
     expect(entry?.options.order).toBe(300)
-    expect(resolveSlotLabel(entry?.options.label)).toBe(zh['list.aria'])
+    expect(resolveSlotLabel(entry?.options.label)).toBe(en['list.aria'])
     const dot = ctx.slots.entries('conversation.session.panel.indicator')[0]
     expect(dot).toMatchObject({ options: { id: 'background-jobs.running', order: 20 } })
     const face = dot?.inject as (() => JobsRunningIndicatorInjected) | undefined
@@ -121,20 +117,14 @@ describe('ui-jobs browser half', () => {
     expect(ctx.slots.entries('conversation.session.panel.indicator')).toHaveLength(0)
   })
 
-  it('registers both dictionaries under its own namespace and releases them with the fiber', async () => {
+  it('registers its dictionary under its own namespace and releases it with the fiber', async () => {
     const { ctx, fiber } = await bench()
     const translate = ctx.locale.bind(NS)
-    expect(translate('list.aria')).toBe(zh['list.aria'])
-    ctx.locale.setLocale('en')
     expect(translate('list.aria')).toBe(en['list.aria'])
 
     // Withdrawn dictionaries leave the key unresolved rather than translated.
     await fiber.dispose()
     expect(translate('list.aria')).not.toBe(en['list.aria'])
-  })
-
-  it('keeps the English dictionary key-identical to the Chinese source of truth', () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort())
   })
 })
 

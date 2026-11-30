@@ -7,7 +7,7 @@ import type { ChatNode } from '../src/client/contract/chat-nodes.ts'
 import { TurnTriggerNodeView } from '../src/client/chat/TurnTriggerNodeView.tsx'
 import { turnTriggerDetails } from '../src/client/chat/turn-trigger.ts'
 import { contextForm, contextProducer } from '../src/client/conversation-nodes/event-projection.ts'
-import { en, zh } from '../src/client/locale.ts'
+import { en } from '../src/client/locale.ts'
 
 afterEach(cleanup)
 
@@ -24,15 +24,12 @@ function trigger(source: unknown): ChatNode<'turn-trigger'> {
 }
 
 describe('Turn trigger notices', () => {
-  it.each([
-    [en, 'Requested to continue generation'],
-    [zh, '已请求继续生成'],
-  ])('shows an empty retry as a compact continuation receipt', (locale, title) => {
+  it('shows an empty retry as a compact continuation receipt', () => {
     const node = trigger({ kind: 'retry' })
     node.data.content = []
     expect(turnTriggerDetails(node.data)).toEqual({ title: 'message.continuation.requested', icon: 'continue', compact: true })
-    const view = render(<TurnTriggerNodeView node={node} t={makeTranslate(locale)} />)
-    expect(view.getByText(title)).toBeDefined()
+    const view = render(<TurnTriggerNodeView node={node} t={makeTranslate(en)} />)
+    expect(view.getByText('Requested to continue generation')).toBeDefined()
     expect(view.queryByRole('button')).toBeNull()
     expect(view.container.querySelector('[data-generation-continuation] svg')).not.toBeNull()
     expect(view.container.querySelector('time')).toBeNull()
@@ -61,26 +58,20 @@ describe('Turn trigger notices', () => {
     expect(view.container.querySelector('time')?.dateTime).toBe('2023-11-14T22:13:20.000Z')
   })
 
-  it.each([
-    [en, 'Task message received'],
-    [zh, '收到任务消息'],
-  ])('presents Team relays as Agent messages while retaining the sender name', (locale, title) => {
+  it('presents Team relays as Agent messages while retaining the sender name', () => {
     const node = trigger({ kind: 'agent-message', form: 'relay', senderSessionId: 'sender' })
     node.data.content = [{ type: 'text', text: 'Team message from reviewer-2:' }, { type: 'text', text: 'Ready.' }]
     expect(turnTriggerDetails(node.data)).toEqual({ title: 'message.trigger.agent', icon: 'agent' })
-    const view = render(<TurnTriggerNodeView node={node} t={makeTranslate(locale)} />)
-    expect(view.getByRole('button').textContent).toContain(title)
+    const view = render(<TurnTriggerNodeView node={node} t={makeTranslate(en)} />)
+    expect(view.getByRole('button').textContent).toContain('Task message received')
     fireEvent.click(view.getByRole('button'))
     expect(view.container.querySelector('[data-context-text]')?.textContent).toContain('Team message from reviewer-2:')
   })
 
-  it.each([
-    { locale: en, title: 'Automation task' },
-    { locale: zh, title: '自动化任务' },
-  ])('uses the automation task label $title and shared clock', ({ locale, title }) => {
+  it('uses the automation task label and shared clock', () => {
     const node = trigger({ kind: 'schedule' })
-    const view = render(<TurnTriggerNodeView node={node} t={makeTranslate(locale)} />)
-    expect(view.getByRole('button').textContent).toContain(title)
+    const view = render(<TurnTriggerNodeView node={node} t={makeTranslate(en)} />)
+    expect(view.getByRole('button').textContent).toContain('Automation task')
     const reference = render(<IconClockOutlineRegular size={14} />)
     expect(view.getByRole('button').querySelector('svg')?.outerHTML)
       .toBe(reference.container.querySelector('svg')?.outerHTML)
@@ -88,13 +79,13 @@ describe('Turn trigger notices', () => {
   })
 
   it.each([
-    ['completed', 'Subagent run completed', '子智能体已完成任务'],
-    ['aborted', 'Subagent run stopped', '子智能体任务已停止'],
-    ['error', 'Subagent run failed', '子智能体执行失败'],
-    ['max-tokens', 'Subagent reached the token limit', '子智能体已达 token 上限'],
-    ['refusal', 'Subagent declined the task', '子智能体拒绝执行'],
-    ['backend-specific', 'Subagent run ended unexpectedly', '子智能体异常结束'],
-  ])('presents only the recorded %s outcome in both locales', (stopReason, english, chinese) => {
+    ['completed', 'Subagent run completed'],
+    ['aborted', 'Subagent run stopped'],
+    ['error', 'Subagent run failed'],
+    ['max-tokens', 'Subagent reached the token limit'],
+    ['refusal', 'Subagent declined the task'],
+    ['backend-specific', 'Subagent run ended unexpectedly'],
+  ])('presents only the recorded %s outcome', (stopReason, english) => {
     const source = { kind: 'subagent-settled', stopReason, senderSessionId: 'child-1' }
     const node = trigger(source)
     const view = render(<TurnTriggerNodeView node={node} t={makeTranslate(en)} />)
@@ -103,9 +94,6 @@ describe('Turn trigger notices', () => {
     const reference = render(<IconUsersOutlineRegular size={14} />)
     expect(view.getByRole('button').querySelector('svg')?.outerHTML)
       .toBe(reference.container.querySelector('svg')?.outerHTML)
-    view.rerender(<TurnTriggerNodeView node={node} t={makeTranslate(zh)} />)
-    expect(view.getByRole('button').textContent).toContain(chinese)
-    expect(view.getByRole('button').textContent).not.toContain(' · ')
     fireEvent.click(view.getByRole('button'))
     expect(view.container.querySelector('[data-context-text]')?.textContent)
       .toBe('Recorded notification\nwith its original body.')

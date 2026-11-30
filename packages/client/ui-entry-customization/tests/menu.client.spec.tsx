@@ -150,7 +150,6 @@ function Frame({ renderSlot }: PropsRenderSlots<Seats>) {
 }
 
 async function bench(
-  language: 'en' | 'zh' = 'en',
   { analytics = true, navigation = true }: { analytics?: boolean; navigation?: boolean } = {},
 ) {
   const runtime = await SlotTestRuntime.create()
@@ -160,7 +159,6 @@ async function bench(
     inject: ['slots'],
     apply(ctx: Context) {
       const locale = new LocaleRuntime(ctx)
-      locale.setLocale(language)
       ctx.provide('locale', locale)
       ctx.slots.installLocale(locale)
       if (navigation) ctx.provide('pluginNavigation', { openList } as never)
@@ -180,7 +178,7 @@ async function bench(
 
 describe('More menu registrations', () => {
   it('shows plugin discovery only while the Plugins page navigation is present', async () => {
-    const b = await bench('en', { navigation: false })
+    const b = await bench({ navigation: false })
     const sidebar = () => within(b.view.getByRole('menu', { name: 'sidebar.panellist.actions' }))
     expect(sidebar().queryByRole('menuitem', { name: 'Browse other plugins' })).toBeNull()
     expect(sidebar().getByRole('menuitem', { name: 'Create your plugin' })).toBeTruthy()
@@ -219,16 +217,13 @@ describe('More menu registrations', () => {
   })
 
   it.each([
-    ['en', 'sidebar.panellist.actions', 'Create a DSH plugin with a left sidebar entry.'],
-    ['en', 'conversation.session.header.views.actions', 'Create a DSH conversation view plugin.'],
-    ['en', 'sidebar.right.tab.guide.actions', 'Create a DSH plugin with a right sidebar entry.'],
-    ['zh', 'sidebar.panellist.actions', '创建一个带左侧栏入口的 DSH 插件。'],
-    ['zh', 'conversation.session.header.views.actions', '创建一个 DSH 会话视图插件。'],
-    ['zh', 'sidebar.right.tab.guide.actions', '创建一个带右侧栏入口的 DSH 插件。'],
-  ] as const)('starts an unsent %s Creator draft from %s', async (language, seat, prompt) => {
-    const b = await bench(language)
+    ['sidebar.panellist.actions', 'Create a DSH plugin with a left sidebar entry.'],
+    ['conversation.session.header.views.actions', 'Create a DSH conversation view plugin.'],
+    ['sidebar.right.tab.guide.actions', 'Create a DSH plugin with a right sidebar entry.'],
+  ] as const)('starts an unsent Creator draft from %s', async (seat, prompt) => {
+    const b = await bench()
     fireEvent.click(within(b.view.getByRole('menu', { name: seat }))
-      .getByRole('menuitem', { name: language === 'zh' ? '创建你的插件' : 'Create your plugin' }))
+      .getByRole('menuitem', { name: 'Create your plugin' }))
     expect(b.startSession).toHaveBeenCalledExactlyOnceWith(undefined, {
       agentPreset: 'cordis', prompt, whenDraftExists: 'append',
     })
@@ -251,7 +246,7 @@ describe('More menu registrations', () => {
   })
 
   it('keeps both footer actions working without the analytics service', async () => {
-    const b = await bench('en', { analytics: false })
+    const b = await bench({ analytics: false })
     const menu = within(b.view.getByRole('menu', { name: 'sidebar.right.tab.guide.actions' }))
     fireEvent.click(menu.getByRole('menuitem', { name: 'Browse other plugins' }))
     fireEvent.click(menu.getByRole('menuitem', { name: 'Create your plugin' }))

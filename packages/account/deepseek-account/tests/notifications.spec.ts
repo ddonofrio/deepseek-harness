@@ -547,12 +547,12 @@ it('reads localized content of a consumed notification without listing or acknow
   const f = await fixture()
   await f.grant('test-account-token')
   f.notifications([])
-  f.content(wire(ORDER, { title: '产品公告', body: '新功能已上线', actions: [
-    { label: '知道了', style: 'secondary', target: { type: 'dismiss' } },
+  f.content(wire(ORDER, { title: 'Product announcement', body: 'A new feature is now live', actions: [
+    { label: 'Got it', style: 'secondary', target: { type: 'dismiss' } },
   ] }))
   const content = await f.account.getNotificationContent(ORDER as AccountNotificationId, clientMetadata('zh'))
-  expect(content).toMatchObject({ id: ORDER, title: '产品公告', body: '新功能已上线',
-    actions: [{ label: '知道了', style: 'secondary', target: { type: 'dismiss' } }] })
+  expect(content).toMatchObject({ id: ORDER, title: 'Product announcement', body: 'A new feature is now live',
+    actions: [{ label: 'Got it', style: 'secondary', target: { type: 'dismiss' } }] })
   expect(f.requests.map(request => request.url)).toEqual([
     `/api/v0/users/notifications/content?id=${ORDER}`,
   ])

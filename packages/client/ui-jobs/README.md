@@ -54,7 +54,7 @@ One `conversation.session.panel.section` registration renders the section body; 
 | [`src/client/JobsSection.tsx`](src/client/JobsSection.tsx) | The section: live and settled rows, durations, the stop control, output panels |
 | [`src/client/jobs-store.ts`](src/client/jobs-store.ts) | Per-Session store of cleared rows |
 | [`src/client/index.ts`](src/client/index.ts) | Session panel section registration and the dictionaries |
-| [`src/client/locales.ts`](src/client/locales.ts) | The `job` namespace copy (zh source of truth) |
+| [`src/client/locales.ts`](src/client/locales.ts) | The `job` namespace copy (English) |
 
 Background-job rows use the standard menu item radius from the [nested geometry rules](../../../docs/ui-radius.md#nested-hover); controls inside a filled running row retain compact corners.
 

@@ -5,7 +5,7 @@ describe('bundleTitleMap', () => {
   it('maps a component row to its bundle identity and marks profile bundles as core', () => {
     const bundles: BundleTitleBundle[] = [
       { name: '@deepseek-ai/dsh-base', meta: { title: 'DSH' }, rows: [{ moduleName: '@fixture/base-component' }] },
-      { name: '@fixture/forge-bundle', meta: { title: { zh: '变更请求与工作树', en: 'Change requests' } },
+      { name: '@fixture/forge-bundle', meta: { title: { en: 'Change requests' } },
         rows: [{ moduleName: '@deepseek-ai/dsh-experimental-client-ui-forge' }] },
     ]
     const titles = bundleTitleMap(bundles)
@@ -17,7 +17,7 @@ describe('bundleTitleMap', () => {
     expect(titles.get('@deepseek-ai/dsh-experimental-client-ui-forge')).toEqual({
       name: '@fixture/forge-bundle',
       core: false,
-      titles: { zh: '变更请求与工作树', en: 'Change requests' },
+      titles: { en: 'Change requests' },
     })
   })
 
@@ -43,8 +43,8 @@ describe('bundleTitleMap', () => {
 
   it('keeps only the non-empty string entries of a localized title and drops one left with none', () => {
     const titles = bundleTitleMap([
-      { name: '@fixture/mixed-title', meta: { title: { en: 'Mixed', zh: '' } }, rows: [{ moduleName: '@fixture/mixed' }] },
-      { name: '@fixture/unusable-title', meta: { title: { zh: 3 } }, rows: [{ moduleName: '@fixture/unusable' }] },
+      { name: '@fixture/mixed-title', meta: { title: { en: 'Mixed', 'en-XA': '' } }, rows: [{ moduleName: '@fixture/mixed' }] },
+      { name: '@fixture/unusable-title', meta: { title: { 'en-XA': 3 } }, rows: [{ moduleName: '@fixture/unusable' }] },
     ])
     expect(titles.get('@fixture/mixed')).toEqual({
       name: '@fixture/mixed-title',

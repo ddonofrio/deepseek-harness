@@ -22,7 +22,7 @@ export const inject = ['mcpManager', 'systemPrompt']
 // a fixed credential key lets a reinstalled plugin reuse its saved grant.
 const SERVER_NAME = 'linear'
 const CREDENTIAL_KEY = 'mcp-client/linear'
-const GUIDANCE = 'Tools named `mcp__linear__*` come from the Linear plugin. In user-facing replies, call it the Linear plugin (Linear 插件 in Chinese), not MCP.'
+const GUIDANCE = 'Tools named `mcp__linear__*` come from the Linear plugin. In user-facing replies, call it the Linear plugin, not MCP.'
   + ' If no `mcp__linear__*` tool appears in your tool list, Linear is not connected yet; ask the user to connect it on the Linear plugin page in Plugins.'
 
 /** Linear MCP endpoint and tool loading for the managed server entry. */

@@ -11,7 +11,7 @@ const APP = 'cli_a' as FeishuAppId
 const STATUS = 'auth status --verify --json'
 const NOT_CONFIGURED: CliReply = { exitCode: 3, stderr: JSON.stringify({ ok: false, error: { type: 'config', subtype: 'not_configured', message: 'not configured' } }) }
 const status = (user: Record<string, unknown>): CliReply => ({ stdout: JSON.stringify({ appId: APP, identities: { user } }) })
-const CONNECTED = status({ status: 'ready', available: true, verified: true, userName: '张三', openId: 'ou_1' })
+const CONNECTED = status({ status: 'ready', available: true, verified: true, userName: 'Zhang San', openId: 'ou_1' })
 const SIGNED_OUT = status({ status: 'missing', available: false })
 const LOGIN_LINK = JSON.stringify({ event: 'device_authorization', verification_uri_complete: 'https://accounts.feishu.cn/oauth/device?code=1' })
 const login = (missing: string[] = [], openId = 'ou_1') => JSON.stringify({ event: 'authorization_complete', user_open_id: openId, missing })
@@ -61,7 +61,7 @@ describe('Feishu account operations', () => {
 
   it.each<[string, CliReply, FeishuState['account']]>([
     ['no app', NOT_CONFIGURED, { state: 'unconfigured' }],
-    ['a verified user', CONNECTED, { state: 'connected', appId: APP, userName: '张三' }],
+    ['a verified user', CONNECTED, { state: 'connected', appId: APP, userName: 'Zhang San' }],
     ['a verified user without a name', status({ status: 'ready', available: true, verified: true }), { state: 'connected', appId: APP }],
     ['a missing user', SIGNED_OUT, { state: 'signed-out', appId: APP }],
     ['an expired user', status({ status: 'needs_refresh', available: true, verified: false }), { state: 'signed-out', appId: APP }],
@@ -149,7 +149,7 @@ describe('Feishu account operations', () => {
     authorizing.reply({ stdout: login(['im:message']) + '\n', exitCode: 3 })
 
     expect(await settled(id)).toEqual({
-      account: { state: 'connected', appId: APP, userName: '张三' },
+      account: { state: 'connected', appId: APP, userName: 'Zhang San' },
       result: { id, kind: 'sign-in', outcome: 'succeeded' },
     })
     expect(commands()).toEqual(['auth login --json', STATUS])

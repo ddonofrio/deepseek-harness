@@ -125,7 +125,7 @@ it('shows one tag and one notice entry for the page and each bundle\'s section a
   expect(faceOf(badge).hooks.connectorAccounts).toBe(face.hooks.connectorAccounts)
   expect(faceOf(toast).hooks.connectorAccounts).toBe(face.hooks.connectorAccounts)
   expect([...face.hooks.connectorAccounts.getSnapshot().accounts.keys()]).toEqual([FIXTURE, OTHER, 'mcp:custom'])
-  expect(face.resolveText({ en: 'Connected', zh: '已连接' })).toBe('Connected')
+  expect(face.resolveText({ en: 'Connected', 'en-XA': '[!! Connected !!]' })).toBe('Connected')
   expect(await face.start(FIXTURE, 'connect')).toEqual({ ok: true, value: OP })
   expect(b.start).toHaveBeenCalledWith(FIXTURE, 'connect')
   expect(await face.cancel(FIXTURE, OP)).toEqual({ ok: true, value: undefined })

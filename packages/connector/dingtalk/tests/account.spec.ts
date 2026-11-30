@@ -18,11 +18,11 @@ const LOGIN_LINK = 'https://login.dingtalk.com/oauth2/auth?client_id=fixture-cli
 const CONFIG = { releaseUrls: ['https://releases.invalid/download'], releaseTimeoutMs: 5_000 }
 
 const status = (fields: Record<string, unknown>): CliReply => ({ stdout: `${JSON.stringify({ success: true, ...fields }, null, 2)}\n` })
-const CONNECTED = status({ authenticated: true, user_name: '测试用户', corp_name: '测试组织', corp_id: 'corp-fixture', user_id: 'user-fixture' })
+const CONNECTED = status({ authenticated: true, user_name: 'Test User', corp_name: 'Test Org', corp_id: 'corp-fixture', user_id: 'user-fixture' })
 const NAMELESS = status({ authenticated: true })
-const SIGNED_OUT = status({ authenticated: false, message: '未登录' })
-const EXPIRED = status({ authenticated: false, reason: 'token_refresh_failed', message: 'Token 刷新失败' })
-const UNVERIFIED = status({ authenticated: false, reason: 'keychain_unavailable', message: '系统钥匙串不可用' })
+const SIGNED_OUT = status({ authenticated: false, message: 'Not signed in' })
+const EXPIRED = status({ authenticated: false, reason: 'token_refresh_failed', message: 'Token refresh failed' })
+const UNVERIFIED = status({ authenticated: false, reason: 'keychain_unavailable', message: 'System keychain unavailable' })
 
 type Script = (process: ScriptedProcess) => void
 
@@ -97,7 +97,7 @@ describe('DingTalk account operations', () => {
   })
 
   it.each<[string, CliReply, DingtalkState['account']]>([
-    ['a signed-in user with names', CONNECTED, { state: 'connected', userName: '测试用户', corpName: '测试组织' }],
+    ['a signed-in user with names', CONNECTED, { state: 'connected', userName: 'Test User', corpName: 'Test Org' }],
     ['a signed-in user without names', NAMELESS, { state: 'connected' }],
     ['no sign-in', SIGNED_OUT, { state: 'signed-out' }],
     ['a sign-in whose refresh failed', EXPIRED, { state: 'signed-out' }],
@@ -113,7 +113,7 @@ describe('DingTalk account operations', () => {
 
   it.each<[string, CliReply]>([
     ['a failed status command', { exitCode: 1, stderr: '{"error":{"message":"internal"}}' }],
-    ['a status that is not JSON', { stdout: '状态:          未登录\n' }],
+    ['a status that is not JSON', { stdout: 'Status:          not signed in\n' }],
     ['a status without the authenticated field', status({ message: 'unexpected' })],
   ])('keeps the previous account and reports only the command and exit code on %s', async (_name, reply) => {
     script[STATUS] = [SIGNED_OUT, reply]
@@ -179,21 +179,21 @@ describe('DingTalk account operations', () => {
     expect(account.snapshot().operation).toEqual({ id, kind: 'sign-in', phase: 'authorizing', cancellable: true })
     const authorizing = await login.promise
     authorizing.write('stdout', `  ${LOGIN_LINK}\n`)
-    authorizing.write('stderr', '\n🔐 登录钉钉\n\n请在浏览器中完成扫码授权。\n如果浏览器未自动打开，请手动访问:\n')
+    authorizing.write('stderr', '\n🔐 Sign in to DingTalk\n\nComplete the QR code authorization in your browser.\nIf the browser did not open automatically, visit:\n')
     authorizing.write('stderr', '  http://login.dingtalk.com/oauth2/auth?state=insecure\n  https://evil.example/oauth2/auth\n')
-    authorizing.write('stderr', `  ${LOGIN_LINK}\n\n⏳ 等待授权中...\n`)
+    authorizing.write('stderr', `  ${LOGIN_LINK}\n\n⏳ Waiting for authorization...\n`)
     await vi.waitFor(() => { expect(account.snapshot().operation).toMatchObject({ phase: 'authorizing', authorizationUrl: LOGIN_LINK }) })
-    authorizing.reply({ stdout: '{"success": true, "message": "登录成功", "user_name": "测试用户"}\n' })
+    authorizing.reply({ stdout: '{"success": true, "message": "Signed in", "user_name": "Test User"}\n' })
 
     expect(await settled(id)).toEqual({
-      account: { state: 'connected', userName: '测试用户', corpName: '测试组织' }, result: { id, kind: 'sign-in', outcome: 'succeeded' },
+      account: { state: 'connected', userName: 'Test User', corpName: 'Test Org' }, result: { id, kind: 'sign-in', outcome: 'succeeded' },
     })
     expect(commands()).toEqual([STATUS, LOGIN, STATUS])
     expect(errors()).toEqual([])
   })
 
   it.each<[string, CliReply[], NonNullable<DingtalkState['result']>['failure']]>([
-    ['a failed sign-in', [{ exitCode: 2, stderr: `  ${LOGIN_LINK}\n{"error":{"message":"该组织尚未开启CLI数据访问权限"}}\n` }], { command: 'auth-login', exitCode: 2 }],
+    ['a failed sign-in', [{ exitCode: 2, stderr: `  ${LOGIN_LINK}\n{"error":{"message":"This organization has not enabled CLI data access"}}\n` }], { command: 'auth-login', exitCode: 2 }],
     ['a sign-in that left no account', [{}], { command: 'auth-status', exitCode: 0 }],
   ])('fails on %s without exposing CLI output', async (_name, login, failure) => {
     script[STATUS] = [SIGNED_OUT]
@@ -230,7 +230,7 @@ describe('DingTalk account operations', () => {
     const signingOut = await logout.promise
     expect(account.snapshot().operation).toEqual({ id, kind: 'sign-out', phase: 'signing-out', cancellable: false })
     await account.cancel(id)
-    signingOut.reply({ stdout: '[OK] 已清除认证信息\n' })
+    signingOut.reply({ stdout: '[OK] Credentials cleared\n' })
 
     expect(await settled(id)).toEqual({ account: { state: 'signed-out' }, result: { id, kind: 'sign-out', outcome: 'succeeded' } })
     expect(commands()).toEqual([STATUS, LOGOUT, STATUS])

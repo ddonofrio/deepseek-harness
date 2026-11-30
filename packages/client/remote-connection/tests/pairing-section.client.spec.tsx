@@ -9,7 +9,7 @@ import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { PairingDecisionResult, PairingRequestId, PairingRequestsValue } from '../src/types.ts'
 import { PairingApproval } from '../src/client/pairing-approval.ts'
 import { PairingRequests, PairingToast } from '../src/client/PairingRequests.tsx'
-import { en, zh, ja, es, fr, de, ru, pt } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
@@ -62,20 +62,20 @@ it('shows the code and source IP, then announces the decision after Settings clo
   } finally { pending.resolve({ ok: true, value: 'unavailable' }); approval.dispose() }
 })
 
-it.each(Object.entries({ en, zh, ja, es, fr, de, ru, pt }))('labels the source IP in %s and renders unknown or the full IPv6 address', (_language, dictionary) => {
+it('labels the source IP and renders unknown or the full IPv6 address', () => {
   const { props, approval, snapshot, value, useResource } = fixture(null)
   const ipv6 = '2001:0db8:1234:5678:90ab:cdef:1234:5678'
   try {
-    const view = render(<PairingRequests {...props} t={makeTranslate(dictionary)} />)
-    expect(screen.getByText(dictionary['pairing.sourceIp'])).toBeTruthy()
-    expect(screen.getByText(dictionary['pairing.sourceIpUnknown'])).toBeTruthy()
+    const view = render(<PairingRequests {...props} t={makeTranslate(en)} />)
+    expect(screen.getByText(en['pairing.sourceIp'])).toBeTruthy()
+    expect(screen.getByText(en['pairing.sourceIpUnknown'])).toBeTruthy()
     expect(screen.queryByText('https://host.example')).toBeNull()
     useResource.mockReturnValue({
       ...snapshot, value: { ...value, requests: value.requests.map(row => ({ ...row, sourceIp: ipv6 })) },
     })
-    view.rerender(<PairingRequests {...props} t={makeTranslate(dictionary)} />)
+    view.rerender(<PairingRequests {...props} t={makeTranslate(en)} />)
     expect(screen.getByText(ipv6, { exact: true })).toBeTruthy()
-    expect(screen.queryByText(dictionary['pairing.sourceIpUnknown'])).toBeNull()
+    expect(screen.queryByText(en['pairing.sourceIpUnknown'])).toBeNull()
     expect(screen.queryByText('https://host.example')).toBeNull()
   } finally { approval.dispose() }
 })
@@ -140,15 +140,15 @@ it('shows only pairing instructions once an empty list loads', () => {
     expect(screen.getByRole('status', { name: en['pairing.loading'] })).toBeTruthy()
     expect(screen.queryByText(en['pairing.permission'])).toBeNull()
     useResource.mockReturnValue({ ...snapshot, value: { requests: [], pollIntervalMs: 1000 } })
-    view.rerender(<PairingRequests {...props} t={makeTranslate(zh)} />)
-    expect(screen.getByRole('heading', { level: 3, name: zh['pairing.title'] })).toBeTruthy()
-    expect(screen.getByText(zh['pairing.description'])).toBeTruthy()
+    view.rerender(<PairingRequests {...props} t={makeTranslate(en)} />)
+    expect(screen.getByRole('heading', { level: 3, name: en['pairing.title'] })).toBeTruthy()
+    expect(screen.getByText(en['pairing.description'])).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByRole('note')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
     useResource.mockReturnValue({ ...snapshot, status: 'failed', value: { requests: [], pollIntervalMs: 1000 } })
-    view.rerender(<PairingRequests {...props} t={makeTranslate(zh)} />)
-    expect(screen.getByRole('alert').textContent).toBe(zh['pairing.readFailed'])
+    view.rerender(<PairingRequests {...props} t={makeTranslate(en)} />)
+    expect(screen.getByRole('alert').textContent).toBe(en['pairing.readFailed'])
     expect(screen.queryByRole('status')).toBeNull()
   } finally { approval.dispose() }
 })

@@ -27,8 +27,8 @@ const folder: ReferenceContent = {
   source: 'reference', ref: '@src/', label: 'src/', appearance: 'folder', clipboardText: '@src/',
 }
 const session: ReferenceContent = {
-  source: 'reference', ref: '@[研究记录](dsh-session:c291cmNl)', label: '研究记录', appearance: 'session',
-  clipboardText: '@[研究记录](dsh-session:c291cmNl)',
+  source: 'reference', ref: '@[Research notes](dsh-session:c291cmNl)', label: 'Research notes', appearance: 'session',
+  clipboardText: '@[Research notes](dsh-session:c291cmNl)',
 }
 
 function documentOf(...parts: readonly (string | ReferenceContent)[]): DraftSnapshot {
@@ -204,8 +204,8 @@ describe('draft document values', () => {
     const exported = snapshotDraft(input.text, input.references.map(reference => ({ ...reference, occurrenceId: 7 })), '/goal ')
     expect(exported).toEqual(input)
     expect(parseStoredDraft(JSON.parse(JSON.stringify(exported)))).toEqual(input)
-    expect(parseStoredDraft({ text: '/目标', references: [], command: { token: '/目标 ' } })).toEqual(
-      { text: '/目标', references: [], command: { token: '/目标 ' } },
+    expect(parseStoredDraft({ text: '/goal', references: [], command: { token: '/goal ' } })).toEqual(
+      { text: '/goal', references: [], command: { token: '/goal ' } },
     )
   })
 
@@ -255,7 +255,7 @@ describe('draft document values', () => {
 
 describe('draft documents in the input shell', () => {
   it('imports file, folder, session, repeated, and invalid references on the first document', () => {
-    const draft = documentOf('🙂 文件 ', file, '\n目录 ', folder, '\n会话 ', session, ' 再次 ', file, ' ', {
+    const draft = documentOf('🙂 file ', file, '\nfolder ', folder, '\nsession ', session, ' again ', file, ' ', {
       ...session, invalid: true,
     })
     const shell = makeShell()

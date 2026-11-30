@@ -27,7 +27,7 @@ import {
 import { PermissionSelect } from '../src/client/PermissionSelect.tsx'
 import type { PermissionSelectInjected } from '../src/client/PermissionSelect.tsx'
 import { apply, inject } from '../src/client/index.ts'
-import { accessEn, accessZh } from '../src/client/locales.ts'
+import { accessEn } from '../src/client/locales.ts'
 
 const sid = (k: string): SessionId => k as SessionId
 
@@ -49,7 +49,6 @@ async function bench() {
   const ctx = new Context()
   await ctx.plugin(SlotRegistry)
   const locale = new LocaleRuntime(ctx)
-  locale.setLocale('en')
   ctx.provide('locale', locale)
   const mock = RemoteMock.create().load(remoteDefaultResponses)
   onTestFinished(() => { mock.assertNoUnmatched() })
@@ -223,16 +222,6 @@ describe('ui-permission browser plugin', () => {
         confirmLabel: 'Enable Auto review',
       },
     })
-    b.locale.setLocale('zh')
-    const localized = await b.popup().options(proj, new AbortController().signal)
-    expect(localized.map(option => option.label)).toEqual(['仅可查看', '工作区内修改', '完全权限', '自动审查'])
-    expect(localized.find(option => option.id === 'danger-full-access')?.confirmation).toEqual({
-      title: '确认启用完全权限？',
-      description: accessZh['confirm.description'],
-      acknowledgeLabel: '我已了解风险，并愿意继续',
-      cancelLabel: '取消',
-      confirmLabel: '启用完全权限',
-    })
     b.setCatalog({ ...CATALOG, options: [
       { value: 'workspace-write', name: 'Project Files' },
       { value: 'danger-full-access', name: 'Operator Mode' },
@@ -302,14 +291,12 @@ describe('ui-permission browser plugin', () => {
     await vi.waitFor(() => { expect(shell.state.getSnapshot().open).toBe(false) })
   })
 
-  it('localizes the Auto description instead of displaying host English copy', async () => {
+  it('uses the dictionary Auto description instead of the host catalog copy', async () => {
     const b = await bench()
-    b.ctx.locale.setLocale('zh')
     const proj = { sessionId: sid('s1') }
     b.values.set(sid('s1'), { currentValue: 'workspace-write' })
     const options = await b.popup().options(proj, new AbortController().signal)
-    expect(options.find(option => option.id === 'auto')?.detail)
-      .toBe('无沙箱运行；每次原生工具调用和 PTC 内层调用前由同一模型进行实验性审查。')
+    expect(options.find(option => option.id === 'auto')?.detail).toBe(accessEn['auto.description'])
   })
 
   it('a pick submits the /permission line; rejection and unmatched throw', async () => {

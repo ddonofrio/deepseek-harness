@@ -14,14 +14,6 @@ window.__ModuleLoader__.load({
         constraints: 'Constraints',
         criteria: 'Success criteria',
       },
-      zh: {
-        commands: '浏览命令',
-        mentions: '引用文件或会话',
-        plan: '规划提纲',
-        goal: '目标',
-        constraints: '约束',
-        criteria: '验收标准',
-      },
     }
     const fieldStyle = {
       borderRadius: 'var(--dsw-radius-xs)',

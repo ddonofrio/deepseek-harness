@@ -1,36 +1,27 @@
 /**
- * Browser-side locale registry. Bound translation functions retain stable
- * identity for injected consumers. The plugin also registers the Language
- * preference row into the settings General section — the locale feature owns
- * its own settings surface.
+ * Browser-side locale registry. English is the only shipped locale; the
+ * typed dictionary machinery stays so every UI string goes through `t()`, and
+ * language-pack plugins may still contribute further locales through
+ * {@link LocaleRuntime.addLanguage}. Bound translation functions retain
+ * stable identity for injected consumers.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { LocalizedText } from '@deepseek-ai/dsh-package-manifest'
 import {
-  type BoundActions, type LocaleDictOf, type LocaleNamespaceMap, type Translate, type TranslateNS,
+  type LocaleDictOf, type LocaleNamespaceMap, type Translate, type TranslateNS,
 } from '@deepseek-ai/dsh-client-ui-slots'
-// Type-only: the ctx.configForms Context merge and the settings slot types.
+// Type-only: the ctx.configForms Context merge.
 // Cross-plugin collaboration goes through the service, never a value import
 // (client bundle purity gate).
 import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
-import { parseLocaleBootstrap, type LocaleBootstrap, type LocaleBridge } from './bootstrap.ts'
 // Type-only: pulls the SlotRegistry service merge (ctx.slots).
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import {
-  LOCALE_ID_PATTERN, LOCALE_IDS, LOCALE_PREFERENCE_FIELD, LOCALE_SETTINGS_NAMESPACE,
+  LOCALE_ID_PATTERN, LOCALE_PREFERENCE_FIELD, LOCALE_SETTINGS_NAMESPACE,
   type BuiltInLocaleId, type LocaleId, type LocaleSettings,
 } from '../locale-settings.ts'
-import { en, ja, es, fr, de, ru, pt, zh, type CommonKey } from '../locales/index.ts'
-import {
-  en as settingsEn, ja as settingsJa, es as settingsEs, fr as settingsFr,
-  de as settingsDe, ru as settingsRu, pt as settingsPt, zh as settingsZh, type SettingsLocaleKey,
-} from '../locales/settings.ts'
-import type { LanguageRowInjected } from './LanguageRow.tsx'
-import { LanguageRow } from './LanguageRow.tsx'
-import { createLanguageRowStore } from './settings-store.ts'
+import { en, type CommonKey } from '../locales/index.ts'
 
-export type { LanguageRowComponentProps, LanguageRowInjected } from './LanguageRow.tsx'
-export type { LanguageOptionRow, LanguageRowState } from './settings-store.ts'
 export type { CommonKey } from '../locales/index.ts'
 export type { BuiltInLocaleId, LocaleId, LocaleSettings } from '../locale-settings.ts'
 
@@ -43,8 +34,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
     /** Shared cross-feature vocabulary, consulted by the lookup chain after the entry's own namespace misses. */
     common: CommonKey
-    /** This feature's own settings-row copy (the Language row). */
-    'settings.locale': SettingsLocaleKey
   }
 }
 
@@ -61,7 +50,7 @@ export interface LanguageRegistration {
   fallback: LocaleId
 }
 
-/** One normalized selectable locale published in snapshots. */
+/** One normalized locale published in snapshots. */
 export interface LocaleDefinition {
   /** Stable id persisted by {@link LocaleRuntime.setLocale}. */
   readonly id: LocaleId
@@ -73,9 +62,9 @@ export interface LocaleDefinition {
 
 /** Immutable locale state published on every change. */
 export interface LocaleSnapshot {
-  /** Active locale id. */
+  /** Active locale id (`en` unless a language pack is selected). */
   active: LocaleId
-  /** Selectable locales in display order. */
+  /** Registered locales in registration order (English first). */
   locales: readonly LocaleDefinition[]
   /** Monotonic change counter (registry or active changes). */
   revision: number
@@ -99,30 +88,19 @@ declare module '@deepseek-ai/cordis' {
 }
 
 /**
- * English is both the locale the UI opens in when the browser names no registered
- * language (and for non-browser runs), and the dictionary consulted after the
- * active locale misses a key. One constant serves both because the shipped
- * `zh`/`en` dictionaries carry identical key sets, so neither direction can
- * leave a key unresolved; the residual case points at English rather than
- * zh because a browser naming no registered language is the reader least
- * likely to read Chinese.
+ * English is both the locale the UI opens in and the dictionary consulted
+ * after the active locale misses a key: it is the only shipped locale and the
+ * terminus of every language pack's fallback chain.
  */
 export const FALLBACK_LOCALE: BuiltInLocaleId = 'en'
 
 /** Shared namespace for shell-level texts. */
 export const COMMON_NS = 'common'
 
-/** Namespace owning this feature's settings-row copy. */
-export const SETTINGS_NS = 'settings.locale'
-
-/** The baseline locales required by typed dictionary registrations. */
-const BUILT_IN_LOCALE_METADATA = {
-  zh: { label: '中文', fallback: 'en' },
-  en: { label: 'English' },
-} as const satisfies Record<BuiltInLocaleId, Omit<LocaleDefinition, 'id'>>
-const BUILT_IN_LOCALES: readonly LocaleDefinition[] = Object.freeze(
-  LOCALE_IDS.map(id => Object.freeze({ id, ...BUILT_IN_LOCALE_METADATA[id] })),
-)
+/** The shipped locale definition. */
+const BUILT_IN_LOCALES: readonly LocaleDefinition[] = Object.freeze([
+  Object.freeze({ id: FALLBACK_LOCALE, label: 'English' }),
+])
 
 /** Case-insensitive key for BCP 47-style ids. */
 function localeKey(value: string): string {
@@ -142,26 +120,27 @@ function normalizeLanguage(input: LanguageRegistration): Readonly<LanguageRegist
 }
 
 /**
- * Point `<html lang>` at the active locale, keeping the served document in
- * sync with locale snapshot changes.
- * @param snapshot - current locale state, including the active definition.
+ * Point `<html lang>` at the active locale (`en` unless a language pack is
+ * selected), keeping the served document in sync with locale snapshot changes.
+ * @param snapshot - current locale state.
  */
 function syncDocumentLanguage(snapshot: LocaleSnapshot): void {
   // Non-browser runs (node boots of the client tree) have no document.
   if (typeof document === 'undefined') return
-  const language = snapshot.active === 'zh' ? 'zh-CN' : snapshot.active
-  if (document.documentElement.lang !== language) document.documentElement.lang = language
+  if (document.documentElement.lang !== snapshot.active) document.documentElement.lang = snapshot.active
 }
 
 /**
  * Dictionary registry plus locale preference. Lookup walks the active
  * language's declared fallback chain in the entry namespace, then repeats it
- * in the shared common namespace before showing the key itself. Reads go
- * through {@link getLocale}; preferences change only through
- * {@link setLocale}, while language packs extend the catalog through
- * {@link addLanguage}. Continuous sync uses the `locale/change` event or
- * the LocaleFace getSnapshot/subscribe pair installed through
- * `ctx.slots.installLocale`.
+ * in the shared common namespace before showing the key itself. With no
+ * language pack installed the chain is just `en`. Reads go through
+ * {@link getLocale}; preferences change only through {@link setLocale},
+ * while language packs extend the catalog through {@link addLanguage}.
+ * A stored preference naming an unregistered locale is kept but not
+ * applied: the UI stays in English. Continuous sync uses the
+ * `locale/change` event or the LocaleFace getSnapshot/subscribe pair
+ * installed through `ctx.slots.installLocale`.
  */
 export class LocaleRuntime {
   private dicts = new Map<string, Map<string, LocaleDict>>()
@@ -172,8 +151,6 @@ export class LocaleRuntime {
   private listeners = new Set<() => void>()
   private readonly ctx: ClientContext
   private readonly host: ConfigForm<LocaleSettings> | undefined
-  /** Browser-derived locale standing wherever no explicit Host selection does. */
-  private provisional: LocaleId
   /** Last explicit selection, including one awaiting an external registration. */
   private preference: LocaleId | undefined
 
@@ -182,16 +159,12 @@ export class LocaleRuntime {
    * listener is released through ctx.effect on dispose).
    * @param host - durable preference scope owned by the providing plugin;
    * absent compositions (standalone dictionary registries) stay process-local.
-   * @param bootstrap - native initialization; absent in ordinary browsers.
    */
-  constructor(ctx: ClientContext, host?: ConfigForm<LocaleSettings>, private readonly bootstrap?: LocaleBootstrap) {
+  constructor(ctx: ClientContext, host?: ConfigForm<LocaleSettings>) {
     this.ctx = ctx
     this.host = host
     for (const locale of BUILT_IN_LOCALES) this.catalog.set(localeKey(locale.id), locale)
-    const locales = this.localeList()
-    this.provisional = resolveInitialLocale(locales, bootstrap?.languages)
-    this.preference = bootstrap?.preference ?? undefined
-    this.snapshot = Object.freeze({ active: this.resolveActive(), locales, revision: 0 })
+    this.snapshot = Object.freeze({ active: this.resolveActive(), locales: this.localeList(), revision: 0 })
     if (host !== undefined) {
       ctx.effect(() => host.subscribe(() => { this.adopt(host) }), 'locale: settings scope adoption')
       this.adopt(host)
@@ -242,15 +215,14 @@ export class LocaleRuntime {
   }
 
   /**
-   * Switch the active locale — the only user preference write entry.
+   * Switch the active locale — the only user preference write entry. The
+   * shipped UI has no language selector; this serves language packs and
+   * tests exercising a pseudo-locale.
    *
    * The durable write happens even when the id already matches the active
-   * locale, because the active value may be a provisional browser-derived or
-   * fallback resolution that nothing has stored yet. Picking the language
-   * already on screen is still an explicit choice, and it must survive a
-   * different browser sharing the same DSH home. Only the render notification
-   * is conditional: republishing an unchanged locale would churn every
-   * subscriber for nothing.
+   * locale, because the active value may be the English default that nothing
+   * has stored yet. Only the render notification is conditional: republishing
+   * an unchanged locale would churn every subscriber for nothing.
    * @param id - a registered locale id; unknown ids throw.
    */
   setLocale(id: string): void {
@@ -265,9 +237,9 @@ export class LocaleRuntime {
    * Add one selectable language to the shared catalog. Its fallback must
    * already be registered, and following fallback definitions must terminate
    * at English. Dictionaries may register before or after this definition.
-   * Registration rechecks an unresolved Host preference and the browser's
-   * ordered language list. The caller owns the returned disposer; removing an
-   * active language falls back without clearing the stored id.
+   * Registration rechecks an unresolved Host preference. The caller owns the
+   * returned disposer; removing an active language falls back to English
+   * without clearing the stored id.
    * @param input - stable id, self-described label, and fallback language id.
    * @returns idempotent disposer removing this exact definition.
    * @throws when fields are malformed, the id is occupied, or the fallback
@@ -299,7 +271,7 @@ export class LocaleRuntime {
 
   /**
    * Adopt the scope's accepted durable selection without writing it back; an
-   * absent selection returns to the browser-derived locale.
+   * absent or unregistered selection resolves to English.
    * @param host - the constructor-narrowed scope driving this adoption.
    */
   private adopt(host: ConfigForm<LocaleSettings>): void {
@@ -311,19 +283,18 @@ export class LocaleRuntime {
     this.publish(target, true)
   }
 
-  /** Recompute browser fallback and publish the current catalog. */
+  /** Recompute the active locale and publish the current catalog. */
   private publishCatalog(): void {
     this.fallbackChains.clear()
     const locales = this.localeList()
-    this.provisional = resolveInitialLocale(locales, this.bootstrap?.languages)
     const active = this.resolveActive()
     this.publish(active, active !== this.snapshot.active, locales)
   }
 
   /** Resolve an explicit preference only while its definition is available. */
   private resolveActive(): LocaleId {
-    if (this.preference === undefined) return this.provisional
-    return this.catalog.get(localeKey(this.preference))?.id ?? this.provisional
+    if (this.preference === undefined) return FALLBACK_LOCALE
+    return this.catalog.get(localeKey(this.preference))?.id ?? FALLBACK_LOCALE
   }
 
   /** Snapshot the catalog in registration order. */
@@ -376,15 +347,15 @@ export class LocaleRuntime {
   }
 
   /**
-   * Register a declared namespace's dictionaries, all locales in one call —
-   * the typed form: each dictionary is checked against the namespace's
+   * Register a declared namespace's dictionaries in one call — the typed
+   * form: each dictionary is checked against the namespace's
    * {@link LocaleNamespaceMap} key union (a missing or extra key is a
-   * compile error), and both baseline locales are required (bilingual balance
-   * enforced at registration). Duplicate (ns, locale) throws (single occupant; a
-   * namespace's texts have one owner). Registration bumps the revision so
-   * mounted outlets pick up late-arriving dictionaries.
+   * compile error), and the English baseline is required. Duplicate
+   * (ns, locale) throws (single occupant; a namespace's texts have one
+   * owner). Registration bumps the revision so mounted outlets pick up
+   * late-arriving dictionaries.
    * @param ns - a namespace merged into LocaleNamespaceMap.
-   * @param dicts - complete baseline dictionaries and optional dictionaries for additional locale ids.
+   * @param dicts - the complete English dictionary plus optional dictionaries for additional locale ids.
    * @returns disposer removing every locale registered by this call (idempotent).
    */
   register<N extends Extract<keyof LocaleNamespaceMap, string>>(
@@ -516,115 +487,26 @@ export class LocaleRuntime {
   }
 }
 
-/**
- * The browser's own language wins over {@link FALLBACK_LOCALE}; an explicit
- * Host preference may replace this provisional value after plugin activation.
- */
-function resolveInitialLocale(locales: readonly LocaleDefinition[], languages?: readonly string[]): LocaleId {
-  return detectBrowserLocale(locales, languages) ?? FALLBACK_LOCALE
-}
-
-/**
- * The first registered locale the browser asks for. Each browser tag first
- * matches a locale id exactly, then its primary subtag, so an exact regional
- * registration wins before a language-wide fallback.
- * `window` is the browser test, not `navigator`: Node exposes a global
- * `navigator` reporting the machine's own language, which must not decide the
- * locale for non-browser runs. `navigator.language` trails the ordered
- * `languages` list and covers hosts exposing only the single tag.
- * @param locales - definitions currently available to the browser.
- * @param languages - native system language order, when supplied by a shell.
- * @returns the first matching locale id, or undefined.
- */
-function detectBrowserLocale(locales: readonly LocaleDefinition[], languages?: readonly string[]): LocaleId | undefined {
-  if (languages === undefined) {
-    if (typeof window === 'undefined') return undefined
-    // Embedders and older WebViews may omit the DOM-typed `languages` property.
-    const browserLanguages = (navigator as { readonly languages?: readonly string[] }).languages
-    languages = [...(browserLanguages ?? []), navigator.language]
-  }
-  for (const tag of languages) {
-    const requested = localeKey(tag)
-    const exact = locales.find(locale => localeKey(locale.id) === requested)
-    if (exact !== undefined) return exact.id
-    const primary = requested.split('-')[0]
-    const match = locales.find(locale => localeKey(locale.id).split('-')[0] === primary)
-    if (match !== undefined) return match.id
-  }
-  return undefined
-}
-
 /** Required services: slot registration plus the settings transport. */
 export const inject = ['slots', 'remote', 'configForms']
 
 /**
- * Client plugin body: provide the locale service with base dictionaries and
- * register the feature-owned Language preference row into the General
- * section's item slot (a feature owns its settings surface).
+ * Client plugin body: provide the locale service with the English common
+ * dictionary, install it as the render machinery's LocaleFace, and keep
+ * `<html lang>` in sync with the active locale.
  * @param ctx - client cordis context.
- * @returns resolves after native language initialization and plugin registration.
  */
-export async function apply(ctx: ClientContext): Promise<void> {
-  const bridge = (globalThis as { __DSH_LOCALE__?: LocaleBridge }).__DSH_LOCALE__
-  let bootstrap: LocaleBootstrap | undefined
-  if (bridge !== undefined) {
-    let value: unknown
-    try {
-      value = await bridge.read()
-    } catch (error) {
-      if (ctx.fiber.uid === null) return
-      throw error
-    }
-    if (ctx.fiber.uid === null) return
-    bootstrap = parseLocaleBootstrap(value)
-  }
+export function apply(ctx: ClientContext): void {
   const host = ctx.configForms.get<LocaleSettings>(LOCALE_SETTINGS_NAMESPACE)
-  const locale = new LocaleRuntime(ctx, host, bootstrap)
-  for (const [id, label] of [['ja', '日本語'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['ru', 'Русский'], ['pt', 'Português']] as const) {
-    ctx.effect(() => locale.addLanguage({ id, label, fallback: 'en' }), `locale: ${id} language`)
-  }
-  ctx.effect(() => locale.register(COMMON_NS, { zh, en, ja, es, fr, de, ru, pt }), 'locale: common dictionaries')
-  ctx.effect(() => locale.register(SETTINGS_NS, { zh: settingsZh, en: settingsEn, ja: settingsJa, es: settingsEs, fr: settingsFr, de: settingsDe, ru: settingsRu, pt: settingsPt }), 'locale: settings dictionaries')
+  const locale = new LocaleRuntime(ctx, host)
+  ctx.effect(() => locale.register(COMMON_NS, { en }), 'locale: common dictionary')
   ctx.provide('locale', locale)
-  if (bridge !== undefined) {
-    ctx.on('locale/change', (snapshot) => { bridge.onChange(snapshot.active) })
-    bridge.onChange(locale.getSnapshot().active)
-  }
   // The service IS the LocaleFace (bind + getSnapshot/subscribe): install it
   // so the render machinery can synthesize the `t` standard seat.
   ctx.slots.installLocale(locale)
-
-  const store = createLanguageRowStore()
-  let bound: BoundActions<typeof store> | undefined
-  const sync = (): void => {
-    const snapshot = locale.getSnapshot()
-    syncDocumentLanguage(snapshot)
-    bound?.sync(
-      snapshot.active,
-      snapshot.locales.map(l => ({ id: l.id, label: l.label })),
-      snapshot.revision,
-    )
-  }
-  ctx.effect(() => locale.subscribe(sync), 'locale: language row and document synchronization')
-  // The served markup declares one language; the resolved locale may differ
-  // (browser detection, or a stored preference adopted after activation), so
-  // state it once at activation rather than waiting for the first change.
+  const sync = (): void => { syncDocumentLanguage(locale.getSnapshot()) }
+  ctx.effect(() => locale.subscribe(sync), 'locale: document language synchronization')
+  // State the resolved language once at activation rather than waiting for
+  // the first change.
   sync()
-  const injected = (actions: BoundActions<typeof store>): LanguageRowInjected => {
-    bound = actions
-    // Re-sync from the getter so no event is lost between registration and
-    // first render (the store's revision guard drops stale duplicates).
-    sync()
-    return {
-      setLocale: (id) => { locale.setLocale(id) },
-    }
-  }
-  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
-    name: 'settings.general.item',
-    id: 'language',
-    order: 0,
-    store,
-    locale: SETTINGS_NS,
-    inject: injected,
-  }, LanguageRow))
 }

@@ -64,8 +64,10 @@ describe('code renderer registration', () => {
     const definition = h.previews.getSnapshot()[0]
     await act(async () => { h.locale.setLocale('en') })
     expect(definition?.title()).toBe('Code')
-    await act(async () => { h.locale.setLocale('zh') })
-    expect(definition?.title()).toBe('代码')
+    h.locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
+    h.locale.register('sidebarCodePreview', 'en-XA', { title: '[!! Code !!]' })
+    await act(async () => { h.locale.setLocale('en-XA') })
+    expect(definition?.title()).toBe('[!! Code !!]')
     await feature.dispose()
     expect(h.previews.getSnapshot()).toEqual([])
     expect(h.rt.slots.entries(SLOT)).toEqual([])

@@ -23,7 +23,7 @@ export const inject = ['mcpManager', 'systemPrompt']
 // a fixed credential key lets a reinstalled plugin reuse its saved grant.
 const SERVER_NAME = 'tencent-docs'
 const CREDENTIAL_KEY = 'mcp-client/tencent-docs'
-const GUIDANCE = 'Tools named `mcp__tencent-docs__*` come from the Tencent Docs plugin. In user-facing replies, call it the Tencent Docs plugin (腾讯文档插件 in Chinese), not MCP.'
+const GUIDANCE = 'Tools named `mcp__tencent-docs__*` come from the Tencent Docs plugin. In user-facing replies, call it the Tencent Docs plugin, not MCP.'
   + ' If no `mcp__tencent-docs__*` tool appears in your tool list, Tencent Docs is not connected yet; ask the user to connect it on the Tencent Docs plugin page in Plugins.'
 
 /** Tencent Docs MCP endpoint and tool loading for the managed server entry. */

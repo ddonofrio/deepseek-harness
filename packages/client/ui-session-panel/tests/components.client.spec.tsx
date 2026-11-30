@@ -17,10 +17,10 @@ import type {
   SessionPanelSectionEntry, SessionPanelSectionOwnerProps, SessionPanelToggleProps, SessionPanelVisibility,
 } from '../src/client/slots.ts'
 import { SessionPanelState } from '../src/client/visibility.ts'
-import { en, zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 
 const SID = 'session-1' as SessionId
-const t = makeTranslate(zh) as SessionPanelToggleProps['t']
+const t = makeTranslate(en) as SessionPanelToggleProps['t']
 const DOCKED: SessionPanelVisibility = { pinned: true, overlay: null }
 
 function selectorOf<T>(value: T) {
@@ -54,7 +54,7 @@ function tooltipAfterHover(anchor: Element): { readonly early: boolean; readonly
 
 describe('SessionPanelToggle', () => {
   function toggleProps(dockable: boolean | undefined, visibility: SessionPanelVisibility, toggle = vi.fn()) {
-    const renderSlot = vi.fn(() => <span>需要处理</span>)
+    const renderSlot = vi.fn(() => <span>Needs attention</span>)
     const entries: SessionPanelDockable = new Map(dockable === undefined ? [] : [[SID, dockable]])
     const props = {
       sessionId: SID, useDockable: selectorOf(entries), useVisibility: selectorOf(visibility), toggle, renderSlot, t,
@@ -65,7 +65,7 @@ describe('SessionPanelToggle', () => {
   it('names the panel together with its indicators and reports the docked panel as expanded', () => {
     const { props, renderSlot } = toggleProps(true, DOCKED)
     render(<SessionPanelToggle {...props} />)
-    const button = screen.getByRole('button', { name: '会话面板 需要处理' })
+    const button = screen.getByRole('button', { name: 'Session panel Needs attention' })
     expect(button.getAttribute('aria-expanded')).toBe('true')
     expect(button.getAttribute('aria-controls')).toBe(`dsh-session-panel-${SID}`)
     expect(renderSlot).toHaveBeenCalledWith('conversation.session.panel.indicator', { panelShown: true })
@@ -113,14 +113,14 @@ describe('SessionPanelToggle', () => {
     expect(button.hasAttribute('aria-controls')).toBe(false)
     fireEvent.keyDown(document.body, { key: 'Tab' })
     fireEvent.focus(button)
-    expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('切换到「对话」视图后可显示会话面板')
+    expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('Switch to the Chat view to show the session panel')
   })
 })
 
 describe('SessionPanel', () => {
   const SECTIONS: readonly SessionPanelSectionEntry[] = [
-    { id: 'environment', label: '环境' },
-    { id: 'change-requests', label: '变更请求' },
+    { id: 'environment', label: 'Environment' },
+    { id: 'change-requests', label: 'Change requests' },
   ]
 
   /** Ids of the probes the rendered panels created, so a later props object answers for the mounted panel. */
@@ -132,7 +132,7 @@ describe('SessionPanel', () => {
     const owners: SessionPanelSectionOwnerProps[] = []
     const renderSlot = ((key: string, owner: object, opts?: { only?: string; entryKey?: string }): ReactNode => {
       if (key === 'conversation.session.panel.section.actions') {
-        return opts?.entryKey === 'change-requests' ? <button type="button">刷新</button> : null
+        return opts?.entryKey === 'change-requests' ? <button type="button">Refresh</button> : null
       }
       owners.push(owner as SessionPanelSectionOwnerProps)
       return <p>{`${opts?.only ?? ''} body`}</p>
@@ -226,16 +226,16 @@ describe('SessionPanel', () => {
   it('docks with one titled region per section in roster order and each section body', () => {
     const { props, owners } = panelProps(true, DOCKED)
     render(<SessionPanel {...props} />)
-    const panel = screen.getByRole('complementary', { name: '会话面板' })
+    const panel = screen.getByRole('complementary', { name: 'Session panel' })
     expect(panel.getAttribute('data-session-panel')).toBe('docked')
     expect(panel.id).toBe(`dsh-session-panel-${SID}`)
     const regions = screen.getAllByRole('region')
     expect(regions.map(region => region.getAttribute('aria-labelledby'))).toEqual([
       `dsh-session-panel-${SID}-environment`, `dsh-session-panel-${SID}-change-requests`,
     ])
-    expect(screen.getByRole('heading', { name: '变更请求' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Change requests' })).toBeTruthy()
     expect(screen.getByText('environment body')).toBeTruthy()
-    expect(screen.getByRole('button', { name: '刷新' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeTruthy()
     expect(owners.every(owner => owner.presentation === 'docked')).toBe(true)
   })
 
@@ -250,7 +250,7 @@ describe('SessionPanel', () => {
       expect(panel.getAttribute('data-session-panel')).toBe('overlay')
       fireEvent.keyDown(document, { key: 'Enter' })
       expect(closeOverlay).not.toHaveBeenCalled()
-      screen.getByRole('button', { name: '刷新' }).focus()
+      screen.getByRole('button', { name: 'Refresh' }).focus()
       fireEvent.keyDown(document.activeElement as Element, { key: 'Escape' })
       expect(closeOverlay).toHaveBeenCalledWith(SID)
       expect(document.activeElement).toBe(toggle)
@@ -347,7 +347,7 @@ describe('SessionPanel', () => {
     try {
       const docked = panelProps(true, DOCKED)
       const view = render(<SessionPanel {...docked.props} />)
-      const control = screen.getByRole('button', { name: '刷新' })
+      const control = screen.getByRole('button', { name: 'Refresh' })
       control.focus()
       // Moves within the panel, and blurs that name no next target, keep the keyboard inside.
       fireEvent.focusOut(control, { relatedTarget: screen.getByRole('complementary') })
@@ -356,7 +356,7 @@ describe('SessionPanel', () => {
       expect(document.activeElement).toBe(toggle)
       // Focus that already left the panel stays where it went.
       view.rerender(<SessionPanel {...docked.props} />)
-      screen.getByRole('button', { name: '刷新' }).focus()
+      screen.getByRole('button', { name: 'Refresh' }).focus()
       outside.focus()
       view.rerender(<SessionPanel {...panelProps(false, DOCKED).props} />)
       expect(document.activeElement).toBe(outside)
@@ -423,7 +423,7 @@ describe('SessionPanel', () => {
         const view = render(<SessionPanel {...docked.props} />)
         const panel = panelOf()!
         expect(panel.hasAttribute('data-session-panel-motion')).toBe(false)
-        screen.getByRole('button', { name: '刷新' }).focus()
+        screen.getByRole('button', { name: 'Refresh' }).focus()
         const hidden = panelProps(true, HIDDEN)
         view.rerender(<SessionPanel {...hidden.props} />)
         expect(panelOf()).toBe(panel)
@@ -483,7 +483,7 @@ describe('SessionPanel', () => {
   })
 
   describe('section order', () => {
-    const THREE: readonly SessionPanelSectionEntry[] = [...SECTIONS, { id: 'jobs', label: '后台任务' }]
+    const THREE: readonly SessionPanelSectionEntry[] = [...SECTIONS, { id: 'jobs', label: 'Background jobs' }]
     const sectionOf = (id: string): HTMLElement => document.querySelector<HTMLElement>(`[data-session-panel-section="${id}"]`)!
     const headOf = (id: string): HTMLElement => sectionOf(id).firstElementChild as HTMLElement
     const gripOf = (id: string): Element | null => headOf(id).querySelector('[data-session-panel-grip]')
@@ -527,7 +527,7 @@ describe('SessionPanel', () => {
         expect([grip.tagName, grip.getAttribute('aria-hidden')]).toEqual(['SPAN', 'true'])
       }
       // The panel's only button is the control a section put in its own title row.
-      expect(screen.getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['刷新'])
+      expect(screen.getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Refresh'])
       // Environment keeps its place: its title row is no drag source and has no handle.
       expect(headOf('environment').draggable).toBe(false)
       expect(gripOf('environment')).toBeNull()
@@ -568,7 +568,7 @@ describe('SessionPanel', () => {
       expect(dataTransfer.effectAllowed).toBe('move')
       // The drag image is a copy of the title row.
       expect(dataTransfer.setDragImage).toHaveBeenCalledTimes(1)
-      expect(dataTransfer.setDragImage.mock.calls[0]?.[0].textContent).toContain('后台任务')
+      expect(dataTransfer.setDragImage.mock.calls[0]?.[0].textContent).toContain('Background jobs')
       expect(marks()).toEqual([[null, null], [null, null], ['', null]])
 
       const over = drag(sectionOf('change-requests'), 'dragOver', { y: 150 })
@@ -693,16 +693,16 @@ describe('ProjectRow', () => {
     expect(folderOf(view.container)).toEqual({ name: 'fix', parent: '~/projects/app/.worktrees' })
     fireEvent.keyDown(document.body, { key: 'Tab' })
     fireEvent.focus(view.container.querySelector('[data-session-panel-project] [tabindex="0"]') as HTMLElement)
-    expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('工作目录\n~/projects/app/.worktrees/fix')
+    expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe('Working folder\n~/projects/app/.worktrees/fix')
     fireEvent.blur(view.container.querySelector('[data-session-panel-project] [tabindex="0"]') as HTMLElement)
     expect(tooltipAfterHover(view.container.querySelector('[data-session-panel-project] [tabindex="0"]') as HTMLElement))
       .toEqual({ early: false, at500: true })
     expect(renderFactorySlot).toHaveBeenCalledWith('contextMenu.button', expect.objectContaining({
       target: { kind: 'directory', value: { sessionId: SID, path: '/Users/me/projects/app/.worktrees/fix' } },
-      label: '工作目录操作',
+      label: 'Working folder actions',
     }))
     expect(renderFactorySlot.mock.calls[0]?.[1]).not.toHaveProperty('size')
-    expect(screen.getByRole('button', { name: '工作目录操作' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Working folder actions' })).toBeTruthy()
   })
 
   it('marks its parts for the panel\'s row rules: icon and folder in the body, then the More button as the row menu', () => {
@@ -715,7 +715,7 @@ describe('ProjectRow', () => {
     expect([...body.children].map(part => part.getAttribute('data-row-part'))).toEqual(['icon', 'content'])
     expect(body.children[0]?.getAttribute('aria-hidden')).toBe('true')
     expect(body.children[1]?.textContent).toBe('app/srv')
-    expect(menu.querySelector('button')?.textContent).toBe('工作目录操作')
+    expect(menu.querySelector('button')?.textContent).toBe('Working folder actions')
   })
 
   it('falls back to the directory the Session was created in and opens the directory menu on right-click', () => {
@@ -811,11 +811,5 @@ describe('PanelDetails', () => {
   it('starts with the lines when the title is omitted', () => {
     const root = details({ lines: ['bash'], status: { state: 'ongoing', label: 'running' } })
     expect([...root.children].map(child => child.textContent)).toEqual(['bash', 'running'])
-  })
-})
-
-describe('dictionaries', () => {
-  it('keeps the English dictionary key-identical to the Chinese source of truth', () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort())
   })
 })

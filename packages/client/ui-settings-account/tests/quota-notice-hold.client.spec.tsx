@@ -8,7 +8,7 @@ import { apply as applyMenus, inject as injectMenus } from '@deepseek-ai/dsh-cli
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen } from '@testing-library/react'
-import { SlotTestRuntime, stubConfigForm, usePinnedBrowserLanguages } from '@deepseek-ai/dsh-client-test-runtime'
+import { SlotTestRuntime, stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { SessionLiveEventEntry, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session/types'
@@ -26,9 +26,7 @@ import { DesktopOnboardingEntry, type DesktopOnboardingInjected } from '../src/c
 import type { DesktopOnboardingState } from '../src/client/onboarding-contract.ts'
 import { createPlatformPages, type PlatformPages } from '../src/client/platform-pages.ts'
 import type { PlatformBridge } from '../src/client/PlatformOverlay.tsx'
-import { en, zh } from '../src/client/locales.ts'
-
-usePinnedBrowserLanguages('en')
+import { en } from '../src/client/locales.ts'
 
 const SID = 'session-1' as SessionId
 const NOTICE = 'Request quota exhausted.'
@@ -114,7 +112,7 @@ async function bench() {
   runtime.ctx.provide('shortcuts', { catalog: createSnapshotStore([]) })
   await runtime.mount({ apply: applyMenus, inject: injectMenus }, syncedConfig({ resolutionTimeoutMs: 1000 }))
   runtime.slots.installLocale(locale)
-  runtime.ctx.effect(() => locale.register('settings.account', { en, zh }), 'spec: account dictionaries')
+  runtime.ctx.effect(() => locale.register('settings.account', { en }), 'spec: account dictionaries')
   await runtime.declare({
     'shell.overlay': { kind: 'list', scope: 'root' },
     'settings.section': { kind: 'list', scope: 'root' },

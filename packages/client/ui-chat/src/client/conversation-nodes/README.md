@@ -180,7 +180,7 @@ The labels below describe recorded activity, not successful outcomes. For exampl
 | Not closed, without a running tool | Use the analysis label even when completed-tool counts are nonzero. Standard may append running reasoning detail. |
 | Closed, zero categories | Use the completed-analysis label. |
 | Closed, one category | Use its closed label without a count. |
-| Closed, two categories | Join ranked labels with “and”. Chinese removes the second leading `已` only when both labels start with it. |
+| Closed, two categories | Join ranked labels with “and”. A dictionary may declare a shared label prefix, which is removed from the second label when both labels start with it. |
 | Closed, three categories | Join all three ranked labels with commas. |
 | Closed, more than three categories | Show the first three labels followed by “etc.” |
 

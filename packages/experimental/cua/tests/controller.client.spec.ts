@@ -23,7 +23,7 @@ function fixture() {
     retryApproval: vi.fn<CuaRemote['retryApproval']>(async () => ({ ok: true, value: undefined })),
     enablePersistentPtc: vi.fn<CuaRemote['enablePersistentPtc']>(async () => ({ ok: true, value: undefined })),
   }
-  let locale = 'zh'
+  let locale = 'en'
   const windowsProvider = vi.fn(async () => ({ ok: true as const, value: true }))
   const controller = new PermissionController(actions, () => locale, windowsProvider)
   onTestFinished(() => controller.dispose())
@@ -84,7 +84,7 @@ it('refreshes after a user request without treating the request itself as a gran
   const f = fixture()
   f.face.request('screenRecording')
   await vi.waitFor(() => { expect(f.controller.state.getSnapshot().busy).toBe(false) })
-  expect(f.actions.requestPermission).toHaveBeenCalledWith('screenRecording', 'zh')
+  expect(f.actions.requestPermission).toHaveBeenCalledWith('screenRecording', 'en')
   expect(f.controller.state.getSnapshot().system.value).toMatchObject({ platform: 'darwin', screenRecording: false })
   expect(f.controller.state.getSnapshot().toast?.kind).toBe('requested')
   f.face.dismissToast()
@@ -107,7 +107,7 @@ it.each([new Error('write refused'), 'write refused'])('reports settings and rev
   const f = fixture()
   f.face.openSettings('accessibility')
   await vi.waitFor(() => { expect(f.controller.state.getSnapshot().toast?.kind).toBe('opened') })
-  expect(f.actions.openSettings).toHaveBeenCalledWith('accessibility', 'zh')
+  expect(f.actions.openSettings).toHaveBeenCalledWith('accessibility', 'en')
   f.face.revoke('a'.repeat(64) as CuaApplicationId)
   await vi.waitFor(() => { expect(f.controller.state.getSnapshot().toast?.kind).toBe('revoked') })
   f.face.retryApproval('a'.repeat(64) as CuaApplicationId)
@@ -423,7 +423,7 @@ it('reads the current Client language for each permission action', async () => {
   const f = fixture()
   f.face.request('accessibility')
   await vi.waitFor(() => { expect(f.controller.state.getSnapshot().busy).toBe(false) })
-  expect(f.actions.requestPermission).toHaveBeenLastCalledWith('accessibility', 'zh')
+  expect(f.actions.requestPermission).toHaveBeenLastCalledWith('accessibility', 'en')
   f.setLocale('en')
   f.face.openSettings('screenRecording')
   await vi.waitFor(() => { expect(f.controller.state.getSnapshot().busy).toBe(false) })

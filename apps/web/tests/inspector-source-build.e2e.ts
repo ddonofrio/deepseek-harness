@@ -4,10 +4,8 @@ import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { launchWebScaffold } from './scaffold.ts'
 
-it.each([
-  { locale: 'en-US', preference: 'en-US' },
-  { locale: 'zh-CN', preference: 'zh' },
-])('loads English DevTools under a prefix with browser locale $locale and saved preference $preference', async (copy) => {
+it('loads English DevTools under a prefix', async () => {
+  const copy = { locale: 'en-US', preference: 'en-US' }
   const scaffold = await launchWebScaffold({
     publicMount: { prefix: 'nested/devtools-test/' },
     profile: { packages: [{ dir: fileURLToPath(new URL('../../../packages/experimental/inspector-profile', import.meta.url)), enabled: true }], hmr: false },

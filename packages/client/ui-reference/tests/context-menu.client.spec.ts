@@ -9,7 +9,7 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ContextMenuTargetMap } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import { registerReferenceMenu } from '../src/client/context-menu.ts'
-import { en, zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 
 const id = 'target' as SessionId
 const actionId = 'reference.file/addToChat'
@@ -19,8 +19,11 @@ async function bench() {
   onTestFinished(() => runtime.dispose())
   const locale = new LocaleRuntime(runtime.ctx)
   runtime.ctx.provide('locale', locale)
-  runtime.ctx.effect(() => locale.register('reference', { en, zh }))
-  locale.setLocale('en')
+  locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
+  runtime.ctx.effect(() => locale.register('reference', {
+    en,
+    'en-XA': { 'menu.addToChat': '[Add to chat]', 'menu.addToChatFailed': '[Couldn’t add file.]' },
+  }))
   await runtime.declare({ 'contextMenu.icon': { kind: 'keyed', scope: 'root', inline: true } })
   await runtime.sessions.add({ id, summary: { cwd: '/workspace' } })
   const owner = runtime.sessions.retain(id)
@@ -181,7 +184,6 @@ it('withdraws open menu actions and their icon on plugin disposal', async () => 
   expect(b.runtime.ctx.slots.entries('contextMenu.icon')).toEqual([])
   menu.select(actionId)
   expect(b.focus).not.toHaveBeenCalled()
-  expect(zh['menu.addToChat']).toBe('添加到对话')
 })
 
 it('refreshes open labels and failure feedback when the locale changes', async () => {
@@ -190,12 +192,12 @@ it('refreshes open labels and failure feedback when the locale changes', async (
   const unavailable = await b.menu({ sessionId: 'absent' as SessionId })
   expect(menu.source.getSnapshot()[0]?.label).toBe(en['menu.addToChat'])
   expect(unavailable.source.getSnapshot()[0]?.label).toBe(en['menu.addToChat'])
-  b.locale.setLocale('zh')
-  expect(menu.source.getSnapshot()[0]?.label).toBe(zh['menu.addToChat'])
-  expect(unavailable.source.getSnapshot()[0]?.label).toBe(zh['menu.addToChat'])
+  b.locale.setLocale('en-XA')
+  expect(menu.source.getSnapshot()[0]?.label).toBe('[Add to chat]')
+  expect(unavailable.source.getSnapshot()[0]?.label).toBe('[Add to chat]')
   vi.spyOn(b.shell, 'addReferences').mockReturnValue(false)
   menu.select(actionId)
-  expect(b.failed).toHaveBeenCalledWith(zh['menu.addToChatFailed'])
+  expect(b.failed).toHaveBeenCalledWith('[Couldn’t add file.]')
   await b.fiber.dispose()
   b.locale.setLocale('en')
   expect(unavailable.source.getSnapshot()).toEqual([])

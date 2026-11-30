@@ -92,7 +92,7 @@ export class ScriptedSubprocess extends SubprocessRuntime {
   readonly processes: ScriptedProcess[] = []
   lookup: (signal?: AbortSignal) => Promise<string> = () => Promise.resolve('/fixture/bin/dws')
   respond: (process: ScriptedProcess) => void | Promise<void> = (process) => {
-    process.reply({ stdout: '{"success": true, "authenticated": false, "message": "未登录"}\n' })
+    process.reply({ stdout: '{"success": true, "authenticated": false, "message": "Not signed in"}\n' })
   }
 
   override resolveExecutable(command: string, env?: Readonly<Record<string, string>>, signal?: AbortSignal): Promise<string> {

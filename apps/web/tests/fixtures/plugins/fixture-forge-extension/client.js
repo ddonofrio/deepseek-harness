@@ -14,10 +14,6 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale', 'forgeChanges'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, {
-          zh: {
-            lens: '导出', pin: '钉为笔记', pinFile: '钉上文件笔记', fileNote: '已看过此文件', notes: '笔记 {count}', toggle: '显示或隐藏笔记',
-            note: '笔记', remove: '移除', open: '打开导出视图',
-          },
           en: {
             lens: 'Exports', pin: 'Pin as note', pinFile: 'Pin a file note', fileNote: 'Looked at this file', notes: 'Notes {count}',
             toggle: 'Show or hide notes', note: 'Note', remove: 'Remove', open: 'Open the exports view',

@@ -244,15 +244,14 @@ describe('submit-machine: claimed lifecycle', () => {
 
   it('re-enters claimed when a history restore brings the command chip back', () => {
     const m = new SubmitMachine()
-    const claim = { ...claimOf('goal'), token: '/目标 ' }
+    const claim = { ...claimOf('goal'), token: '/goal ' }
     m.dispatch({ type: 'draft-changed', command: claim })
     expect(m.state.phase).toBe('claimed')
-    expect(m.state.claim?.token).toBe('/目标 ')
+    expect(m.state.claim?.token).toBe('/goal ')
   })
 
   it.each([
-    ['goal', '/goal '], ['goal', '/目标 '], ['plan', '/plan '], ['plan', '/计划 '],
-    ['feedback', '/feedback '], ['feedback', '/反馈 '],
+    ['goal', '/goal '], ['plan', '/plan '], ['feedback', '/feedback '],
   ])('submits %s claimed as %s without its separator with an empty argument', (name, token) => {
     const m = new SubmitMachine()
     const claim = { ...claimOf(name), token }
@@ -267,9 +266,9 @@ describe('submit-machine: claimed lifecycle', () => {
 
   it('reads arguments typed directly against the chip without a separator', () => {
     const m = new SubmitMachine()
-    m.dispatch({ type: 'claim', claim: { ...claimOf('goal'), token: '/目标 ' } })
-    const fx = m.dispatch({ type: 'enter', mode: 'queue', draft: '/目标发布', occurrences: [], quotes: [], attachmentIds: [] })
-    expect(effectAt(fx, 0, 'begin-submit').args).toBe('发布')
+    m.dispatch({ type: 'claim', claim: { ...claimOf('goal'), token: '/goal ' } })
+    const fx = m.dispatch({ type: 'enter', mode: 'queue', draft: '/goalship', occurrences: [], quotes: [], attachmentIds: [] })
+    expect(effectAt(fx, 0, 'begin-submit').args).toBe('ship')
   })
 
   it('explicit release returns to plain when nothing is in flight', () => {

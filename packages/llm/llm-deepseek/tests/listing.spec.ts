@@ -123,7 +123,7 @@ describe('parseModelListing', () => {
     [{ text: 'Beta', tone: null }, { text: 'Beta', tone: 'neutral' }],
     [{ text: 'Beta', tone: 'accent' }, { text: 'Beta', tone: 'neutral' }],
     [{ text: 'Beta', tone: 1 }, { text: 'Beta', tone: 'neutral' }],
-    [{ text: { en: 'New', zh: '新', 'zh-hant': ' 新 ' }, tone: 'info' }, { text: { en: 'New', zh: '新', 'zh-hant': '新' }, tone: 'info' }],
+    [{ text: { en: 'New', 'en-xa': ' [!! New !!] ' }, tone: 'info' }, { text: { en: 'New', 'en-xa': '[!! New !!]' }, tone: 'info' }],
   ])('decodes badge %j', (badge, expected) => {
     expect(only(showing(badge))?.badge).toEqual({ kind: 'badge', badge: expected })
   })
@@ -175,10 +175,10 @@ describe('parseModelListing', () => {
     { text: '\ufe0f' },
     { text: ' \u00ad\u200b ' },
     { text: 7 },
-    { text: { zh: '新' } },
-    { text: { en: 'New', ZH: '新' } },
-    { text: { en: 'New', zh: '' } },
-    { text: { en: 'New', zh: '\u200b' } },
+    { text: { 'en-xa': '[!! New !!]' } },
+    { text: { en: 'New', 'EN-XA': '[!! New !!]' } },
+    { text: { en: 'New', 'en-xa': '' } },
+    { text: { en: 'New', 'en-xa': '\u200b' } },
     { text: { en: 1 } },
   ])('rejects badge %j without hiding the entry', (badge) => {
     const entry = only(showing(badge))

@@ -15,7 +15,7 @@ export {
 
 /** Runtime preferences projected to the browser. */
 export interface Config {
-  /** Explicit locale; omission follows the browser. */
+  /** Explicit locale for language packs; omission (or an unregistered id) means English. */
   preference: Volatile<string | undefined>
 }
 

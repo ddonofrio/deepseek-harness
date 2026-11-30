@@ -367,12 +367,6 @@
     "12a2d457945d43a02ab415318a8f6744ef620abd1fe272e12a164fa4ff476289": 1,
     "37d0e226122b7a3a4253e22583da5c77cc3690554dc959c74bf570589f3224fd": 1
   },
-  "packages/client/locale/tests/apply.client.spec.ts": {
-    "04984a2ce1486250236e638e0197da0a1a840855ed3975c59130a85358c7e5fe": 1
-  },
-  "packages/client/locale/tests/document-language.client.spec.ts": {
-    "56cede35ce34488cdae4b19aec217c9c939377eb891fe68827fbd64cd019170c": 1
-  },
   "packages/client/modules/src/client/index.ts": {
     "2f1bed7d87497a90c44b40b13db5246b238d47f35719194633ebb506313897e3": 1
   },
@@ -1770,9 +1764,6 @@
   },
   "packages/test-support/client-runtime/src/assembly/modules.ts": {
     "f2e51a73ac632a8978cbb9bae6ab46fbee022a936dbb6fb8462433ed0e702fc3": 1
-  },
-  "packages/test-support/client-runtime/src/locale-env.ts": {
-    "56cede35ce34488cdae4b19aec217c9c939377eb891fe68827fbd64cd019170c": 1
   },
   "packages/test-support/client-runtime/src/workspaces.ts": {
     "2599f3cec2f24099845e400127f0b794905f7285a04a393d63694e39153bd393": 1,

@@ -12,7 +12,7 @@ type View = ConnectorAccountView<{ readonly state: 'out' | 'in' }, 'check' | 'co
 const OP = 'op-1' as ConnectorOperationId
 const NEXT = 'op-2' as ConnectorOperationId
 const COPY = {
-  title: { en: 'Fixture account', zh: '演示账号' },
+  title: { en: 'Fixture account' },
   hint: 'Shared with the terminal.',
   activation: { title: 'Connect Fixture', body: 'The plugin is on.', connect: 'Connect' },
 }
@@ -40,7 +40,7 @@ function display(view: View): ConnectorAccountDisplay {
 function registration(key: string, account = source(), packageName: string | null = key): ConnectorAccountRegistration<View> {
   return {
     key, ...packageName === null ? {} : { packageName }, source: account.fake, copy: COPY, present: display,
-    operations: [{ kind: 'check' }, { kind: 'connect', notice: { en: 'Fixture connected', zh: '演示已连接' } }],
+    operations: [{ kind: 'check' }, { kind: 'connect', notice: { en: 'Fixture connected' } }],
   }
 }
 
@@ -89,7 +89,7 @@ it('publishes each account with its key, package, copy, display, operation, and 
   account.publish({ account: { state: 'in' }, result: { id: OP, kind: 'connect', outcome: 'succeeded' } })
   const connected = await until(stream, view => view.accounts[0]?.result !== undefined)
   expect(connected.accounts[0]).toMatchObject({
-    display: { phase: 'connected' }, result: { id: OP, notice: { en: 'Fixture connected', zh: '演示已连接' } },
+    display: { phase: 'connected' }, result: { id: OP, notice: { en: 'Fixture connected' } },
   })
 
   // Only a success reports a notice, and only for an operation that registered one.

@@ -152,10 +152,10 @@ it('does not resume polling after sign-out while a list reply is refreshing lang
   read.mockReturnValueOnce(response.promise)
   readContent.mockReturnValueOnce(content.promise)
   controller.begin()
-  await controller.setLocale('zh')
+  await controller.setLocale('en-XA')
   response.resolve(batch('first'))
   await vi.advanceTimersByTimeAsync(0)
-  expect(readContent).toHaveBeenCalledWith('first', 'zh')
+  expect(readContent).toHaveBeenCalledWith('first', 'en-XA')
   controller.end()
   content.resolve(notification('first'))
   await vi.advanceTimersByTimeAsync(TIMING.pollIntervalMs * 2)
@@ -570,16 +570,16 @@ it('refreshes a consumed card in place on language changes without another list 
     await vi.advanceTimersByTimeAsync(0)
     controller.shown('first' as AccountNotificationId)
     await vi.advanceTimersByTimeAsync(0)
-    const actions = [{ label: '知道了', style: 'secondary', target: { type: 'dismiss' } }] as const
-    readContent.mockResolvedValue(notification('first', { title: '通知', body: '新的中文内容', actions }))
-    await controller.setLocale('zh')
-    expect(readContent).toHaveBeenCalledExactlyOnceWith('first', 'zh')
-    expect(latest()).toMatchObject({ id: 'first', title: '通知', body: '新的中文内容', actions })
+    const actions = [{ label: '[!! Got it !!]', style: 'secondary', target: { type: 'dismiss' } }] as const
+    readContent.mockResolvedValue(notification('first', { title: '[!! Notice !!]', body: '[!! Updated content !!]', actions }))
+    await controller.setLocale('en-XA')
+    expect(readContent).toHaveBeenCalledExactlyOnceWith('first', 'en-XA')
+    expect(latest()).toMatchObject({ id: 'first', title: '[!! Notice !!]', body: '[!! Updated content !!]', actions })
     expect(read).toHaveBeenCalledTimes(1)
     controller.shown('first' as AccountNotificationId)
     await vi.advanceTimersByTimeAsync(0)
     expect(displayed).toHaveBeenCalledTimes(1)
-    await controller.setLocale('zh')
+    await controller.setLocale('en-XA')
     expect(readContent).toHaveBeenCalledTimes(1)
   } finally { controller.end() }
 })
@@ -593,10 +593,10 @@ it('ignores an earlier language response after a later language change', async (
     controller.begin()
     await vi.advanceTimersByTimeAsync(0)
     readContent.mockReturnValueOnce(first.promise)
-    const changing = controller.setLocale('zh')
+    const changing = controller.setLocale('en-XA')
     readContent.mockResolvedValueOnce(notification('first', { body: 'Latest English content' }))
     await controller.setLocale('en')
-    first.resolve(notification('first', { body: '过时的中文内容' }))
+    first.resolve(notification('first', { body: '[!! Stale content !!]' }))
     await changing
     expect(latest()?.body).toBe('Latest English content')
   } finally { first.resolve(null); controller.end() }
@@ -611,7 +611,7 @@ it.each(['dismiss', 'sign-out', 'account-change'] as const)('does not restore co
     controller.begin()
     await vi.advanceTimersByTimeAsync(0)
     readContent.mockReturnValueOnce(response.promise)
-    const changing = controller.setLocale('zh')
+    const changing = controller.setLocale('en-XA')
     if (change === 'dismiss') controller.dismiss('first' as AccountNotificationId)
     else if (change === 'sign-out') controller.end()
     else {
@@ -620,7 +620,7 @@ it.each(['dismiss', 'sign-out', 'account-change'] as const)('does not restore co
       controller.begin()
       await Promise.resolve()
     }
-    response.resolve(notification('first', { body: '迟到的内容' }))
+    response.resolve(notification('first', { body: '[!! Late content !!]' }))
     await changing
     expect(latest()?.id ?? null).toBe(change === 'account-change' ? 'second' : null)
   } finally { response.resolve(null); controller.end() }
@@ -635,7 +635,7 @@ it.each(['failure', 'absent'] as const)('retains the current content when locali
     controller.begin()
     await vi.advanceTimersByTimeAsync(0)
     if (outcome === 'failure') readContent.mockRejectedValueOnce(new Error('private-detail'))
-    await controller.setLocale('zh')
+    await controller.setLocale('en-XA')
     expect(latest()?.body).toBe('Server copy 5.00')
     expect(JSON.stringify(output.mock.calls)).not.toContain('private-detail')
     expect(output).toHaveBeenCalledTimes(outcome === 'failure' ? 1 : 0)
@@ -649,13 +649,13 @@ it('localizes notifications returned by a list request started before the langua
   try {
     read.mockReturnValueOnce(response.promise)
     controller.begin()
-    await controller.setLocale('zh')
+    await controller.setLocale('en-XA')
     expect(readContent).not.toHaveBeenCalled()
-    readContent.mockResolvedValueOnce(notification('first', { body: '当前语言内容' }))
+    readContent.mockResolvedValueOnce(notification('first', { body: '[!! Current language content !!]' }))
     response.resolve(batch('first', null))
     await vi.advanceTimersByTimeAsync(0)
-    expect(readContent).toHaveBeenCalledExactlyOnceWith('first', 'zh')
-    expect(latest()?.body).toBe('当前语言内容')
+    expect(readContent).toHaveBeenCalledExactlyOnceWith('first', 'en-XA')
+    expect(latest()?.body).toBe('[!! Current language content !!]')
   } finally { response.resolve(null); controller.end() }
 })
 
@@ -669,13 +669,13 @@ it('keeps localized copy while an older list response refreshes other notificati
     await vi.advanceTimersByTimeAsync(0)
     read.mockReturnValueOnce(response.promise)
     const refreshing = controller.refresh()
-    readContent.mockResolvedValue(notification('first', { body: '新的中文内容' }))
-    await controller.setLocale('zh')
+    readContent.mockResolvedValue(notification('first', { body: '[!! Updated content !!]' }))
+    await controller.setLocale('en-XA')
     const count = published.length
     response.resolve(batch('first', null))
     await refreshing
-    expect(latest()?.body).toBe('新的中文内容')
-    expect(published.slice(count).every(notice => notice?.body === '新的中文内容')).toBe(true)
+    expect(latest()?.body).toBe('[!! Updated content !!]')
+    expect(published.slice(count).every(notice => notice?.body === '[!! Updated content !!]')).toBe(true)
   } finally { response.resolve(null); controller.end() }
 })
 

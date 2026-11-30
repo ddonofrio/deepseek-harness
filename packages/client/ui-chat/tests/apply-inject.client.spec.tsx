@@ -11,9 +11,7 @@ import type { AttachmentId } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ISession, SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
-import {
-  SlotTestRuntime, stubConfigForm, usePinnedBrowserLanguages,
-} from '@deepseek-ai/dsh-client-test-runtime'
+import { SlotTestRuntime, stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionBehaviorOverrides } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ClientRemote } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ConnectionHandle } from '@deepseek-ai/dsh-client-connection/client'
@@ -32,8 +30,6 @@ import { createChatStore } from '../src/client/stores.ts'
 import { CHAT_SETTINGS_NAMESPACE, type ChatSettings } from '../src/chat-settings.ts'
 import type { LinkOpeningRowInjected } from '../src/client/settings/LinkOpeningRow.tsx'
 import type { TranscriptViewRowInjected } from '../src/client/settings/TranscriptViewRow.tsx'
-
-usePinnedBrowserLanguages('zh-CN')
 
 const ROOT = 'root-1' as SessionId
 const ATTACHMENT = {
@@ -510,14 +506,14 @@ describe('Chat inject API', () => {
           { summary: [{ type: 'image' }, { type: 'text', text: ' ' }] }].map(data => ({ ...event, data }))]
       for (const invalid of records) {
         b.events.mockResolvedValueOnce({ ok: true, value: { cursor: 42, hasMore: false, records: [{ type: 'event', event: invalid }] } })
-        expect(await row.openCompaction(42, signal)).toContain('摘要不可用')
+        expect(await row.openCompaction(42, signal)).toContain('Summary unavailable')
       }
       b.events.mockRejectedValueOnce(new Error('offline'))
-      expect(await row.openCompaction(42, signal)).toBe('无法读取摘要')
+      expect(await row.openCompaction(42, signal)).toBe('Unable to read the summary')
       b.events.mockResolvedValueOnce({ ok: false, error: new RemoteError('gateway/internal', 'offline', {}) })
-      expect(await row.openCompaction(42, signal)).toBe('无法读取摘要')
+      expect(await row.openCompaction(42, signal)).toBe('Unable to read the summary')
       b.events.mockResolvedValueOnce({ ok: true, value: { cursor: 42, hasMore: false, records: [] } })
-      expect(await row.openCompaction(42, signal)).toContain('摘要不可用')
+      expect(await row.openCompaction(42, signal)).toContain('Summary unavailable')
       expect(await row.openCompaction(42, AbortSignal.abort())).toBeNull()
       const pending = new AbortController()
       b.events.mockImplementationOnce(async () => {

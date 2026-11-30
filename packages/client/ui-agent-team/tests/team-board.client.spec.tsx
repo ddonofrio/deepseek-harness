@@ -7,10 +7,10 @@ import type { TeamProjection, TeamTaskId, TeamTaskView as TeamTask } from '@deep
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
+import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { TeamBoard, TeamProgress, type TeamBoardProps, type TeamProgressProps } from '../src/client/TeamBoard.tsx'
 import { createTeamBoardStore } from '../src/client/team-board-store.ts'
-import { en, zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import type { PanelDetailsProps, PanelFoldProps } from '@deepseek-ai/dsh-client-ui-session-panel/client'
 
 afterEach(() => {
@@ -94,7 +94,7 @@ function bench(options: {
     sessionId, useProjection,
     useSessions: bindSnapshotSelector(sessions),
     useStore: bindSnapshotSelector(store), actions: store.actions, renderFactorySlot: renderPanelFactory,
-    t: makeTranslate(zh, commonZh),
+    t: makeTranslate(en, commonEn),
   } as TeamBoardProps
   return { props, sessions, store }
 }
@@ -153,12 +153,12 @@ describe('TeamBoard', () => {
     expect(screen.getAllByRole('button')).toEqual([row()])
     expect(row().getAttribute('aria-expanded')).toBe('false')
     expect(row().textContent).toBe(task.subject)
-    expect(within(row()).getByRole('img', { name: zh['status.in_progress'] })).toBeTruthy()
+    expect(within(row()).getByRole('img', { name: en['status.in_progress'] })).toBeTruthy()
     expect(row().querySelector('[data-state="ongoing"]')).toBeTruthy()
     expect(row().querySelector('[data-icon="dsw-icon-chevron-down-outline-regular"]')).toBeTruthy()
     expect(screen.queryByText(task.description)).toBeNull()
-    expect(screen.queryByText(zh.owner)).toBeNull()
-    expect(screen.queryByRole('button', { name: '展开' })).toBeNull()
+    expect(screen.queryByText(en.owner)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Expand' })).toBeNull()
   })
 
   it('expands the full description before the owner and keeps only one task open', () => {
@@ -176,7 +176,7 @@ describe('TeamBoard', () => {
     const details = document.getElementById(first.getAttribute('aria-controls')!)!
     const owner = details.querySelector('[data-team-task-owner]')!
     expect(owner.tagName).toBe('P')
-    expect(owner.textContent).toBe(`${zh.owner}: lead`)
+    expect(owner.textContent).toBe(`${en.owner}: lead`)
     expect(ownerValue()).toBe('lead')
     const paragraphs = details.querySelectorAll('p')
     expect(paragraphs).toHaveLength(2)
@@ -245,12 +245,12 @@ describe('TeamBoard', () => {
     expect(shownTasks()).toEqual(['run-1', 'wait-1', 'wait-2', 'wait-3', 'wait-4'])
     const control = fold() as HTMLElement
     expect([control.textContent, control.getAttribute('aria-label'), control.getAttribute('aria-expanded')])
-      .toEqual(['显示其余 2 个', '显示其余 2 个（共享任务）', 'false'])
+      .toEqual(['Show 2 more', 'Show 2 more (shared tasks)', 'false'])
     // The control follows the list instead of joining it, so the list holds only tasks.
     expect(screen.getByRole('list').contains(control)).toBe(false)
     fireEvent.click(control)
     expect(shownTasks()).toEqual(['run-1', 'wait-1', 'wait-2', 'wait-3', 'wait-4', 'done-2', 'done-1'])
-    expect([fold()?.textContent, fold()?.getAttribute('aria-label'), fold()?.getAttribute('aria-expanded')]).toEqual(['收起', '收起（共享任务）', 'true'])
+    expect([fold()?.textContent, fold()?.getAttribute('aria-label'), fold()?.getAttribute('aria-expanded')]).toEqual(['Show less', 'Show less (shared tasks)', 'true'])
     fireEvent.click(fold() as HTMLElement)
     expect(shownTasks()).toHaveLength(5)
     // The progress beside the title counts every task, shown or held back.
@@ -271,7 +271,8 @@ describe('TeamBoard', () => {
     expect(fold()?.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it.each(Object.entries({ zh, en }))('names the fold control with its visible text first in %s', (_locale, copy) => {
+  it('names the fold control with its visible text first', () => {
+    const copy = en
     for (const label of [copy['list.more'].replace('{count}', '3'), copy['list.less']]) {
       expect(copy['list.foldName'].replace('{label}', label).startsWith(label)).toBe(true)
     }
@@ -284,15 +285,15 @@ describe('TeamBoard', () => {
       { ...task, id: TASK_2, subject: 'Prepare shared types', status: 'completed' },
     ] } })
     render(<TeamBoard {...b.props} />)
-    expect(within(row()).getByRole('img', { name: zh.blocked })).toBeTruthy()
+    expect(within(row()).getByRole('img', { name: en.blocked })).toBeTruthy()
     expect(row().querySelector('[data-state="warning"]')).toBeTruthy()
     fireEvent.click(row())
-    expect(ownerValue()).toBe(zh.unowned)
+    expect(ownerValue()).toBe(en.unowned)
     const details = document.querySelector<HTMLElement>('[data-team-task-details]')!
-    expect(details.textContent).toBe(`${task.description}${zh.owner}: ${zh.unowned}`)
+    expect(details.textContent).toBe(`${task.description}${en.owner}: ${en.unowned}`)
     expect(details.querySelector('dl, dt, dd')).toBeNull()
     for (const metadata of [
-      TASK_1, TASK_2, 'Prepare shared types', 'missing', 'src', task.writeScopeWarnings[0]!, zh.blocked,
+      TASK_1, TASK_2, 'Prepare shared types', 'missing', 'src', task.writeScopeWarnings[0]!, en.blocked,
     ]) expect(within(details).queryByText(metadata)).toBeNull()
     expect(b.sessions.getSnapshot().projectionsBySession[SESSION]!.values.agentTeam?.tasks[0]).toEqual({
       ...unowned, status: 'pending', blockedBy: [TASK_2, 'missing' as TeamTaskId],
@@ -304,7 +305,7 @@ describe('TeamBoard', () => {
       ...task, status: 'pending', ready: true, description: '', writeScopes: [], writeScopeWarnings: [],
     }] } }).props} />)
     fireEvent.click(row())
-    expect(within(row()).getByRole('img', { name: zh['status.pending'] })).toBeTruthy()
+    expect(within(row()).getByRole('img', { name: en['status.pending'] })).toBeTruthy()
     expect(row().querySelector('[data-state="idle"]')).toBeTruthy()
     expect(ownerValue()).toBe('lead')
     expect(document.querySelector('[data-team-task-details]')?.children).toHaveLength(1)
@@ -354,7 +355,7 @@ describe('TeamBoard', () => {
     expect(screen.queryByRole('region')).toBeNull()
     for (const tasks of [[], [{ ...task, status: 'deleted' as const }]]) {
       setProjection(b.sessions, SESSION, { enabled: true, tasks })
-      expect(screen.queryByText(zh.empty)).toBeNull()
+      expect(screen.queryByText(en.empty)).toBeNull()
       expect(screen.queryByRole('heading')).toBeNull()
       expect(screen.queryByRole('button')).toBeNull()
       expect(screen.queryByRole('region')).toBeNull()
@@ -375,7 +376,7 @@ describe('TeamBoard', () => {
   it('keeps failures beside valid tasks but shows only an alert without visible tasks', () => {
     const b = bench({ value: { ...team, failure: 'revision is not contiguous' } })
     const view = render(<TeamBoard {...b.props} />)
-    expect(screen.getByRole('alert').textContent).toBe('任务记录无效：revision is not contiguous')
+    expect(screen.getByRole('alert').textContent).toBe('Invalid persisted task record: revision is not contiguous')
     expect(row()).toBeTruthy()
     for (const tasks of [[], [{ ...task, status: 'deleted' as const }]]) {
       setProjectionSnapshot(b.sessions, SESSION, { state: 'ready', error: null, values: {
@@ -383,10 +384,10 @@ describe('TeamBoard', () => {
         subagentCatalog: [{ id: WORKER, createdAt: 0, mode: 'continuable', label: 'Worker' }],
       } })
       const alert = screen.getByRole('alert')
-      expect(alert.textContent).toBe('任务记录无效：invalid task')
+      expect(alert.textContent).toBe('Invalid persisted task record: invalid task')
       expect(screen.getAllByRole('alert')).toHaveLength(1)
       expect(view.container.textContent).toBe(alert.textContent)
-      expect(screen.queryByText(zh.empty)).toBeNull()
+      expect(screen.queryByText(en.empty)).toBeNull()
       expect(progressText(b.props)).toBe('')
     }
     setProjection(b.sessions, SESSION, { enabled: false, tasks: [], failure: 'invalid task' })
@@ -478,7 +479,7 @@ describe('TeamBoard', () => {
     act(() => { vi.advanceTimersByTime(499) })
     expect(details()).toBeNull()
     act(() => { vi.advanceTimersByTime(1) })
-    expect(details()).toEqual([task.subject, '负责人：lead', task.description, '进行中'])
+    expect(details()).toEqual([task.subject, 'Owner: lead', task.description, 'In progress'])
     // Expanding the row shows the same details in place, so the card closes and stays closed.
     fireEvent.click(button)
     act(() => { vi.advanceTimersByTime(200) })

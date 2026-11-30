@@ -757,11 +757,9 @@ describe('provider registration', () => {
     expect(fetch.map(({ id }) => id)).toEqual(['deepseek-fetch-api'])
     expect(search[0]?.description).toMatchObject({
       en: 'Incurs charges, paid by the account or API key chosen under Billing.',
-      zh: '会产生费用，由「计费方式」选定的账号或 API Key 支付。',
     })
     expect(fetch[0]?.description).toMatchObject({
       en: "Can't reach intranet or local addresses. Incurs charges, paid by the account or API key chosen under Billing.",
-      zh: '无法访问内网和本机。会产生费用，由「计费方式」选定的账号或 API Key 支付。',
     })
   })
 })

@@ -85,7 +85,7 @@ class DelayedSuccessAdapter extends LlmAdapter {
 
 const SCRIPT: StreamChunk[] = [
   { type: 'block-start', index: 0, blockType: 'text' },
-  { type: 'text-delta', index: 0, text: '  五个字标题  ' },
+  { type: 'text-delta', index: 0, text: '  A five word title  ' },
   { type: 'finish', reason: { kind: 'stop' } },
 ]
 
@@ -130,7 +130,7 @@ function request(
     source: { kind: 'user' },
   }), { surfaceOp: 'append' })
   const second = session.append('user/message', createUserMessage({
-    content: [{ type: 'text', text: '第二个问题' }],
+    content: [{ type: 'text', text: 'second question' }],
     source: { kind: 'user' },
   }), { surfaceOp: 'append' })
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
@@ -138,7 +138,7 @@ function request(
     session,
     messages: [
       { seq: first.seq, text: 'first prompt' },
-      { seq: second.seq, text: '第二个问题' },
+      { seq: second.seq, text: 'second question' },
     ],
     route: { provider: 'current-route', model: 'current-model' },
     signal,
@@ -192,7 +192,7 @@ describe('executeSessionTitleLlm', () => {
     ctx.llm.registerAdapter(['current-route'], adapter)
     const preparedRequest = prepared(providerRequest, {
       system: 'Provider-owned system instruction',
-      input: 'Provider-owned user payload with 第二个问题',
+      input: 'Provider-owned user payload with second question',
       selectReasoningEffort: FLOOR_SELECTOR,
     })
 
@@ -204,7 +204,7 @@ describe('executeSessionTitleLlm', () => {
       preparedRequest,
     )
 
-    expect(result.blocks).toEqual([{ type: 'text', text: '  五个字标题  ' }])
+    expect(result.blocks).toEqual([{ type: 'text', text: '  A five word title  ' }])
     expect(result.finish).toEqual({ kind: 'stop' })
     expect(result.model).toEqual({ provider: 'current-route', model: 'current-model' })
     expect(requestWasLoggedAtDispatch).toBe(true)

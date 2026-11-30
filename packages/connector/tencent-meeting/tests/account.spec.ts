@@ -16,7 +16,7 @@ const LOGOUT = 'auth logout'
 const LOGIN_LINK = 'https://meeting.tencent.com/marketplace/tencentmeeting-cli-auth.html?code=fixture-code'
 
 const CONNECTED: CliReply = {
-  stdout: 'Logged in\n  OpenId:  ou_fixture\n  UserName:  测试 用户\n'
+  stdout: 'Logged in\n  OpenId:  ou_fixture\n  UserName:  Test User\n'
     + '  AccessToken:  valid (expires at 2026-11-01 10:00:00, remaining 15d 0h 6m)\n'
     + '  RefreshToken: valid (expires at 2027-01-01 10:00:00, remaining 76d 0h 6m)\n',
 }
@@ -83,7 +83,7 @@ describe('Tencent Meeting account operations', () => {
   beforeEach(() => load())
 
   it.each<[string, CliReply, TencentMeetingState['account']]>([
-    ['a sign-in the server accepts', CONNECTED, { state: 'connected', userName: '测试 用户', skills: 'installed' }],
+    ['a sign-in the server accepts', CONNECTED, { state: 'connected', userName: 'Test User', skills: 'installed' }],
     ['no sign-in', NOT_LOGGED_IN, { state: 'signed-out', skills: 'installed' }],
     ['a sign-in the CLI cleared after a failed refresh', SESSION_EXPIRED, { state: 'signed-out', skills: 'installed' }],
     ['a sign-in whose refresh token expired', REFRESH_EXPIRED, { state: 'signed-out', skills: 'installed' }],
@@ -126,7 +126,7 @@ describe('Tencent Meeting account operations', () => {
     authorizing.reply({ stdout: 'Login successful. Start managing your meetings using tmeet.\n' })
 
     expect(await settled(id)).toEqual({
-      account: { state: 'connected', userName: '测试 用户', skills: 'installed' }, result: { id, kind: 'sign-in', outcome: 'succeeded' },
+      account: { state: 'connected', userName: 'Test User', skills: 'installed' }, result: { id, kind: 'sign-in', outcome: 'succeeded' },
     })
     expect(commands()).toEqual([LOGIN, STATUS])
     expect(errors()).toEqual([])

@@ -29,7 +29,7 @@ afterEach(cleanup)
 
 describe('reasoning Content Factory', () => {
   it('renders without a Session Provider and uses the current Chat labels by default', async () => {
-    const b = await createReasoningRenderFixture('en')
+    const b = await createReasoningRenderFixture()
     const view = b.render(b.renderFactorySlot('conversation.chat.reasoning.content', { text: CODE, running: false }))
     expect(view.getByRole('button', { name: 'Copy' })).toBeTruthy()
     expect(view.getByRole('button', { name: 'Wrap lines' })).toBeTruthy()
@@ -38,7 +38,7 @@ describe('reasoning Content Factory', () => {
   })
 
   it('uses complete caller labels unchanged and returns to defaults when they are omitted', async () => {
-    const b = await createReasoningRenderFixture('en')
+    const b = await createReasoningRenderFixture()
     const view = b.render(b.renderFactorySlot('conversation.chat.reasoning.content', { text: CODE, running: false, labels }))
     const markdown = view.container.querySelector('[data-markdown-variant="compact"]')
     expect(view.getByRole('button', { name: 'Copy snippet' })).toBeTruthy()
@@ -51,7 +51,7 @@ describe('reasoning Content Factory', () => {
   })
 
   it('keeps code wrapping state independent between two Factory occurrences', async () => {
-    const b = await createReasoningRenderFixture('en')
+    const b = await createReasoningRenderFixture()
     const view = b.render(<>
       <section data-testid="first">{b.renderFactorySlot('conversation.chat.reasoning.content', { text: CODE, running: false })}</section>
       <section data-testid="second">{b.renderFactorySlot('conversation.chat.reasoning.content', { text: CODE, running: false })}</section>
@@ -66,7 +66,7 @@ describe('reasoning Content Factory', () => {
   })
 
   it('restores the registered default after a wrapping plugin unloads and removes the Factory with its owner', async () => {
-    const b = await createReasoningRenderFixture('en')
+    const b = await createReasoningRenderFixture()
     const view = b.render(b.renderSlot('conversation.chat.reasoning.body', {
       rawText: 'Original model thought', text: 'Original thought', running: false,
     }))

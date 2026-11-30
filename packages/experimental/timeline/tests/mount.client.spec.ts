@@ -60,7 +60,7 @@ it('mounts and disposes the Timeline surfaces with session-owned actions and set
     const disabled = { ...ready, value: liveConfig(Config({ autoOpenSidebar: false })) }
     const form = createSnapshotStore(ready)
     const getForm = vi.fn(() => ({ ...form, mutate }))
-    const locale = new LocaleRuntime(ctx, undefined, { languages: ['zh-CN'], preference: null })
+    const locale = new LocaleRuntime(ctx)
     ctx.provide('locale', locale)
     ctx.provide('sidebarRight', sidebar as never)
     ctx.provide('sidebarRightTabs', { register } as never)
@@ -80,8 +80,8 @@ it('mounts and disposes the Timeline surfaces with session-owned actions and set
     const plugin = await ctx.plugin({ inject, apply })
     expect(call).not.toHaveBeenCalled()
     connection.set('connected')
-    expect(call).toHaveBeenCalledExactlyOnceWith(TIMELINE_CHANNEL, TIMELINE_LOCALE, 'zh-CN', expect.any(AbortSignal))
-    const unregister = locale.addLanguage({ id: 'it', label: 'Italiano', fallback: 'en' })
+    expect(call).toHaveBeenCalledExactlyOnceWith(TIMELINE_CHANNEL, TIMELINE_LOCALE, 'en', expect.any(AbortSignal))
+    const unregister = locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
     expect(call).toHaveBeenCalledOnce()
     unregister()
     locale.setLocale('en')
@@ -89,7 +89,7 @@ it('mounts and disposes the Timeline surfaces with session-owned actions and set
     connection.set('disconnected')
     call.mockRejectedValueOnce(new Error('Transport unavailable'))
     connection.set('connected')
-    expect(call).toHaveBeenCalledTimes(3)
+    expect(call).toHaveBeenCalledTimes(2)
     expect(call).toHaveBeenLastCalledWith(TIMELINE_CHANNEL, TIMELINE_LOCALE, 'en', expect.any(AbortSignal))
     const entry = (slot: typeof seats[number]) => {
       const inject = ctx.slots.entries(slot)[0]?.inject

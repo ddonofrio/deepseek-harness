@@ -231,8 +231,8 @@ it.each(['apply', 'changed-approval', 'replaced-feed', 'website'] as const)('che
     expect(await readFile(env.GITHUB_OUTPUT, 'utf8')).toContain(`rollout-requested=${scenario !== 'website'}\n`)
     if (scenario === 'website') {
       const summary = await readFile(env.GITHUB_STEP_SUMMARY, 'utf8')
-      expect(summary).toContain('官网安装包面向所有下载用户，不受自动更新放量比例限制')
-      expect(summary).toContain('固定下载地址无防降级保护，发布较早版本会替换较新安装包')
+      expect(summary).toContain('The website installer serves every download user and is not limited by the automatic-update rollout percentage')
+      expect(summary).toContain('The fixed download address has no downgrade protection; publishing an earlier version replaces a newer installer')
     }
     const mock = transport(dump({ ...(load(f.plan.expected) as object), stagingPercentage: 10 }))
     if (scenario === 'replaced-feed') mock.replace(null)

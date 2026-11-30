@@ -2,6 +2,10 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '../src/client/index.ts'
 
+/** Synthetic pseudo-locales standing in for language packs. */
+const PSEUDO = 'en-XA'
+const PSEUDO_REGION = 'en-XA-x1'
+
 function make() {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
@@ -11,8 +15,7 @@ function make() {
 describe('package text resolution', () => {
   it('keeps strings verbatim without common lookup or interpolation', () => {
     const { ctx, locale } = make()
-    ctx.effect(() => locale.register('common', 'zh', { retry: '重试' }), 'test: common dictionary')
-    locale.setLocale('zh')
+    ctx.effect(() => locale.register('common', 'en', { retry: 'Try again' }), 'test: common dictionary')
 
     expect(locale.resolveText('retry')).toBe('retry')
     expect(locale.resolveText('Hello, {name}')).toBe('Hello, {name}')
@@ -20,17 +23,24 @@ describe('package text resolution', () => {
     expect(locale.resolveText({ en: 'retry' })).toBe('retry')
   })
 
-  it('resolves each field in the current locale without registering map languages', () => {
+  it('resolves English by default and ignores map entries for unregistered languages', () => {
     const { locale } = make()
-    const title = { en: 'Tools', zh: '工具', ja: 'ツール' }
-    locale.setLocale('zh')
     const snapshot = locale.getSnapshot()
-
-    expect(locale.resolveText(title)).toBe('工具')
-    expect(locale.resolveText({ en: 'English description' })).toBe('English description')
-    expect(locale.resolveText({ en: 'Fallback', zh: '' })).toBe('')
+    expect(locale.resolveText({ en: 'Tools', zh: '工具' })).toBe('Tools')
+    expect(locale.resolveText({ en: '' })).toBe('')
     expect(locale.getSnapshot()).toBe(snapshot)
-    expect(snapshot.locales.map(item => item.id)).toEqual(['zh', 'en'])
+    expect(snapshot.locales.map(item => item.id)).toEqual(['en'])
+  })
+
+  it('resolves the active language-pack field without registering map languages', () => {
+    const { ctx, locale } = make()
+    ctx.effect(() => locale.addLanguage({ id: PSEUDO, label: '[!! English !!]', fallback: 'en' }), 'test: pseudo-locale')
+    locale.setLocale(PSEUDO)
+    const title = { en: 'Tools', 'en-xa': '[!! Tools !!]' }
+
+    expect(locale.resolveText(title)).toBe('[!! Tools !!]')
+    expect(locale.resolveText({ en: 'English description' })).toBe('English description')
+    expect(locale.resolveText({ en: 'Fallback', 'en-xa': '' })).toBe('')
 
     locale.setLocale('en')
     expect(locale.resolveText(title)).toBe('Tools')
@@ -38,27 +48,27 @@ describe('package text resolution', () => {
 
   it('walks registered regional fallbacks using lowercase map keys', () => {
     const { ctx, locale } = make()
-    ctx.effect(() => locale.addLanguage({ id: 'fr', label: 'Français', fallback: 'en' }), 'test: French')
-    ctx.effect(() => locale.addLanguage({ id: 'fr-CA', label: 'Français (Canada)', fallback: 'fr' }), 'test: Canadian French')
-    locale.setLocale('FR-ca')
+    ctx.effect(() => locale.addLanguage({ id: PSEUDO, label: '[!! English !!]', fallback: 'en' }), 'test: pseudo-locale')
+    ctx.effect(() => locale.addLanguage({ id: PSEUDO_REGION, label: '[!! English 1 !!]', fallback: PSEUDO }), 'test: regional pseudo-locale')
+    locale.setLocale('EN-xa-X1')
 
-    expect(locale.resolveText({ en: 'Tools', fr: 'Outils', 'fr-ca': 'Outils Québec' })).toBe('Outils Québec')
-    expect(locale.resolveText({ en: 'Tools', fr: 'Outils' })).toBe('Outils')
-    expect(locale.resolveText({ en: 'Tools', zh: '工具' })).toBe('Tools')
+    expect(locale.resolveText({ en: 'Tools', 'en-xa': '[!! Tools !!]', 'en-xa-x1': '[!! Tools 1 !!]' })).toBe('[!! Tools 1 !!]')
+    expect(locale.resolveText({ en: 'Tools', 'en-xa': '[!! Tools !!]' })).toBe('[!! Tools !!]')
+    expect(locale.resolveText({ en: 'Tools' })).toBe('Tools')
   })
 
   it('uses English across an unloaded fallback and follows its replacement', () => {
     const { ctx, locale } = make()
-    const removeFrench = locale.addLanguage({ id: 'fr', label: 'Français', fallback: 'en' })
-    ctx.effect(() => removeFrench, 'test: French')
-    ctx.effect(() => locale.addLanguage({ id: 'fr-CA', label: 'Français (Canada)', fallback: 'fr' }), 'test: Canadian French')
-    locale.setLocale('fr-CA')
-    const text = { en: 'Tools', fr: 'Outils' }
+    const removeParent = locale.addLanguage({ id: PSEUDO, label: '[!! English !!]', fallback: 'en' })
+    ctx.effect(() => removeParent, 'test: pseudo-locale')
+    ctx.effect(() => locale.addLanguage({ id: PSEUDO_REGION, label: '[!! English 1 !!]', fallback: PSEUDO }), 'test: regional pseudo-locale')
+    locale.setLocale(PSEUDO_REGION)
+    const text = { en: 'Tools', 'en-xa': '[!! Tools !!]' }
 
-    expect(locale.resolveText(text)).toBe('Outils')
-    removeFrench()
+    expect(locale.resolveText(text)).toBe('[!! Tools !!]')
+    removeParent()
     expect(locale.resolveText(text)).toBe('Tools')
-    ctx.effect(() => locale.addLanguage({ id: 'fr', label: 'Français', fallback: 'en' }), 'test: replacement French')
-    expect(locale.resolveText(text)).toBe('Outils')
+    ctx.effect(() => locale.addLanguage({ id: PSEUDO, label: '[!! English !!]', fallback: 'en' }), 'test: replacement pseudo-locale')
+    expect(locale.resolveText(text)).toBe('[!! Tools !!]')
   })
 })

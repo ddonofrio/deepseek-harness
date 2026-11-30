@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { BrowserWindow } from 'electron'
 import { DesktopUpdateDialog, UPDATE_DIALOG_IPC, type UpdateDialogOptions } from '../src/update-dialog.ts'
 import { DesktopUpdateOverlays } from '../src/update-overlay.ts'
-import { resolveDesktopLocale, type DesktopLocale } from '../src/locale.ts'
+import { DESKTOP_LOCALE, type DesktopLocale } from '../src/locale.ts'
 
 const fixture = await vi.hoisted(async () => {
   const { EventEmitter } = await import('node:events')
@@ -51,13 +51,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function setup(locale: DesktopLocale | (() => DesktopLocale) = resolveDesktopLocale('zh-CN')) {
+function setup(locale: DesktopLocale | (() => DesktopLocale) = DESKTOP_LOCALE) {
   const parent = new fixture.FakeParent()
   const owner = parent as unknown as BrowserWindow
   const overlays = new DesktopUpdateOverlays()
   dialogs = new DesktopUpdateDialog('preload-update-dialog.cjs', locale, overlays)
   const show = (signal?: AbortSignal, options: Partial<UpdateDialogOptions> = {}) => dialogs!.show(owner, {
-    message: '下载完成', buttons: ['安装并重启'], cancelId: 1, ...options, ...(signal === undefined ? {} : { signal }),
+    message: 'Download complete', buttons: ['Install and restart'], cancelId: 1, ...options, ...(signal === undefined ? {} : { signal }),
   })
   const invoke = (channel: string, ...args: unknown[]) => {
     const view = fixture.views.at(-1)!
@@ -73,7 +73,7 @@ it('accepts only a displayed choice from its isolated shell frame', async () => 
   const pending = f.show()
   const view = fixture.views[0]!
   expect(dialogs!.isOpen).toBe(true)
-  expect(f.invoke(UPDATE_DIALOG_IPC.status)).toMatchObject({ closeLabel: '关闭', buttons: ['安装并重启'], cancelId: 1 })
+  expect(f.invoke(UPDATE_DIALOG_IPC.status)).toMatchObject({ closeLabel: 'Close', buttons: ['Install and restart'], cancelId: 1 })
   const respond = fixture.handlers.get(UPDATE_DIALOG_IPC.respond)!
   expect(() => respond({ sender: f.parent.webContents, senderFrame: view.webContents.mainFrame }, 0)).toThrow(/unowned/)
   expect(() => respond({ sender: view.webContents, senderFrame: { ...view.webContents.mainFrame } }, 0)).toThrow(/unowned/)
@@ -108,14 +108,14 @@ it('updates a background result in the same view without activating its owner', 
   await Promise.resolve()
   const view = fixture.views[0]!
   const old = f.invoke(UPDATE_DIALOG_IPC.status) as { revision: number }
-  const next = f.show(undefined, { message: '已是最新版本' })
+  const next = f.show(undefined, { message: 'Already up to date' })
   expect((await first).response).toBe(1)
   expect(fixture.views).toHaveLength(1)
   expect(f.parent.contentView.addChildView).toHaveBeenCalledOnce()
   expect(view.webContents.loadURL).toHaveBeenCalledOnce()
   expect(f.parent.focus).not.toHaveBeenCalled()
   expect(view.webContents.focus).not.toHaveBeenCalled()
-  expect(view.webContents.send).toHaveBeenLastCalledWith(UPDATE_DIALOG_IPC.changed, expect.objectContaining({ message: '已是最新版本' }))
+  expect(view.webContents.send).toHaveBeenLastCalledWith(UPDATE_DIALOG_IPC.changed, expect.objectContaining({ message: 'Already up to date' }))
   expect(() => fixture.handlers.get(UPDATE_DIALOG_IPC.respond)!({
     sender: view.webContents, senderFrame: view.webContents.mainFrame,
   }, old.revision, 0)).toThrow(/stale/)
@@ -203,16 +203,12 @@ it('denies foreign navigation, redirects, and new windows', async () => {
 })
 
 it('reads the current locale and keeps technical diagnostics separate from ordinary detail', async () => {
-  let locale = resolveDesktopLocale('en')
-  const f = setup(() => locale)
-  for (const language of ['zh-CN', 'en']) {
-    locale = resolveDesktopLocale(language)
-    const pending = f.show(undefined, { technicalDetails: 'exit 0; shutdown acknowledged false' })
-    expect(f.invoke(UPDATE_DIALOG_IPC.status)).toMatchObject({ locale: locale.id, closeLabel: locale.messages.updateClose,
-      detail: '', technicalDetails: 'exit 0; shutdown acknowledged false', technicalDetailsLabel: locale.messages.updateTechnicalDetails })
-    dialogs!.cancel()
-    await pending
-  }
+  const f = setup(() => DESKTOP_LOCALE)
+  const pending = f.show(undefined, { technicalDetails: 'exit 0; shutdown acknowledged false' })
+  expect(f.invoke(UPDATE_DIALOG_IPC.status)).toMatchObject({ locale: DESKTOP_LOCALE.id, closeLabel: DESKTOP_LOCALE.messages.updateClose,
+    detail: '', technicalDetails: 'exit 0; shutdown acknowledged false', technicalDetailsLabel: DESKTOP_LOCALE.messages.updateTechnicalDetails })
+  dialogs!.cancel()
+  await pending
 })
 
 

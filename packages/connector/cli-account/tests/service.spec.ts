@@ -16,7 +16,7 @@ type Command = 'status' | 'login'
 
 const DICTIONARIES = {
   en: { title: 'Fixture account', hint: 'Shared with the terminal.', connect: 'Connect', connected: 'Connected', disconnected: 'Not connected', failed: 'Sign in from a terminal.' },
-  zh: { title: '演示账号', hint: '与终端共用。', connect: '连接', connected: '已连接', disconnected: '未连接', failed: '请在终端登录。' },
+  'en-XA': { title: '[!! Fixture account !!]', hint: '[!! Shared with the terminal. !!]', connect: '[!! Connect !!]', connected: '[!! Connected !!]', disconnected: '[!! Not connected !!]', failed: '[!! Sign in from a terminal. !!]' },
 }
 type Key = keyof typeof DICTIONARIES.en
 type Registration = CliAccountRegistration<Account, Kind, Phase, Command, Key>
@@ -27,7 +27,7 @@ const CLI = { product: 'Fixture', program: PROGRAM, executable: EXECUTABLE }
 const CLI_CONTEXT = { name: 'fixture:cli', text: cliPathContextText(CLI, process.platform) }
 
 /** One dictionary key as the page receives it. */
-const both = (key: Key) => ({ en: DICTIONARIES.en[key], zh: DICTIONARIES.zh[key] })
+const both = (key: Key) => ({ en: DICTIONARIES.en[key], 'en-XA': DICTIONARIES['en-XA'][key] })
 
 const COPY = { title: both('title'), hint: both('hint'), activation: { title: both('title'), body: both('hint'), connect: both('connect') } }
 const CONNECTED = { phase: 'connected', status: both('connected'), buttons: [], notes: [] }

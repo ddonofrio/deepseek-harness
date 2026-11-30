@@ -12,7 +12,7 @@ import {
   acknowledgeReloadConnectionLoss, captureExpandedTurnProcessAria, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, openSettings, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
 
 const MODE = webSnapshotMode()
 
@@ -282,27 +282,6 @@ describe.each(VARIANTS)('web e2e: PTC mode round renders nested sub-calls ($exec
     expect(await source.textContent()).toBe(args.code.endsWith('\n') ? args.code.slice(0, -1) : args.code)
     await page.getByRole('tab', { name: 'Summary', exact: true }).click()
     expect(await wrap.getAttribute('aria-pressed')).toBe('true')
-  })
-
-  it.skipIf(MODE === 'record')('renders the same recorded tool round in Japanese without translating model or tool data', async () => {
-    onTestFailed(() => saveFailureShot(page, `web-e2e-ptc-japanese-${executionMode}`))
-    await openSettings(page, 'en')
-    const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-    await settings.getByRole('button', { name: 'English', exact: true }).click()
-    await page.getByRole('menuitem', { name: '日本語', exact: true }).click()
-    await page.getByRole('dialog', { name: '設定', exact: true }).waitFor()
-    await page.keyboard.press('Escape')
-    await page.getByRole('tab', { name: 'チャット', exact: true }).click()
-    await page.getByText('DONE', { exact: true }).waitFor()
-    expect(await page.evaluate(() => document.documentElement.lang)).toBe('ja')
-    const row = page.locator('[data-subcalls] [data-sample="bash"]').first()
-    await expandOwningTurnProcess(page, row)
-    if (await row.getAttribute('aria-expanded') !== 'true') await row.click()
-    await row.locator('xpath=..').getByText('echo CODE_ROUND_OK', { exact: true }).waitFor()
-    const snapshot = await captureExpandedTurnProcessAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
-    await compareOrRefreshGolden(
-      join(snapshotDir, 'ui-ja.expected.md'), snapshot, MODE,
-    )
   })
 
   it.skipIf(MODE === 'record')('stayed clean: no page errors, no reconnect churn', () => {

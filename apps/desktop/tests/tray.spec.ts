@@ -1,6 +1,6 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import { afterEach, expect, it, vi } from 'vitest'
-import { resolveDesktopLocale } from '../src/locale.ts'
+import { DESKTOP_LOCALE, type DesktopLocale } from '../src/locale.ts'
 import { DesktopTray } from '../src/tray.ts'
 
 const native = await vi.hoisted(async () => {
@@ -27,12 +27,12 @@ vi.mock('electron', () => ({
 
 afterEach(() => { native.trays.length = 0; native.menus.length = 0; vi.clearAllMocks() })
 
-function setup(locale = 'en') {
-  let current = resolveDesktopLocale(locale)
+function setup() {
+  let current: DesktopLocale = DESKTOP_LOCALE
   const open = vi.fn()
   const quit = vi.fn()
   const tray = new DesktopTray({ iconPath: 'C:/app/resources/tray.ico', locale: () => current, open, quit })
-  return { tray, open, quit, native: native.trays[0]!, setLocale: (next: string) => { current = resolveDesktopLocale(next) } }
+  return { tray, open, quit, native: native.trays[0]!, setLocale: (next: DesktopLocale) => { current = next } }
 }
 
 function labels(menu: MenuItemConstructorOptions[]): (string | undefined)[] {
@@ -59,11 +59,12 @@ it('opens the window on a single click and routes menu entries to the open and q
   expect(f.quit).toHaveBeenCalledOnce()
 })
 
-it('relabels the menu in the current locale and ignores relabel after disposal', () => {
+it('relabels the menu from the current locale messages and ignores relabel after disposal', () => {
   const f = setup()
-  f.setLocale('zh')
+  f.setLocale({ id: 'en', messages: { ...DESKTOP_LOCALE.messages,
+    openApplication: '[!! Open DeepSeek Harness !!]', quitApplication: '[!! Quit DeepSeek Harness !!]' } })
   f.tray.relabel()
-  expect(labels(native.menus[1]!)).toEqual(['打开 DeepSeek Harness', 'separator', '退出 DeepSeek Harness'])
+  expect(labels(native.menus[1]!)).toEqual(['[!! Open DeepSeek Harness !!]', 'separator', '[!! Quit DeepSeek Harness !!]'])
   f.tray.dispose()
   f.tray.dispose()
   expect(f.native.destroy).toHaveBeenCalledOnce()

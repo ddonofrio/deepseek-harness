@@ -2,16 +2,15 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { MessageBoxOptions } from 'electron'
 import { CRASH_REPORT_WAIT_MS, DesktopFatalRecovery } from '../src/fatal-recovery.ts'
 import type { CrashReportSource } from '../src/crash-report.ts'
-import { resolveDesktopLocale } from '../src/locale.ts'
+import { DESKTOP_LOCALE } from '../src/locale.ts'
 
 function fixture(
-  locale = 'en',
   writeReport: (error: unknown, source: CrashReportSource) => Promise<string | undefined> = async () => undefined,
 ) {
   const choice = Promise.withResolvers<{ response: number; checkboxChecked: boolean }>()
   const stopped = Promise.withResolvers<undefined>()
   const operations = {
-    messages: () => resolveDesktopLocale(locale).messages,
+    messages: () => DESKTOP_LOCALE.messages,
     show: vi.fn((_options: MessageBoxOptions) => choice.promise),
     stop: vi.fn(() => stopped.promise),
     disablePlugins: vi.fn(async () => {}),
@@ -32,8 +31,8 @@ const REPORT_PATH = 'C:\\Users\\someone\\AppData\\Roaming\\DeepSeek Harness\\log
 
 afterEach(() => { vi.restoreAllMocks() })
 
-it.each(['en', 'zh-CN'])('offers exit and restart for a listener conflict without a saved report in %s', async (locale) => {
-  const { operations, choice, stopped, recovery } = fixture(locale)
+it('offers exit and restart for a listener conflict without a saved report', async () => {
+  const { operations, choice, stopped, recovery } = fixture()
   const pending = recovery.report(new AggregateError([
     new Error('webserver (@deepseek-ai/dsh-host-webserver): Error: listen EADDRINUSE: address already in use 127.0.0.1:19387'),
   ], 'required startup failure'), 'host')
@@ -43,7 +42,7 @@ it.each(['en', 'zh-CN'])('offers exit and restart for a listener conflict withou
     operations.messages().exitApplication, operations.messages().restartApplication,
   ])
   await expect([options.title, options.message, options.detail, ...options.buttons!].join('\n') + '\n')
-    .toMatchFileSnapshot(`expected/fatal-address-in-use-${locale}.txt`)
+    .toMatchFileSnapshot(`expected/fatal-address-in-use-en.txt`)
   choice.resolve({ response: 1, checkboxChecked: false })
   stopped.resolve(undefined)
   await pending
@@ -65,13 +64,13 @@ it.each(['win32', 'darwin', 'linux'] as const)('offers the same listener conflic
   await pending
 })
 
-it.each(['en', 'zh-CN'])('records the %s native recovery dialog', async (locale) => {
-  const { operations, choice, stopped, recovery } = fixture(locale)
+it('records the native recovery dialog', async () => {
+  const { operations, choice, stopped, recovery } = fixture()
   const pending = recovery.report(new AggregateError([new Error('Plugin initialization failed')], 'Desktop Host failed'), 'main')
   await shown(operations)
   const options = operations.show.mock.calls[0]![0]
   await expect([options.title, options.message, options.detail, ...options.buttons!].join('\n') + '\n')
-    .toMatchFileSnapshot(`expected/fatal-dialog-${locale}.txt`)
+    .toMatchFileSnapshot(`expected/fatal-dialog-en.txt`)
   choice.resolve({ response: 0, checkboxChecked: false })
   stopped.resolve(undefined)
   await pending
@@ -132,9 +131,9 @@ it('allows exit after shutdown cleanup fails', async () => {
   expect(operations.exit).toHaveBeenCalledOnce()
 })
 
-it.each(['en', 'zh-CN'])('bounds long diagnostics and recovery-operation errors in %s', async (locale) => {
+it('bounds long diagnostics and recovery-operation errors', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  const { operations, stopped, recovery } = fixture(locale)
+  const { operations, stopped, recovery } = fixture()
   operations.show.mockResolvedValueOnce({ response: 2, checkboxChecked: false })
     .mockResolvedValueOnce({ response: 0, checkboxChecked: false })
   operations.disablePlugins.mockRejectedValueOnce(new Error('read-only\n'.repeat(5000) + 'final write failure'))
@@ -151,8 +150,8 @@ it.each(['en', 'zh-CN'])('bounds long diagnostics and recovery-operation errors 
   expect(operations.show.mock.calls[1]![0].detail).toContain('final write failure')
 })
 
-it.each(['en', 'zh-CN'])('names the report file even when the error is short enough to show whole, in %s', async (locale) => {
-  const { operations, choice, stopped, recovery } = fixture(locale, async () => REPORT_PATH)
+it('names the report file even when the error is short enough to show whole', async () => {
+  const { operations, choice, stopped, recovery } = fixture(async () => REPORT_PATH)
   const pending = recovery.report(new Error('Desktop Host failed\nPlugin initialization failed'), 'host')
   await shown(operations)
   await vi.waitFor(() => { expect(operations.show).toHaveBeenCalledOnce() })
@@ -161,14 +160,14 @@ it.each(['en', 'zh-CN'])('names the report file even when the error is short eno
   expect(options.detail).not.toContain(operations.messages().diagnosticTruncated)
   expect(options.detail).toContain(REPORT_PATH)
   await expect([options.title, options.message, options.detail, ...options.buttons!].join('\n') + '\n')
-    .toMatchFileSnapshot(`expected/fatal-dialog-with-report-${locale}.txt`)
+    .toMatchFileSnapshot(`expected/fatal-dialog-with-report-en.txt`)
   choice.resolve({ response: 0, checkboxChecked: false })
   stopped.resolve(undefined)
   await pending
 })
 
 it('keeps the report line inside the detail budget when the error is long', async () => {
-  const { operations, choice, stopped, recovery } = fixture('en', async () => REPORT_PATH)
+  const { operations, choice, stopped, recovery } = fixture(async () => REPORT_PATH)
   const pending = recovery.report(new Error('😀'.repeat(32768) + '\nfinal backend failure'), 'web-boot')
   await shown(operations)
   await vi.waitFor(() => { expect(operations.show).toHaveBeenCalledOnce() })
@@ -186,7 +185,7 @@ it('keeps the report line inside the detail budget when the error is long', asyn
 })
 
 it('names the report file in the listener-conflict dialog too', async () => {
-  const { operations, choice, stopped, recovery } = fixture('en', async () => REPORT_PATH)
+  const { operations, choice, stopped, recovery } = fixture(async () => REPORT_PATH)
   const pending = recovery.report(new Error('listen EADDRINUSE: address already in use 127.0.0.1:19387'), 'host')
   await shown(operations)
   await vi.waitFor(() => { expect(operations.show).toHaveBeenCalledOnce() })
@@ -201,7 +200,7 @@ it('names the report file in the listener-conflict dialog too', async () => {
 it('shows the dialog without a path when the report write fails or returns nothing', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   for (const writeReport of [async () => undefined, async () => { throw new Error('disk full') }]) {
-    const { operations, choice, stopped, recovery } = fixture('en', writeReport)
+    const { operations, choice, stopped, recovery } = fixture(writeReport)
     const pending = recovery.report(new Error('fatal'), 'main')
     await shown(operations)
     await vi.waitFor(() => { expect(operations.show).toHaveBeenCalledOnce() })
@@ -215,7 +214,7 @@ it('shows the dialog without a path when the report write fails or returns nothi
 it('does not wait longer than the report deadline before showing the dialog', async () => {
   vi.useFakeTimers()
   try {
-    const { operations, choice, stopped, recovery } = fixture('en', () => new Promise<string>(() => {}))
+    const { operations, choice, stopped, recovery } = fixture(() => new Promise<string>(() => {}))
     const pending = recovery.report(new Error('fatal'), 'main')
     await vi.advanceTimersByTimeAsync(CRASH_REPORT_WAIT_MS - 1)
     expect(operations.show).not.toHaveBeenCalled()
@@ -232,7 +231,7 @@ it('does not wait longer than the report deadline before showing the dialog', as
 
 it('writes the report once for the first fatal failure and not for the recovery-failure redisplay', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  const { operations, stopped, recovery } = fixture('en', async () => REPORT_PATH)
+  const { operations, stopped, recovery } = fixture(async () => REPORT_PATH)
   operations.show.mockResolvedValueOnce({ response: 2, checkboxChecked: false })
     .mockResolvedValueOnce({ response: 0, checkboxChecked: false })
   operations.disablePlugins.mockRejectedValueOnce(new Error('profile is read-only'))
@@ -244,7 +243,7 @@ it('writes the report once for the first fatal failure and not for the recovery-
 })
 
 it('reveals the saved report without stopping the Host or restarting', async () => {
-  const { operations, stopped, recovery } = fixture('en', async () => REPORT_PATH)
+  const { operations, stopped, recovery } = fixture(async () => REPORT_PATH)
   operations.show.mockResolvedValueOnce({ response: 3, checkboxChecked: false })
     .mockImplementationOnce(async () => {
       expect(operations.revealReport).toHaveBeenCalledWith(REPORT_PATH)
@@ -260,7 +259,7 @@ it('reveals the saved report without stopping the Host or restarting', async () 
 
 it('keeps the original failure and report path when revealing the file fails', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  const { operations, stopped, recovery } = fixture('en', async () => REPORT_PATH)
+  const { operations, stopped, recovery } = fixture(async () => REPORT_PATH)
   operations.revealReport.mockRejectedValueOnce(new Error('file removed'))
   operations.show.mockResolvedValueOnce({ response: 3, checkboxChecked: false })
     .mockResolvedValueOnce({ response: 0, checkboxChecked: false })
@@ -275,7 +274,7 @@ it('makes a report that finishes after the initial deadline available without re
   vi.useFakeTimers()
   try {
     const write = Promise.withResolvers<string>()
-    const { operations, choice, stopped, recovery } = fixture('en', () => write.promise)
+    const { operations, choice, stopped, recovery } = fixture(() => write.promise)
     const pending = recovery.report(new Error('fatal'), 'host')
     await vi.advanceTimersByTimeAsync(CRASH_REPORT_WAIT_MS)
     expect(operations.show.mock.calls[0]![0].detail).toContain(operations.messages().reportPending)
@@ -306,7 +305,7 @@ it.each(['pending', 'failed'] as const)('keeps the recovery failure visible when
   vi.spyOn(console, 'error').mockImplementation(() => {})
   const write = Promise.withResolvers<string | undefined>()
   try {
-    const { operations, stopped, recovery } = fixture('en', () => write.promise)
+    const { operations, stopped, recovery } = fixture(() => write.promise)
     stopped.resolve(undefined)
     operations.disablePlugins.mockRejectedValueOnce(new Error('profile is read-only'))
     operations.show.mockResolvedValueOnce({ response: 2, checkboxChecked: false })
@@ -334,7 +333,7 @@ it.each(['pending', 'failed'] as const)('keeps the recovery failure visible when
 
 it.each([false, true])('keeps the original attachment when revealing after a recovery failure (reveal fails=%s)', async (revealFails) => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  const { operations, stopped, recovery } = fixture('en', async () => REPORT_PATH)
+  const { operations, stopped, recovery } = fixture(async () => REPORT_PATH)
   const original = new Error('original startup failure')
   stopped.resolve(undefined)
   operations.disablePlugins.mockRejectedValueOnce(new Error('profile is read-only'))

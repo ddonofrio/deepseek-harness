@@ -10,9 +10,9 @@ Show one concrete result or recognizable capability. Omit the image when the des
 
 | Item | Requirement |
 |---|---|
-| Count | Zero or one feature image per bundle. English and Chinese files are alternatives for that image, not a gallery or carousel. |
+| Count | Zero or one feature image per bundle, not a gallery or carousel. |
 | Format | SVG: `width="640" height="300" viewBox="0 0 640 300"` (32:15). |
-| Languages | Supply both an English and a Chinese file. Translate headings, annotations, and example content; preserve official brand assets and names. |
+| Language | Supply one English file; English is the only shipped language. Preserve official brand assets and names. |
 | Composition | One main example, optionally with one close-up. Keep important content about 32 canvas units from the edges. Review text at the page's actual size. |
 | Typography | Outline lettering into paths using a suitable font. Match the feature and neighboring UI; do not rely on browser font substitution. |
 | Theme | Compare light and dark themes. One illustration serves both; avoid transparent dark text that disappears on dark backgrounds. |
@@ -21,7 +21,7 @@ The SVG is self-contained: no fonts, remote resources, scripts, handlers, animat
 
 ## 3. Make it the detail document
 
-Save the pair as `docs/preview.svg` and `docs/preview.zh.svg` in the bundle package, beside `docs/DETAIL.md`, and make the image the only line of the document:
+Save the image as `docs/preview.svg` in the bundle package, beside `docs/DETAIL.md`, and make the image the only line of the document:
 
 ```markdown
 ![Example feature preview](preview.svg)
@@ -35,9 +35,8 @@ Use the [badge skill](../../packages/experimental/badge-skill-bundle/docs/DETAIL
 |---|---|
 | Position | First in the detail document, which is the first section of the bundle page, below the description and status notices. |
 | Display | The detail document renders the image at most its own width, inside its height-bounded scroll area. |
-| Language | The detail document references the preview image. |
 | Availability | Visible before activation. Lists and component rows keep their small icons. |
 
 ## 5. Validate and review
 
-`scripts/plugin-preview-assets.spec.ts` checks every preview pair in a bundle's `docs` directory: the fixed canvas, absent scripts, stylesheets, text elements, and external references, the 1 MiB pair limit, and English and Chinese files that differ. Then open the real plugin details in English and Chinese before activation and confirm the image loads, its placement, light/dark readability, and no horizontal overflow at 390 px; review owns visual quality and equivalent meaning in both languages. Follow [record-browser-gif](../../.agents/skills/record-browser-gif/SKILL.md) for PR evidence; record from the final clean commit and label the demonstrated flow accurately.
+`scripts/plugin-preview-assets.spec.ts` checks every preview in a bundle's `docs` directory: the fixed canvas, absent scripts, stylesheets, text elements, and external references, the 1 MiB limit, and the absence of per-language variants such as `preview.zh.svg`. Then open the real plugin details before activation and confirm the image loads, its placement, light/dark readability, and no horizontal overflow at 390 px; review owns visual quality. Follow [record-browser-gif](../../.agents/skills/record-browser-gif/SKILL.md) for PR evidence; record from the final clean commit and label the demonstrated flow accurately.

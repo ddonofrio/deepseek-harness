@@ -147,7 +147,7 @@ process.once('message', message => {
     const report = renderCrashReport({ source: 'host', phase: 'running', error: failure,
       rendererConsole: [], operationHistoryPlanned: true, time: new Date('2026-10-19T00:00:00Z'),
       app: { name: 'qualification', version: 'test', platform: process.platform, arch: process.arch,
-        electron: 'not-running', node: process.version, locale: 'zh-CN' },
+        electron: 'not-running', node: process.version, locale: 'en-US' },
     })
     expect(report).toContain(`qualification-${kind}`)
     expect(report).toContain('phase: running')

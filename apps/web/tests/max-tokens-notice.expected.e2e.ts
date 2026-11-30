@@ -31,7 +31,7 @@ function noticeShape(row: Element): string {
 }
 
 describe('assembled max-tokens turn-end notice', () => {
-  it('renders the localized truncation notice after the cut-off answer instead of ending silently', async () => {
+  it('renders the truncation notice after the cut-off answer instead of ending silently', async () => {
     mountAssembledApp()
 
     const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })

@@ -48,7 +48,7 @@ function promptEvent(seq: SessionSeq, rpcId: SessionRequestId, refs: readonly At
     data: createUserMessage({
       content: [
         ...refs.map(attachmentBlock),
-        { type: 'text' as const, text: '发送' },
+        { type: 'text' as const, text: 'Send' },
       ],
       source: { kind: 'user', rpcId },
     }),
@@ -88,7 +88,7 @@ describe('beginSubmission', () => {
     const onAccept = vi.fn()
     const handle = session.beginSubmission({
       mode: 'queue',
-      text: '你好',
+      text: 'Hello',
       attachments: [{
         type: 'image', value: { previewUrl: 'blob:p1', name: 'a.png', width: 4, height: 3 },
       }],
@@ -98,7 +98,7 @@ describe('beginSubmission', () => {
     expect(mock.log.requests()).toEqual([])
     const receipt = Promise.withResolvers<{ ok: true; value: { accepted: true } }>()
     mock.remote.session.prompt.mockImplementationOnce(() => receipt.promise)
-    const inFlight = session.prompt([{ type: 'text', text: '你好' }], 'queue', undefined, handle.requestId)
+    const inFlight = session.prompt([{ type: 'text', text: 'Hello' }], 'queue', undefined, handle.requestId)
     await Promise.resolve()
     expect(session.getSnapshot()).toMatchObject({ pendingSubmissions: [], promptAttempted: false })
     expect(onAccept).not.toHaveBeenCalled()
@@ -109,7 +109,7 @@ describe('beginSubmission', () => {
     expect(session.getSnapshot().pendingSubmissions).toMatchObject([{
       requestId: handle.requestId,
       placement: 'transcript',
-      text: '你好',
+      text: 'Hello',
       attachments: [{
         type: 'image', value: { previewUrl: 'blob:p1', name: 'a.png', width: 4, height: 3 },
       }],
@@ -129,10 +129,10 @@ describe('beginSubmission', () => {
         session.handleBlank(!running)
         session.handleRunning(running)
         const onAccept = vi.fn()
-        const handle = session.beginSubmission({ mode, text: '先进收件箱', attachments: [], onAccept })
+        const handle = session.beginSubmission({ mode, text: 'Inbox first', attachments: [], onAccept })
         const receipt = Promise.withResolvers<{ ok: true; value: { accepted: true } }>()
         mock.remote.session.prompt.mockImplementationOnce(() => receipt.promise)
-        const inFlight = session.prompt([{ type: 'text', text: '先进收件箱' }], mode, undefined, handle.requestId)
+        const inFlight = session.prompt([{ type: 'text', text: 'Inbox first' }], mode, undefined, handle.requestId)
         const empty = { 'next-turn': [], 'next-step': [] }
         // Projection faces notify in a microtask.
         session.projections.apply('inbox', { ...empty, [target]: [queuedItem('another-request' as SessionRequestId)] }, -1)
@@ -150,7 +150,7 @@ describe('beginSubmission', () => {
           })
         }
         expect(session.getSnapshot()).toMatchObject({
-          pendingSubmissions: [{ requestId: handle.requestId, placement, text: '先进收件箱' }],
+          pendingSubmissions: [{ requestId: handle.requestId, placement, text: 'Inbox first' }],
           blank: false,
           promptAttempted: true,
           ...running ? {} : { awaitingFirstTurn: true },
@@ -171,11 +171,11 @@ describe('beginSubmission', () => {
     await session.open()
     const retirements: PendingSubmissionRetirement[] = []
     const handle = session.beginSubmission({
-      mode: 'queue', text: '先到', attachments: [], onRetire: retirement => retirements.push(retirement),
+      mode: 'queue', text: 'Arrived first', attachments: [], onRetire: retirement => retirements.push(retirement),
     })
     const receipt = Promise.withResolvers<{ ok: true; value: { accepted: true } }>()
     mock.remote.session.prompt.mockImplementationOnce(() => receipt.promise)
-    const inFlight = session.prompt([{ type: 'text', text: '先到' }], 'queue', undefined, handle.requestId)
+    const inFlight = session.prompt([{ type: 'text', text: 'Arrived first' }], 'queue', undefined, handle.requestId)
     await pushEvent(mock, promptEvent(SessionSeq(0), handle.requestId))
     await settleFrames()
     expect(retirements).toEqual([{ reason: 'observed', attachments: [] }])
@@ -186,15 +186,15 @@ describe('beginSubmission', () => {
 
   it('derives and captures the echo placement from running state and delivery mode', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    await submitAccepted(session, { mode: 'queue', text: '空闲', attachments: [] })
+    await submitAccepted(session, { mode: 'queue', text: 'Idle', attachments: [] })
     session.handleRunning(true)
-    await submitAccepted(session, { mode: 'queue', text: '排队', attachments: [] })
-    await submitAccepted(session, { mode: 'steer', text: '纠偏', attachments: [] })
+    await submitAccepted(session, { mode: 'queue', text: 'Queued', attachments: [] })
+    await submitAccepted(session, { mode: 'steer', text: 'Steer', attachments: [] })
     session.handleRunning(false)
     expect(session.getSnapshot().pendingSubmissions.map(({ text, placement }) => ({ text, placement }))).toEqual([
-      { text: '空闲', placement: 'transcript' },
-      { text: '排队', placement: 'queued' },
-      { text: '纠偏', placement: 'steering' },
+      { text: 'Idle', placement: 'transcript' },
+      { text: 'Queued', placement: 'queued' },
+      { text: 'Steer', placement: 'steering' },
     ])
   })
 
@@ -216,7 +216,7 @@ describe('beginSubmission', () => {
     const retirements: PendingSubmissionRetirement[] = []
     const handle = session.beginSubmission({
       mode: 'queue',
-      text: '放弃',
+      text: 'Abandon',
       attachments: [],
       onRetire: retirement => retirements.push(retirement),
     })
@@ -230,15 +230,15 @@ describe('beginSubmission', () => {
 describe('prompt-coupled retirement', () => {
   it('a rejected identified prompt retires its echo immediately alongside promptError', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    mock.remote.session.prompt.mockResolvedValue(err(new RemoteError('session/agent-busy', '忙', { reason: 'busy' })))
+    mock.remote.session.prompt.mockResolvedValue(err(new RemoteError('session/agent-busy', 'Busy', { reason: 'busy' })))
     const retirements: PendingSubmissionRetirement[] = []
     const handle = session.beginSubmission({
       mode: 'queue',
-      text: '失败的',
+      text: 'Failed one',
       attachments: [],
       onRetire: retirement => retirements.push(retirement),
     })
-    const result = await session.prompt([{ type: 'text', text: '失败的' }], 'queue', undefined, handle.requestId)
+    const result = await session.prompt([{ type: 'text', text: 'Failed one' }], 'queue', undefined, handle.requestId)
     expect(result.ok).toBe(false)
     expect(session.getSnapshot().pendingSubmissions).toEqual([])
     expect(session.getSnapshot().promptError).toMatchObject({ op: 'send', error: { code: 'session/agent-busy' } })
@@ -247,16 +247,16 @@ describe('prompt-coupled retirement', () => {
 
   it('sends the echo identity as the prompt requestId', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    const handle = session.beginSubmission({ mode: 'queue', text: '带 id', attachments: [] })
-    await session.prompt([{ type: 'text', text: '带 id' }], 'queue', undefined, handle.requestId)
+    const handle = session.beginSubmission({ mode: 'queue', text: 'With id', attachments: [] })
+    await session.prompt([{ type: 'text', text: 'With id' }], 'queue', undefined, handle.requestId)
     expect(mock.log.requests('session/prompt')).toMatchObject([{ requestId: handle.requestId, sessionId: SID }])
   })
 
   it('an unidentified prompt failure leaves registered echoes alone', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    await submitAccepted(session, { mode: 'queue', text: '还在', attachments: [] })
-    mock.remote.session.prompt.mockResolvedValue(err(new RemoteError('session/agent-busy', '忙', { reason: 'busy' })))
-    await session.prompt([{ type: 'text', text: '另一个' }], 'queue')
+    await submitAccepted(session, { mode: 'queue', text: 'Still here', attachments: [] })
+    mock.remote.session.prompt.mockResolvedValue(err(new RemoteError('session/agent-busy', 'Busy', { reason: 'busy' })))
+    await session.prompt([{ type: 'text', text: 'Another' }], 'queue')
     expect(session.getSnapshot().pendingSubmissions).toHaveLength(1)
   })
 })
@@ -268,7 +268,7 @@ describe('observed retirement', () => {
     const retirements: PendingSubmissionRetirement[] = []
     const handle = await submitAccepted(session, {
       mode: 'queue',
-      text: '发送',
+      text: 'Send',
       attachments: [{ type: 'image', value: { previewUrl: 'blob:p1' } }],
       onRetire: retirement => retirements.push(retirement),
     })
@@ -519,7 +519,7 @@ describe('observed retirement', () => {
     session.handleRunning(true)
     const handle = session.beginSubmission({
       mode: 'queue',
-      text: '排队',
+      text: 'Queued',
       attachments: [{ type: 'image', value: { previewUrl: 'blob:p1' } }],
       onRetire: retirement => retirements.push(retirement),
     })
@@ -557,7 +557,7 @@ describe('observed retirement', () => {
 
   it('a full-window install (reconnect resync) retires echoes observed in the window', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    const handle = session.beginSubmission({ mode: 'queue', text: '重连', attachments: [] })
+    const handle = session.beginSubmission({ mode: 'queue', text: 'Reconnect', attachments: [] })
     mock.stream(FOLLOW, followScript(history([promptEvent(SessionSeq(12), handle.requestId)])))
     await session.open()
     await settleFrames()
@@ -640,7 +640,7 @@ describe('observed retirement', () => {
     const retirements: PendingSubmissionRetirement[] = []
     const handle = session.beginSubmission({
       mode: 'queue',
-      text: '先观察',
+      text: 'Observe first',
       attachments: [],
       onRetire: retirement => retirements.push(retirement),
     })
@@ -656,7 +656,7 @@ describe('observed retirement', () => {
     const retirements: PendingSubmissionRetirement[] = []
     const handle = session.beginSubmission({
       mode: 'queue',
-      text: '同一请求',
+      text: 'Same request',
       attachments: [],
       onRetire: retirement => retirements.push(retirement),
     })
@@ -675,7 +675,7 @@ describe('observed retirement', () => {
       frames.push(fn)
       return frames.length
     })
-    const handle = await submitAccepted(session, { mode: 'queue', text: '帧', attachments: [] })
+    const handle = await submitAccepted(session, { mode: 'queue', text: 'Frame', attachments: [] })
     await pushEvent(mock, promptEvent(SessionSeq(0), handle.requestId))
     expect(session.getSnapshot().pendingSubmissions).toHaveLength(1)
     expect(frames).toHaveLength(1)
@@ -713,22 +713,22 @@ describe('disposal', () => {
     const retirements: { text: string; retirement: PendingSubmissionRetirement }[] = []
     const observed = session.beginSubmission({
       mode: 'queue',
-      text: '已观察',
+      text: 'Observed',
       attachments: [],
-      onRetire: retirement => retirements.push({ text: '已观察', retirement }),
+      onRetire: retirement => retirements.push({ text: 'Observed', retirement }),
     })
     session.beginSubmission({
       mode: 'queue',
-      text: '未settle',
+      text: 'Unsettled',
       attachments: [],
-      onRetire: retirement => retirements.push({ text: '未settle', retirement }),
+      onRetire: retirement => retirements.push({ text: 'Unsettled', retirement }),
     })
     await pushEvent(mock, promptEvent(SessionSeq(0), observed.requestId))
     await session.dispose()
     await settleFrames()
     expect(retirements).toEqual([
-      { text: '未settle', retirement: { reason: 'failed' } },
-      { text: '已观察', retirement: { reason: 'observed', attachments: [] } },
+      { text: 'Unsettled', retirement: { reason: 'failed' } },
+      { text: 'Observed', retirement: { reason: 'observed', attachments: [] } },
     ])
     expect(session.getSnapshot().pendingSubmissions).toEqual([])
   })

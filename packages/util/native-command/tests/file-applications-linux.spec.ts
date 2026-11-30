@@ -12,14 +12,14 @@ async function fixture() {
   onTestFinished(() => rm(root, { recursive: true, force: true }))
   await mkdir(join(root, 'applications', 'nested'), { recursive: true })
   await mkdir(join(root, 'pixmaps'))
-  await writeFile(join(root, 'applications', 'player.desktop'), '[Desktop Entry]\nName=Player\nName[zh_CN]=播放器\nIcon=player\nExec=player %f\n[Desktop Action Extra]\nName=Wrong\n')
+  await writeFile(join(root, 'applications', 'player.desktop'), '[Desktop Entry]\nName=Player\nName[en_GB]=Media Player\nIcon=player\nExec=player %f\n[Desktop Action Extra]\nName=Wrong\n')
   await writeFile(join(root, 'applications', 'nested', 'other.desktop'), '[Desktop Entry]\nName=Other\nExec=other %f\n')
   await writeFile(join(root, 'pixmaps', 'player.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>')
   const run = vi.fn<NativeCommandRunner>(async (command, args) => ({
     stdout: command === 'gio' && args[0] === 'info' ? '  standard::content-type: audio/mpeg\n'
       : command === 'env' ? 'Default application for audio/mpeg: player.desktop\nRegistered applications:\n  player.desktop\n  nested-other.desktop\n  missing.desktop\nRecommended applications:\n  player.desktop\n' : '', stderr: '',
   }))
-  return { root, run, facts: { platform: 'linux' as const, osRelease: 'linux', env: { XDG_DATA_HOME: root, XDG_DATA_DIRS: '', LANG: 'zh_CN.UTF-8' }, run } }
+  return { root, run, facts: { platform: 'linux' as const, osRelease: 'linux', env: { XDG_DATA_HOME: root, XDG_DATA_DIRS: '', LANG: 'en_GB.UTF-8' }, run } }
 }
 
 it('deduplicates GIO handlers, resolves nested ids, localizes names, and reuses desktop artwork', async () => {
@@ -27,7 +27,7 @@ it('deduplicates GIO handlers, resolves nested ids, localizes names, and reuses 
   const signal = new AbortController().signal
   const apps = await nativeFileApplications('/file.mp3', signal, facts)
   expect(apps).toEqual([
-    { id: join(root, 'applications', 'player.desktop'), name: '播放器', default: true, icon: expect.stringMatching(/^data:image\/svg\+xml;base64,/) as string },
+    { id: join(root, 'applications', 'player.desktop'), name: 'Media Player', default: true, icon: expect.stringMatching(/^data:image\/svg\+xml;base64,/) as string },
     { id: join(root, 'applications', 'nested', 'other.desktop'), name: 'Other', default: false, icon: null },
   ])
   await openNativeFileApplication('/file.mp3', apps[0]!.id, signal, facts)

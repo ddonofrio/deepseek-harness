@@ -10,7 +10,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
-import { en, zh } from '../src/client/locales.ts'
+import { en } from '../src/client/locales.ts'
 import { PlanCards, PlanReviewOpen } from '../src/client/PlanCard.tsx'
 import { PlanPreview, PlanTitle } from '../src/client/PlanPreview.tsx'
 import { planAddress, parsePlanAddress, submittedPlan } from '../src/client/plan.ts'
@@ -203,21 +203,18 @@ it('updates plan cards only for their Turn’s plan data and preserves invocatio
 })
 
 describe('plan entry points and document', () => {
-  it('opens the exact persistent card in either locale', () => {
-    for (const dictionary of [en, zh]) {
-      const openPlan = vi.fn()
-      const props = { turn: { turn: 1 }, usePlans: planHook([plan]), seq: 30,
-        t: makeTranslate(dictionary, commonEn), openPlan,
-      } as Parameters<typeof PlanCards>[0]
-      const view = render(<PlanCards {...props} />)
-      expect(openPlan).not.toHaveBeenCalled()
-      expect(screen.getByText(dictionary['preview.action'])).toBeTruthy()
-      expect(screen.queryByText('Implement')).toBeNull()
-      fireEvent.click(screen.getByRole('button'))
-      expect(openPlan).toHaveBeenCalledWith(plan.callId)
-      expect(screen.getByText(plan.title)).toBeTruthy()
-      view.unmount()
-    }
+  it('opens the exact persistent card', () => {
+    const openPlan = vi.fn()
+    const props = { turn: { turn: 1 }, usePlans: planHook([plan]), seq: 30,
+      t: makeTranslate(en, commonEn), openPlan,
+    } as Parameters<typeof PlanCards>[0]
+    render(<PlanCards {...props} />)
+    expect(openPlan).not.toHaveBeenCalled()
+    expect(screen.getByText(en['preview.action'])).toBeTruthy()
+    expect(screen.queryByText('Implement')).toBeNull()
+    fireEvent.click(screen.getByRole('button'))
+    expect(openPlan).toHaveBeenCalledWith(plan.callId)
+    expect(screen.getByText(plan.title)).toBeTruthy()
   })
   it('renders the supplied invocation order and removes cards when the collection empties', () => {
     const revised = { ...plan, callId: 'call:2' as typeof plan.callId, title: 'Second plan' }
@@ -323,7 +320,8 @@ describe('plan entry points and document', () => {
     render(<PlanTitle {...props as unknown as Parameters<typeof PlanTitle>[0]} />)
     expect(screen.getByText('Plan')).toBeTruthy()
   })
-  it.each([en, zh])('localizes plan failures and unavailable providers', (dictionary) => {
+  it('localizes plan failures and unavailable providers', () => {
+    const dictionary = en
     const props = { t: makeTranslate(dictionary, commonEn),
       useTabInfo: () => ({ tab: { title: 'Plan', navigation: { address: planAddress(target) } } }),
     }

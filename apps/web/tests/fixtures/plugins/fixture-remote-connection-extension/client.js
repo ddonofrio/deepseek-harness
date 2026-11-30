@@ -98,13 +98,6 @@ window.__ModuleLoader__.load({
           return () => style.remove()
         })
         ctx.effect(() => ctx.locale.register('fixtureRemoteConnectionExtension', {
-          zh: {
-            title: '连接选项', details: '显示邀请详情', description: '在此浏览器查看当前邀请的状态和编号',
-            invitationLabel: '邀请编号', none: '暂无邀请',
-            invitation: '附加选项中的邀请编号', phase: '邀请状态', reload: '刷新连接状态',
-            loading: '正在读取', ready: '尚未创建', creating: '正在创建', pending: '等待扫码', cancelling: '正在取消',
-            used: '已使用', expired: '已过期', cancelled: '已取消', replaced: '已替换', error: '读取失败',
-          },
           en: {
             title: 'Remote connection options', details: 'Show invitation details', description: 'View the current invitation status and ID in this browser',
             invitationLabel: 'Invitation ID', none: 'No invitation',

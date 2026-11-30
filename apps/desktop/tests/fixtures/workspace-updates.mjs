@@ -11,7 +11,7 @@ import updaterModule from 'electron-updater'
 import { createUpdateServer } from './update-server.mjs'
 import { fixture } from './workspace-update-adapters.mjs'
 import { DesktopUpdateHttpExecutor } from '../../lib/types/updates/electron-updater/http-executor.js'
-import { desktopUpdateReadyConfirmation, resolveDesktopLocale } from '../../lib/types/locale.js'
+import { desktopUpdateReadyConfirmation, DESKTOP_LOCALE } from '../../lib/types/locale.js'
 
 const root = process.env.DSH_WORKSPACE_UPDATE_ROOT
 assert.ok(root)
@@ -199,13 +199,13 @@ async function qualify() {
     await documentReady(mainWindow, `document.querySelector('[class*="frame"]') && window.dshDesktop?.updates`)
     assert.equal(mainWindow.isVisible(), true, 'Workspace qualification requires a visible application window')
     console.log('workspace qualification: workspace document ready')
-    const acknowledgeNotice = `[...document.querySelectorAll('button')].find(button => button.textContent.trim() === '继续')`
+    const acknowledgeNotice = `[...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Continue')`
     await press(mainWindow, acknowledgeNotice)
     await waitFor(async () => !await mainWindow.webContents.executeJavaScript(`!!(${acknowledgeNotice})`), 'first-run notice dismissal')
     console.log('workspace qualification: first-run notice dismissed')
     await waitFor(async () => !await fixture.host.updateTasks('inspect'), 'workspace startup API requests to settle')
     console.log('workspace qualification: startup API requests settled')
-    const messages = resolveDesktopLocale(app.getLocale()).messages
+    const messages = DESKTOP_LOCALE.messages
     await screenshot(mainWindow, 'workspace.png')
     let menu
     if (process.platform === 'win32') {
@@ -251,10 +251,10 @@ async function qualify() {
     await clickText(downloadError, messages.updateAcknowledge)
     await documentReady(mainWindow, `document.querySelector('button[data-error="true"]')`)
     await screenshot(mainWindow, 'retry.png')
-    await press(mainWindow, `document.querySelector('button[aria-label="收起侧边栏"]')`)
-    await documentReady(mainWindow, `document.querySelector('button[aria-label="打开侧边栏"] [role="img"][data-error="true"]')`)
+    await press(mainWindow, `document.querySelector('button[aria-label="Collapse sidebar"]')`)
+    await documentReady(mainWindow, `document.querySelector('button[aria-label="Open sidebar"] [role="img"][data-error="true"]')`)
     await screenshot(mainWindow, 'collapsed-error.png')
-    await press(mainWindow, `document.querySelector('button[aria-label="打开侧边栏"]')`)
+    await press(mainWindow, `document.querySelector('button[aria-label="Open sidebar"]')`)
     await documentReady(mainWindow, `document.querySelector('button[data-error="true"]')`)
     cases.push('download-integrity-error-and-persistent-retry')
 
@@ -297,7 +297,7 @@ async function qualify() {
     console.log('workspace qualification: mandatory check dispatched')
     const mandatory = await windowAt('dsh-app://shell/mandatory-update.html')
     console.log('workspace qualification: mandatory window loaded')
-    await documentReady(mandatory, `document.getElementById('title')?.textContent === '需要更新'`)
+    await documentReady(mandatory, `document.getElementById('title')?.textContent === 'Update required'`)
     console.log('workspace qualification: mandatory title rendered')
     assert.equal(await mandatory.webContents.executeJavaScript(`document.getElementById('title').children.length`), 0)
     assert.equal(mandatory.isModal(), false)
@@ -338,7 +338,7 @@ async function qualify() {
     await control('hold-shutdown')
     await clickText(stop, messages.updateStopTasks)
     await documentReady(mainWindow, `[...document.querySelectorAll('button')].some(button => button.textContent.trim() === ${JSON.stringify(messages.updateInstalling)})`)
-    assert.equal(await mainWindow.webContents.executeJavaScript("document.body.innerText.includes('重新连接中')"), false)
+    assert.equal(await mainWindow.webContents.executeJavaScript("document.body.innerText.includes('Reconnecting')"), false)
     await screenshot(mainWindow, 'installing-before-host-exit.png')
     await waitFor(() => fixture.coordinator.state.phase === 'error', 'unclean Host stop rejection')
     assert.equal(fixture.coordinator.state.message, messages.updateStopFailed)

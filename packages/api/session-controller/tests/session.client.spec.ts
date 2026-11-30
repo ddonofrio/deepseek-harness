@@ -70,7 +70,7 @@ describe('Session open', () => {
 
   it('installs the tail page: cold → loading → open with window and nodes in place', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    const page = plainTurn(SessionSeq(10), 3, '问', '答')
+    const page = plainTurn(SessionSeq(10), 3, 'Question', 'Answer')
     mock.stream(FOLLOW, followScript(history(page, true)))
     expect(session.getSnapshot().openState).toBe('cold')
     const opening = session.open()
@@ -124,12 +124,12 @@ describe('Session open', () => {
   it('stitches live frames landing right behind the opening snapshot, dropping the page overlap', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
     const gate = Promise.withResolvers<SessionEventsPage>()
-    const page = plainTurn(SessionSeq(10), 0, '早', '安')
+    const page = plainTurn(SessionSeq(10), 0, 'Good', 'morning')
     mock.stream(FOLLOW, async ([request], stream) => {
       stream.push(followSnapshot(await gate.promise, request as SessionFollowRequest))
       // Two live frames follow the snapshot before the opening settles; seq 15 overlaps its tail.
       stream.push(frame(ev.turnStart(SessionSeq(15), 1)))
-      stream.push(frame(ev.user(SessionSeq(16), '插进来的')))
+      stream.push(frame(ev.user(SessionSeq(16), 'Inserted')))
     })
     const opening = session.open()
     gate.resolve(historyValue(page))
@@ -151,7 +151,7 @@ describe('live event path', () => {
   it('drops replayed frames at or below the window tail', async ({ mock, start }) => {
     const session = await opened(mock, start)
     const before = session.eventSource.getSnapshot()
-    await pushEvent(mock, ev.user(SessionSeq(3), '重放'))
+    await pushEvent(mock, ev.user(SessionSeq(3), 'Replay'))
     expect(session.eventSource.getSnapshot()).toBe(before)
   })
 
@@ -350,8 +350,8 @@ describe('buffered older pages', () => {
 
 describe('paging', () => {
   it('prepends an older page and keeps seq continuity', async ({ mock, start }) => {
-    const older = plainTurn(SessionSeq(0), 0, '旧问', '旧答')
-    const newer = plainTurn(SessionSeq(6), 1, '新问', '新答')
+    const older = plainTurn(SessionSeq(0), 0, 'Old question', 'Old answer')
+    const newer = plainTurn(SessionSeq(6), 1, 'New question', 'New answer')
     const session = await sessionBench(mock, start, SID)
     mock.stream(FOLLOW, followScript(history(newer, true)))
     mock.remote.session.page.mockImplementation(pageRule(history(older)))
@@ -557,9 +557,9 @@ describe('paging', () => {
   it('installs a page without interpreting business replacement metadata', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
     mock.stream(FOLLOW, followScript(history([
-      ev.compactSummary(SessionSeq(80), '窗外范围的摘要', SessionSeq(3), SessionSeq(40)),
+      ev.compactSummary(SessionSeq(80), 'Summary outside the window', SessionSeq(3), SessionSeq(40)),
       ev.compactCheckpoint(SessionSeq(81), SessionSeq(80), SessionSeq(3), SessionSeq(40)),
-      ev.user(SessionSeq(82), '压缩后的新问题'),
+      ev.user(SessionSeq(82), 'New question after compaction'),
     ], true)))
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     try {
@@ -575,8 +575,8 @@ describe('paging', () => {
 
   it('reports a discontinuous older page without claiming history exhaustion', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(10), 1, '新', '页'), true)))
-    mock.remote.session.page.mockImplementation(pageRule(history(plainTurn(SessionSeq(0), 0, '断', '层'), true))) // tail seq 5, but baseSeq is 10 → hole
+    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(10), 1, 'New', 'page'), true)))
+    mock.remote.session.page.mockImplementation(pageRule(history(plainTurn(SessionSeq(0), 0, 'Gap', 'layer'), true))) // tail seq 5, but baseSeq is 10 → hole
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     try {
       await session.open()
@@ -591,9 +591,9 @@ describe('paging', () => {
   })
 
   it('loadThrough pages repeatedly until the window covers the target seq', async ({ mock, start }) => {
-    const oldest = plainTurn(SessionSeq(0), 0, '最旧问', '最旧答')
-    const middle = plainTurn(SessionSeq(6), 1, '中问', '中答')
-    const newest = plainTurn(SessionSeq(12), 2, '新问', '新答')
+    const oldest = plainTurn(SessionSeq(0), 0, 'Oldest question', 'Oldest answer')
+    const middle = plainTurn(SessionSeq(6), 1, 'Middle question', 'Middle answer')
+    const newest = plainTurn(SessionSeq(12), 2, 'New question', 'New answer')
     const session = await sessionBench(mock, start, SID)
     mock.stream(FOLLOW, followScript(history(newest, true)))
     await session.open()
@@ -843,8 +843,8 @@ describe('prompt and cancel errors', () => {
   it('routes an addressed child through non-activating history, continuation prompt, and interrupt only', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID, { address: CHILD })
     await session.open()
-    const prompted = await session.prompt([{ type: 'text', text: '继续' }], 'queue')
-    const steered = await session.prompt([{ type: 'text', text: '现在处理' }], 'steer')
+    const prompted = await session.prompt([{ type: 'text', text: 'Continue' }], 'queue')
+    const steered = await session.prompt([{ type: 'text', text: 'Handle now' }], 'steer')
     const cancelled = await session.cancel()
 
     expect(prompted).toEqual({ ok: true, value: { accepted: true } })
@@ -860,14 +860,14 @@ describe('prompt and cancel errors', () => {
         requestId: expect.any(String) as unknown as string,
         childSessionId: SID,
         delivery: 'queue',
-        content: [{ type: 'text', text: '继续' }],
+        content: [{ type: 'text', text: 'Continue' }],
         clientTimeZone: TIME_ZONE,
       },
       {
         requestId: expect.any(String) as unknown as string,
         childSessionId: SID,
         delivery: 'steer',
-        content: [{ type: 'text', text: '现在处理' }],
+        content: [{ type: 'text', text: 'Handle now' }],
         clientTimeZone: TIME_ZONE,
       },
     ])
@@ -883,12 +883,12 @@ describe('prompt and cancel errors', () => {
   it('sends an addressed child continuation under its echo request id and retires a refused echo', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID, { address: CHILD })
     await session.open()
-    const accepted = session.beginSubmission({ mode: 'queue', text: '继续', attachments: [] })
-    await session.prompt([{ type: 'text', text: '继续' }], 'queue', undefined, accepted.requestId)
+    const accepted = session.beginSubmission({ mode: 'queue', text: 'Continue', attachments: [] })
+    await session.prompt([{ type: 'text', text: 'Continue' }], 'queue', undefined, accepted.requestId)
     expect(mock.log.requests('subagents/prompt')).toMatchObject([{ requestId: accepted.requestId, childSessionId: SID }])
     expect(session.getSnapshot().pendingSubmissions.map(echo => echo.requestId)).toEqual([accepted.requestId])
 
-    const refused = session.beginSubmission({ mode: 'queue', text: '附件', attachments: [] })
+    const refused = session.beginSubmission({ mode: 'queue', text: 'Attachment', attachments: [] })
     await session.prompt([{ type: 'file', receiptId: 'receipt' as never }], 'queue', undefined, refused.requestId)
     expect(session.getSnapshot().pendingSubmissions.map(echo => echo.requestId)).toEqual([accepted.requestId])
   })
@@ -897,7 +897,7 @@ describe('prompt and cancel errors', () => {
     const session = await sessionBench(mock, start, SID, { address: CHILD })
     await session.open()
     const content = [
-      { type: 'text' as const, text: '看这张图' },
+      { type: 'text' as const, text: 'Look at this image' },
       { type: 'image' as const, mediaType: 'image/png' as const, data: 'aGk=', name: 'shot.png' },
     ]
     const prompted = await session.prompt(content, 'queue')
@@ -932,7 +932,7 @@ describe('prompt and cancel errors', () => {
 
     const prompted = await session.prompt([
       { type: 'file', receiptId: 'receipt' as never },
-      { type: 'text', text: '继续' },
+      { type: 'text', text: 'Continue' },
     ], 'queue')
 
     expect(prompted).toMatchObject({
@@ -951,7 +951,7 @@ describe('prompt and cancel errors', () => {
       'subagent/not-resumable', 'subagent cannot be resumed', { childSessionId: SID },
     )))
     await session.open()
-    const prompted = await session.prompt([{ type: 'text', text: '继续' }], 'queue')
+    const prompted = await session.prompt([{ type: 'text', text: 'Continue' }], 'queue')
     const cancelled = await session.cancel()
 
     expect(prompted).toMatchObject({ ok: false, error: { code: 'subagent/not-resumable' } })
@@ -969,7 +969,7 @@ describe('prompt and cancel errors', () => {
     const session = await sessionBench(mock, start, SID, { address: CHILD })
     await session.open()
     const prompted = await session.prompt(
-      [{ type: 'text', text: '看图' }, { type: 'image', mediaType: 'image/png', data: 'AA==' }],
+      [{ type: 'text', text: 'Look at image' }, { type: 'image', mediaType: 'image/png', data: 'AA==' }],
       'queue',
     )
 
@@ -985,7 +985,7 @@ describe('prompt and cancel errors', () => {
     expect(session.getSnapshot()).toMatchObject({
       blank: true, promptAttempted: false, awaitingFirstTurn: false,
     })
-    const inFlight = session.prompt([{ type: 'text', text: '要发的' }], 'queue')
+    const inFlight = session.prompt([{ type: 'text', text: 'To send' }], 'queue')
     // An unrelated update rebuilds the snapshot while the Host has not answered yet.
     session.handleAgentError('unrelated live failure')
     expect(session.getSnapshot()).toMatchObject({
@@ -999,7 +999,7 @@ describe('prompt and cancel errors', () => {
     expect(mock.log.requests('session/prompt')).toMatchObject([{
       sessionId: SID,
       mode: 'queue',
-      content: [{ type: 'text', text: '要发的' }],
+      content: [{ type: 'text', text: 'To send' }],
       clientTimeZone: TIME_ZONE,
     }])
     session.handleRunning(true)
@@ -1009,7 +1009,7 @@ describe('prompt and cancel errors', () => {
   it('does not await a first turn when the history already contains one', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
     session.handleBlank(false)
-    const inFlight = session.prompt([{ type: 'text', text: '继续' }], 'queue')
+    const inFlight = session.prompt([{ type: 'text', text: 'Continue' }], 'queue')
     expect(session.getSnapshot()).toMatchObject({ blank: false, promptAttempted: false, awaitingFirstTurn: false })
     expect((await inFlight).ok).toBe(true)
     expect(session.getSnapshot()).toMatchObject({ blank: false, promptAttempted: true, awaitingFirstTurn: false })
@@ -1020,7 +1020,7 @@ describe('prompt and cancel errors', () => {
     session.handleBlank(true)
     const receipt = Promise.withResolvers<{ ok: true; value: { accepted: true } }>()
     mock.remote.session.prompt.mockImplementationOnce(() => receipt.promise)
-    const inFlight = session.prompt([{ type: 'text', text: '很快' }], 'queue')
+    const inFlight = session.prompt([{ type: 'text', text: 'Quickly' }], 'queue')
     session.handleRunning(true)
     session.handleRunning(false)
     receipt.resolve({ ok: true, value: { accepted: true } })
@@ -1031,12 +1031,12 @@ describe('prompt and cancel errors', () => {
   it('keeps an accepted first prompt converted when a later prompt is rejected', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
     session.handleBlank(true)
-    expect((await session.prompt([{ type: 'text', text: '第一次' }], 'queue')).ok).toBe(true)
+    expect((await session.prompt([{ type: 'text', text: 'First time' }], 'queue')).ok).toBe(true)
     session.handleRunning(true)
     session.handleRunning(false)
     mock.remote.session.prompt.mockResolvedValue(err(new RemoteError('session/agent-busy', 'busy', { reason: 'x' })))
 
-    expect((await session.prompt([{ type: 'text', text: '第二次' }], 'queue')).ok).toBe(false)
+    expect((await session.prompt([{ type: 'text', text: 'Second time' }], 'queue')).ok).toBe(false)
     expect(session.getSnapshot()).toMatchObject({
       blank: false, running: false, awaitingFirstTurn: false,
       promptError: { op: 'send', error: { code: 'session/agent-busy' } },
@@ -1047,7 +1047,7 @@ describe('prompt and cancel errors', () => {
     const session = await sessionBench(mock, start, SID)
     session.handleBlank(true)
     mock.remote.session.prompt.mockResolvedValue(err(new RemoteError('session/agent-busy', 'busy', { reason: 'x' })))
-    const result = await session.prompt([{ type: 'text', text: '失败的' }], 'queue')
+    const result = await session.prompt([{ type: 'text', text: 'Failed one' }], 'queue')
     expect(result.ok).toBe(false)
     expect(session.getSnapshot().promptError).toMatchObject({ op: 'send', error: { code: 'session/agent-busy' } })
     expect(session.getSnapshot()).toMatchObject({
@@ -1113,15 +1113,15 @@ describe('prompt and cancel errors', () => {
 describe('rename', () => {
   it('settles the title projection cell from the unary response (higher-seq-wins vs the push frame)', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    mock.remote.session.rename.mockResolvedValue(ok({ title: '正名', seq: 7 }))
-    const result = await session.rename('  正名  ')
-    expect(result).toMatchObject({ ok: true, value: { title: '正名', seq: 7 } })
-    expect(mock.log.requests('session/rename')).toMatchObject([{ sessionId: SID, title: '  正名  ' }])
-    expect(session.projections.faceOf('title').getSnapshot()).toBe('正名')
+    mock.remote.session.rename.mockResolvedValue(ok({ title: 'Proper name', seq: 7 }))
+    const result = await session.rename('  Proper name  ')
+    expect(result).toMatchObject({ ok: true, value: { title: 'Proper name', seq: 7 } })
+    expect(mock.log.requests('session/rename')).toMatchObject([{ sessionId: SID, title: '  Proper name  ' }])
+    expect(session.projections.faceOf('title').getSnapshot()).toBe('Proper name')
     // A stale lower-seq apply (the push-frame path routes into this same
     // store) must not roll the settled value back.
-    session.projections.apply('title', '旧名', SessionSeq(3))
-    expect(session.projections.faceOf('title').getSnapshot()).toBe('正名')
+    session.projections.apply('title', 'Old name', SessionSeq(3))
+    expect(session.projections.faceOf('title').getSnapshot()).toBe('Proper name')
   })
 
   it('returns the business error untouched and a carrier throw as the client\'s gateway/internal fold', async ({ mock, start }) => {
@@ -1233,11 +1233,11 @@ describe('remaining branches', () => {
 
   it('drops live events while cold/error (no window upkeep)', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    await pushEvent(mock, ev.user(SessionSeq(0), '冷态帧')) // no follow is open: nothing receives it
+    await pushEvent(mock, ev.user(SessionSeq(0), 'Cold frame')) // no follow is open: nothing receives it
     expect(eventSeqs(session)).toEqual([])
     mock.stream(FOLLOW, followScript(err(new RemoteError('gateway/internal', 'x', {}))))
     await session.open()
-    await pushEvent(mock, ev.user(SessionSeq(0), '错态帧'))
+    await pushEvent(mock, ev.user(SessionSeq(0), 'Wrong-state frame'))
     expect(eventSeqs(session)).toEqual([])
   })
 
@@ -1261,8 +1261,8 @@ describe('remaining branches', () => {
     await session.open()
     const gate = Promise.withResolvers<RemoteResult<SessionEventsPage>>()
     mock.remote.session.page.mockImplementation(pageRule(gate.promise))
-    await pushEvent(mock, ev.user(SessionSeq(9), '洞一'))
-    await pushEvent(mock, ev.user(SessionSeq(10), '洞二'))
+    await pushEvent(mock, ev.user(SessionSeq(9), 'Hole one'))
+    await pushEvent(mock, ev.user(SessionSeq(10), 'Hole two'))
     await vi.waitFor(() => { expect(mock.log.requests(PAGE)).toHaveLength(1) })
     gate.resolve(err(new RemoteError('gateway/internal', 'repair wire down', {})))
     await vi.waitFor(() => { expect(session.getSnapshot().openState).toBe('error') })
@@ -1287,11 +1287,11 @@ describe('remaining branches', () => {
     const stale = Promise.withResolvers<RemoteResult<SessionEventsPage>>()
     mock.stream(FOLLOW, followScript(() => stale.promise))
     const opening = session.open()
-    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(6), 1, '新', '代'))))
+    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(6), 1, 'New', 'gen'))))
     const resynced = session.resync()
-    stale.resolve(history(plainTurn(SessionSeq(0), 0, '旧', '代'))) // success, but its generation is gone
+    stale.resolve(history(plainTurn(SessionSeq(0), 0, 'Old', 'gen'))) // success, but its generation is gone
     await Promise.all([opening, resynced])
-    expect(eventSeqs(session)).toEqual(plainTurn(SessionSeq(6), 1, '新', '代').map(event => event.seq))
+    expect(eventSeqs(session)).toEqual(plainTurn(SessionSeq(6), 1, 'New', 'gen').map(event => event.seq))
   })
 
   it('drops a gap repair superseded by a full resync while its pull was in flight', async ({ mock, start }) => {
@@ -1300,11 +1300,11 @@ describe('remaining branches', () => {
     await session.open()
     const repairPull = Promise.withResolvers<RemoteResult<SessionEventsPage>>()
     mock.remote.session.page.mockImplementation(pageRule(repairPull.promise))
-    await pushEvent(mock, ev.user(SessionSeq(9), '洞'))
+    await pushEvent(mock, ev.user(SessionSeq(9), 'Hole'))
     await vi.waitFor(() => { expect(mock.log.requests(PAGE)).toHaveLength(1) })
     mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(6), 1, 'c', 'd'))))
     const resynced = session.resync() // bumps the generation
-    repairPull.resolve(history(plainTurn(SessionSeq(0), 0, '旧', '页'))) // repair result: stale, dropped
+    repairPull.resolve(history(plainTurn(SessionSeq(0), 0, 'Old', 'page'))) // repair result: stale, dropped
     await resynced
     expect(eventSeqs(session)).toEqual(plainTurn(SessionSeq(6), 1, 'c', 'd').map(event => event.seq))
   })
@@ -1337,20 +1337,20 @@ describe('remaining branches', () => {
 describe('resync', () => {
   it('keeps the old feed until the reconnect snapshot, then repairs queued live gaps', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(0), 0, '旧', '窗'))))
+    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(0), 0, 'Old', 'window'))))
     await session.open()
     const oldWindow = session.eventSource.getSnapshot()
     const replacement = Promise.withResolvers<SessionEventsPage>()
     // The reconnect generation: its snapshot is gated, then two live frames land out of order right behind it.
     mock.stream(FOLLOW, async ([request], stream) => {
       stream.push(followSnapshot(await replacement.promise, request as SessionFollowRequest))
-      stream.push(frame(ev.user(SessionSeq(17), '后到高位')))
-      stream.push(frame(ev.user(SessionSeq(16), '后到低位')))
+      stream.push(frame(ev.user(SessionSeq(17), 'Late high')))
+      stream.push(frame(ev.user(SessionSeq(16), 'Late low')))
     })
     mock.remote.session.page.mockImplementation(pageRule(history([
-      ...plainTurn(SessionSeq(10), 2, '终', '页'),
-      ev.user(SessionSeq(16), '后到低位'),
-      ev.user(SessionSeq(17), '后到高位'),
+      ...plainTurn(SessionSeq(10), 2, 'Final', 'page'),
+      ev.user(SessionSeq(16), 'Late low'),
+      ev.user(SessionSeq(17), 'Late high'),
     ])))
     const publications: ReturnType<Session['eventSource']['getSnapshot']>[] = []
     const off = session.eventSource.subscribe(() => {
@@ -1362,7 +1362,7 @@ describe('resync', () => {
     expect(session.eventSource.getSnapshot()).toBe(oldWindow)
     expect(publications).toEqual([])
 
-    replacement.resolve(historyValue(plainTurn(SessionSeq(10), 2, '终', '页')))
+    replacement.resolve(historyValue(plainTurn(SessionSeq(10), 2, 'Final', 'page')))
     await syncing
     await vi.waitFor(() => {
       expect(eventSeqs(session)).toEqual([10, 11, 12, 13, 14, 15, 16, 17])
@@ -1402,26 +1402,26 @@ describe('resync', () => {
     const stale = Promise.withResolvers<RemoteResult<SessionEventsPage>>()
     mock.stream(FOLLOW, followScript(() => stale.promise))
     const firstOpen = session.open()
-    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(6), 1, '新', '代'))))
+    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(6), 1, 'New', 'gen'))))
     const resynced = session.resync()
     stale.reject(new Error('dead connection')) // the doomed pre-disconnect request fails late
     await firstOpen
     await resynced
     const snapshot = session.getSnapshot()
     expect(snapshot.openState).toBe('open') // stale failure did not settle the fresh generation into error
-    expect(eventSeqs(session)).toEqual(plainTurn(SessionSeq(6), 1, '新', '代').map(event => event.seq))
+    expect(eventSeqs(session)).toEqual(plainTurn(SessionSeq(6), 1, 'New', 'gen').map(event => event.seq))
   })
 })
 
 describe('snapshot ownership', () => {
   it('publishes event-window appends without changing an unrelated Session snapshot', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
-    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(0), 0, '稳', '定'))))
+    mock.stream(FOLLOW, followScript(history(plainTurn(SessionSeq(0), 0, 'Stable', 'state'))))
     await session.open()
     const sessionBefore = session.getSnapshot()
     const windowBefore = session.eventSource.getSnapshot()
     const firstEntry = windowBefore.entries[0]
-    await pushEvent(mock, ev.user(SessionSeq(6), '追加'))
+    await pushEvent(mock, ev.user(SessionSeq(6), 'Append'))
     const windowAfter = session.eventSource.getSnapshot()
     expect(session.getSnapshot()).toBe(sessionBefore)
     expect(windowAfter).not.toBe(windowBefore)

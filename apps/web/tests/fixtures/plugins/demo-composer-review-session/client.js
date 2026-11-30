@@ -62,7 +62,6 @@ window.__ModuleLoader__.load({
       apply(ctx, config) {
         ctx.effect(() => ctx.locale.register(locale, {
           en: { review: 'Review', changes: 'Changes', risks: 'Risks', tests: 'Tests' },
-          zh: { review: '审查', changes: '改动', risks: '风险', tests: '测试' },
         }))
 
         ctx.slots.inject(slot, () => {

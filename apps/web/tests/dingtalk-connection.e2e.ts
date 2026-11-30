@@ -8,7 +8,7 @@ import type { Browser, BrowserContext, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { ZH_BROWSER_LOCALE, saveFailureShot } from './support.ts'
+import { saveFailureShot } from './support.ts'
 
 const DINGTALK_DIR = fileURLToPath(new URL('../../../packages/connector/dingtalk', import.meta.url))
 const AUTH_PAGE = 'https://login.dingtalk.com/oauth2/auth'
@@ -26,8 +26,8 @@ const dir = __dirname
 const statePath = join(dir, 'state.json')
 const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : { signedIn: false, attempts: 0, logins: 0 }
 const ACCOUNTS = [
-  { corp_id: 'corp-e2e', corp_name: 'E2E 组织', user_id: 'user-e2e', user_name: 'E2E 用户' },
-  { corp_id: 'corp-e2e-2', corp_name: '第二个 E2E 组织', user_id: 'user-e2e-2', user_name: '第二个 E2E 用户' },
+  { corp_id: 'corp-e2e', corp_name: 'E2E Organization', user_id: 'user-e2e', user_name: 'E2E User' },
+  { corp_id: 'corp-e2e-2', corp_name: 'Second E2E Organization', user_id: 'user-e2e-2', user_name: 'Second E2E User' },
 ]
 const current = () => ACCOUNTS[Math.min(state.logins, ACCOUNTS.length) - 1]
 const save = () => { writeFileSync(statePath, JSON.stringify(state)) }
@@ -36,12 +36,12 @@ switch (process.argv.slice(2).join(' ')) {
   case 'auth status --format json':
     process.stdout.write(json(state.signedIn
       ? { success: true, authenticated: true, ...current() }
-      : { success: true, authenticated: false, message: '未登录' }))
+      : { success: true, authenticated: false, message: 'Not signed in' }))
     break
   case 'auth login --no-browser --format json': {
     state.attempts += 1
     save()
-    process.stderr.write('\\n🔐 登录钉钉\\n\\n请在浏览器中完成扫码授权。\\n如果浏览器未自动打开，请手动访问:\\n  ${AUTH_PAGE}?e2e=' + state.attempts + '&state=fixture-state\\n\\n⏳ 等待授权中...\\n')
+    process.stderr.write('\\nSigning in to DingTalk\\n\\nComplete the QR code authorization in your browser.\\nIf the browser did not open automatically, visit:\\n  ${AUTH_PAGE}?e2e=' + state.attempts + '&state=fixture-state\\n\\nWaiting for authorization...\\n')
     const poll = setInterval(() => {
       if (!existsSync(join(dir, 'auth-visited'))) return
       clearInterval(poll)
@@ -52,7 +52,7 @@ switch (process.argv.slice(2).join(' ')) {
         state.signedIn = true
         state.logins += 1
         save()
-        process.stdout.write(json({ success: true, message: '登录成功' }))
+        process.stdout.write(json({ success: true, message: 'Signed in' }))
       }
     }, 50)
     break
@@ -60,7 +60,7 @@ switch (process.argv.slice(2).join(' ')) {
   case state.signedIn ? 'auth logout --profile ' + current().corp_id + ':' + current().user_id : 'auth logout':
     state.signedIn = false
     save()
-    process.stdout.write('[OK] 已清除认证信息\\n')
+    process.stdout.write('[OK] Credentials cleared\\n')
     break
   default:
     process.stderr.write('unexpected dws arguments: ' + process.argv.slice(2).join(' ') + '\\n')
@@ -92,7 +92,7 @@ describe.skipIf(process.platform === 'win32')('web e2e: DingTalk plugin account'
       profile: { packages: [{ dir: DINGTALK_DIR, enabled: true }] },
     })
     browser = await chromium.launch()
-    context = await browser.newContext({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
+    context = await browser.newContext({ viewport: { width: 1680, height: 1000 }, locale: 'en-US' })
     await context.route(url => url.href.startsWith(AUTH_PAGE), async (route) => {
       await writeFile(join(binDir, 'auth-visited'), '')
       await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>DingTalk</title><p>DingTalk stand-in page</p>' })
@@ -111,17 +111,17 @@ describe.skipIf(process.platform === 'win32')('web e2e: DingTalk plugin account'
 
   it('reports a failed sign-in without its output, connects on retry, signs in to another organization, and signs out after confirmation', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-dingtalk-connection'))
-    await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
+    await page.getByRole('navigation', { name: 'Global panels' }).getByRole('button', { name: 'Plugins', exact: true }).click()
     const panel = page.locator('[data-plugin-panel]')
-    await panel.getByRole('button', { name: '查看 钉钉插件', exact: true }).click({ timeout: 20_000 })
+    await panel.getByRole('button', { name: 'View DingTalk plugin', exact: true }).click({ timeout: 20_000 })
     const section = panel.locator('[data-connector-account-key="@deepseek-ai/dsh-dingtalk"]')
     await expect.poll(() => section.getAttribute('data-connector-account'), { timeout: 20_000 }).toBe('disconnected')
-    expect(await panel.locator('[data-plugin-detail]').getByText('未连接', { exact: true }).count()).toBe(2)
+    expect(await panel.locator('[data-plugin-detail]').getByText('Not connected', { exact: true }).count()).toBe(2)
 
     const opened: Page[] = []
     context.on('page', (popup) => { opened.push(popup) })
     await writeFile(join(binDir, 'login-fails'), '')
-    await section.getByRole('button', { name: '连接钉钉', exact: true }).click()
+    await section.getByRole('button', { name: 'Connect DingTalk', exact: true }).click()
     await section.getByRole('alert').waitFor({ timeout: 20_000 })
     expect(await section.getAttribute('data-connector-account')).toBe('disconnected')
     expect(await section.getByRole('alert').innerText()).toContain('auth-login · exit 2')
@@ -129,25 +129,25 @@ describe.skipIf(process.platform === 'win32')('web e2e: DingTalk plugin account'
 
     await rm(join(binDir, 'login-fails'))
     await rm(join(binDir, 'auth-visited'))
-    await section.getByRole('button', { name: '连接钉钉', exact: true }).click()
+    await section.getByRole('button', { name: 'Connect DingTalk', exact: true }).click()
     await expect.poll(() => section.getAttribute('data-connector-account'), { timeout: 20_000 }).toBe('connected')
     expect(opened.map(popup => popup.url())).toEqual([authUrl(1), authUrl(2)])
-    await section.getByText('已登录为 E2E 组织 的 E2E 用户。可以在对话中直接请 Agent 使用钉钉。', { exact: true }).waitFor({ timeout: 10_000 })
-    await page.getByText('钉钉已连接', { exact: true }).waitFor({ timeout: 10_000 })
+    await section.getByText('Signed in as E2E User at E2E Organization. Ask the agent to use DingTalk directly in a conversation.', { exact: true }).waitFor({ timeout: 10_000 })
+    await page.getByText('DingTalk connected', { exact: true }).waitFor({ timeout: 10_000 })
 
     // Signing in again while connected adds another organization's account; the section shows the account dws then reports.
     await rm(join(binDir, 'auth-visited'))
-    await section.getByRole('button', { name: '登录其他组织', exact: true }).click()
+    await section.getByRole('button', { name: 'Sign in to another organization', exact: true }).click()
     await expect.poll(() => section.getAttribute('data-connector-account'), { timeout: 20_000 }).toBe('connecting')
     await expect.poll(() => section.getAttribute('data-connector-account'), { timeout: 20_000 }).toBe('connected')
     expect(opened.map(popup => popup.url())).toEqual([authUrl(1), authUrl(2), authUrl(3)])
-    await section.getByText('已登录为 第二个 E2E 组织 的 第二个 E2E 用户。可以在对话中直接请 Agent 使用钉钉。', { exact: true }).waitFor({ timeout: 10_000 })
+    await section.getByText('Signed in as Second E2E User at Second E2E Organization. Ask the agent to use DingTalk directly in a conversation.', { exact: true }).waitFor({ timeout: 10_000 })
 
-    await section.getByRole('button', { name: '退出登录', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: '退出钉钉登录？' })
-    await dialog.getByRole('button', { name: '退出登录', exact: true }).click()
+    await section.getByRole('button', { name: 'Sign out', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Sign out of DingTalk?' })
+    await dialog.getByRole('button', { name: 'Sign out', exact: true }).click()
     await expect.poll(() => section.getAttribute('data-connector-account'), { timeout: 20_000 }).toBe('disconnected')
-    await page.getByText('已退出钉钉登录', { exact: true }).waitFor({ timeout: 10_000 })
+    await page.getByText('Signed out of DingTalk', { exact: true }).waitFor({ timeout: 10_000 })
     expect(tripwire.pageErrors).toEqual([])
   })
 })

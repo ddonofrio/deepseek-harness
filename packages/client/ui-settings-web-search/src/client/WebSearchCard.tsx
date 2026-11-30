@@ -197,8 +197,8 @@ const BILLING_COPY = {
 /** Billing entries in menu order. */
 const BILLINGS: readonly WebBilling[] = ['auto', 'account', 'api-key']
 
-/** Separator between the field names of the advanced-override tag, by language. */
-const FIELD_SEPARATOR = { en: ', ', zh: '、', ja: '、', es: ', ', fr: ', ', de: ', ', ru: ', ', pt: ', ' }
+/** Separator between the field names of the advanced-override tag. */
+const FIELD_SEPARATOR = { en: ', ' }
 
 /**
  * One capability's billing menu with the selected billing's explanation. While the capability's own endpoint fields

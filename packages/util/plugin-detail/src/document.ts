@@ -9,7 +9,7 @@ const LANGUAGE_ID = /^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/u
 
 /**
  * The languages a document is chosen in: the language, each shorter prefix, then English.
- * @param language - a BCP 47 language id such as `zh-CN`.
+ * @param language - a BCP 47 language id such as `en-GB`.
  * @returns lower-case language ids, most specific first.
  * @throws when `language` is not a language id.
  */

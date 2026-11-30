@@ -571,7 +571,7 @@ describe('summary route after a switch to a model that undercounts in the estima
   it('recovers the overflowed request by summarizing on the route that last answered', async () => {
     const { ctx, adapter, agent, prompt } = await switchedHistory(1)
     try {
-      await prompt('继续')
+      await prompt('Continue')
 
       expect(adapter.requests).toEqual([
         { kind: 'chat', model: 'small', overflow: true },
@@ -591,7 +591,7 @@ describe('summary route after a switch to a model that undercounts in the estima
   it('summarizes manual compaction on the route that last answered, not the failed header or a pending selection', async () => {
     const { ctx, adapter, compact, agent, prompt } = await switchedHistory(0)
     try {
-      await prompt('继续')
+      await prompt('Continue')
       expect(adapter.requests).toEqual([{ kind: 'chat', model: 'small', overflow: true }])
       expect(agent.session.snapshotEvents().at(-1)).toMatchObject({
         type: 'turn/end', data: { reason: { kind: 'error', error: { code: CONTEXT_WINDOW_EXCEEDED_CODE } } },
