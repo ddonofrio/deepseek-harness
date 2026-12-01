@@ -316,7 +316,6 @@ Why user- and model-facing features work the way they do.
 - [Pull request comment drafts in the code host's pending review](feature/2026-11-05-forge-pending-review-drafts.md)
 - [Session panel in the Chat View's end gutter](feature/2026-11-05-session-panel.md)
 - [Per-prompt SDK time zone](feature/2026-11-09-sdk-prompt-time-zone.md)
-- [Import DeepSeek website chat exports](feature/2026-11-11-deepseek-chat-export-import.md)
 - [Forge provider command rules](feature/2026-11-11-forge-provider-command-rules.md)
 - [Code review page](feature/2026-11-11-forge-review-page.md)
 - [one host claims the LiveShare owner state](feature/2026-11-11-liveshare-owner-state-host-claim.md)
