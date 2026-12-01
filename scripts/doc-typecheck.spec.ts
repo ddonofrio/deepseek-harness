@@ -6,6 +6,7 @@ import { expect, it } from 'vitest'
 import { compileBlocks, extractBlocks } from './doc-typecheck.ts'
 import { removeFixtureSafely } from './test-fixture-cleanup.ts'
 
+// Four real TypeScript compilations run synchronously, so the case needs more than the default budget.
 it('checks Client examples against their JSX project and rejects invalid props without mixing Host types', () => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-doc-faces-'))
   try {
@@ -53,4 +54,4 @@ it('checks Client examples against their JSX project and rejects invalid props w
   } finally {
     removeFixtureSafely(root)
   }
-})
+}, 60_000)

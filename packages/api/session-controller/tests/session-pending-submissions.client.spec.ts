@@ -40,7 +40,7 @@ function attachmentBlock(attachment: AttachmentRef) {
 
 /** A durable browser-prompt user/message whose source echoes `rpcId`. */
 function promptEvent(seq: SessionSeq, rpcId: SessionRequestId, refs: readonly AttachmentRef[] = []): SessionEvent {
-  return {
+  const event: SessionEvent<'user/message'> = {
     seq,
     time: 1_700_000_000_000 + seq,
     type: 'user/message',
@@ -52,7 +52,8 @@ function promptEvent(seq: SessionSeq, rpcId: SessionRequestId, refs: readonly At
       ],
       source: { kind: 'user', rpcId },
     }),
-  } as unknown as SessionEvent
+  }
+  return event
 }
 
 function queuedItem(rpcId: SessionRequestId, refs: readonly AttachmentRef[] = []) {

@@ -752,13 +752,14 @@ function scaffold(change: PersistenceChangeRecord, prose?: PersistenceChangePros
 export function parsePersistenceProse(value: unknown): PersistenceChangeProse {
   const sections = record(value, 'persistence prose')
   keys(sections, ['summary', 'compatibility', 'verification'], 'persistence prose')
-  for (const [name, value] of Object.entries(sections)) {
-    const text = textValue(value, name)
+  const authored = (name: keyof PersistenceChangeProse): string => {
+    const text = textValue(sections[name], name)
     if (text.trim().length === 0 || text.includes(EXPLANATION_PLACEHOLDER) || text.includes(EVIDENCE_PLACEHOLDER)) {
       throw new Error(`${name} requires authored prose without scaffold placeholders`)
     }
+    return text
   }
-  return sections as unknown as PersistenceChangeProse
+  return { summary: authored('summary'), compatibility: authored('compatibility'), verification: authored('verification') }
 }
 
 function updateDocument(source: string, change: PersistenceChangeRecord, prose?: PersistenceChangeProse): string {

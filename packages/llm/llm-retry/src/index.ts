@@ -10,7 +10,7 @@ import type { Context, Events } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { z as zod } from 'zod'
 import type { Agent, RequestErrorAction } from '@deepseek-ai/dsh-agent'
-import { STREAM_IDLE_TIMEOUT_CODE, type LlmFailure, type ResolvedNormalRetryPolicy, type ResolvedRetryPolicy } from '@deepseek-ai/dsh-llm'
+import type { BuiltinLlmFailureCode, LlmFailure, ResolvedNormalRetryPolicy, ResolvedRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-session-projection'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { RetryId } from './brand.ts'
@@ -227,7 +227,7 @@ export async function apply(ctx: Context, config: Config = {}, internals: RetryI
       )
     }
     if (policy === undefined) return next()
-    const idleTimeout = failure.code === STREAM_IDLE_TIMEOUT_CODE
+    const idleTimeout = failure.code === ('STREAM_IDLE_TIMEOUT' satisfies BuiltinLlmFailureCode)
     const effectivePolicy: ResolvedRetryPolicy = idleTimeout
       ? {
         mode: 'always',

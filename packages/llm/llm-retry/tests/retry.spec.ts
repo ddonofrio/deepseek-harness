@@ -3,7 +3,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import type { Fiber } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import LlmRuntime, { createUserMessage, type ToolCallId, EMPTY_RESPONSE_CODE, STREAM_IDLE_TIMEOUT_CODE, LlmAdapter, LlmError, expandAssistantStream, resolveRetryPolicy  } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { createUserMessage, type ToolCallId, EMPTY_RESPONSE_CODE, LlmAdapter, LlmError, expandAssistantStream, resolveRetryPolicy  } from '@deepseek-ai/dsh-llm'
 import type {
   AlwaysRetryPolicyConfig,
   BackoffConfig,
@@ -287,8 +287,8 @@ describe('provider-routed retry policy', () => {
   it('retries stream idle timeouts without the normal retry limit and records each attempt', async () => {
     vi.useFakeTimers()
     const adapter = new ScriptedAdapter([
-      new LlmError('stream idle timeout', STREAM_IDLE_TIMEOUT_CODE),
-      new LlmError('stream idle timeout', STREAM_IDLE_TIMEOUT_CODE),
+      new LlmError('stream idle timeout', 'STREAM_IDLE_TIMEOUT'),
+      new LlmError('stream idle timeout', 'STREAM_IDLE_TIMEOUT'),
       textResponse('done'),
     ])
     ;({ ctx: context } = await harness(adapter, {
@@ -303,14 +303,14 @@ describe('provider-routed retry policy', () => {
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
     const first = await firstRetry
-    expect(first.data).toMatchObject({ mode: 'always', retry: 1, failure: { code: STREAM_IDLE_TIMEOUT_CODE } })
+    expect(first.data).toMatchObject({ mode: 'always', retry: 1, failure: { code: 'STREAM_IDLE_TIMEOUT' } })
 
     const secondRetry = waitForRetry(context, agent, 2)
     await vi.advanceTimersByTimeAsync(25)
     const second = await secondRetry
     expect(second.data).toMatchObject({
       mode: 'always', retry: 2, retryId: first.data.retryId,
-      failure: { code: STREAM_IDLE_TIMEOUT_CODE },
+      failure: { code: 'STREAM_IDLE_TIMEOUT' },
     })
 
     const idle = waitForIdle(context, agent)
