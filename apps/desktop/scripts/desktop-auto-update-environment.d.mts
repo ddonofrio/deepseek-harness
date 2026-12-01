@@ -7,20 +7,6 @@ export type DesktopAutoUpdateEnvironment = 'test' | 'production'
 /** Directory name of one supported Desktop release target. */
 export type DesktopAutoUpdateTarget = 'mac-arm64' | 'mac-x64' | 'win-x64'
 
-/**
- * Name the fixed installer object shared by uploading and cache refresh.
- * @param target Supported Desktop target.
- * @returns Fixed download filename.
- */
-export function desktopLatestInstallerFilename(target: DesktopAutoUpdateTarget): string
-
-/**
- * Resolve the production website installer URL shared by approval, upload and purge.
- * @param target Supported Desktop target.
- * @returns Fixed production download URL.
- */
-export function desktopWebsiteInstallerUrl(target: DesktopAutoUpdateTarget): string
-
 /** Public updater URL and object prefixes for one release target. */
 export interface DesktopAutoUpdateConfig {
   readonly environment: DesktopAutoUpdateEnvironment
@@ -32,16 +18,9 @@ export interface DesktopAutoUpdateConfig {
   readonly binaryKeyPrefix: string
 }
 
-/** Public updater URL and private COS destination for one upload target. */
-export interface DesktopUploadConfig extends DesktopAutoUpdateConfig {
-  readonly bucket: string
-  readonly secretIdEnvName: string
-  readonly secretKeyEnvName: string
-}
-
 /**
  * Resolve the update deployment, defaulting local release work to test.
- * @param env - Packaging or upload environment.
+ * @param env - Packaging environment.
  * @returns Validated deployment name.
  */
 export function resolveDesktopAutoUpdateEnvironment(
@@ -80,31 +59,17 @@ export function desktopUpdateMetadataFilename(
 
 /**
  * Resolve the public updater URL and object prefixes for one release target.
- * @param env - Packaging or upload environment.
+ * @param env - Packaging environment.
  * @param platform - Target Node.js platform.
  * @param arch - Target Node.js architecture.
  * @returns Resolved updater configuration.
- * @throws When the test deployment lacks a valid HTTPS origin or a 32-character lowercase hexadecimal release ID.
+ * @throws When the deployment lacks a valid HTTPS origin, or the test deployment lacks a 32-character lowercase hexadecimal release ID.
  */
 export function resolveDesktopAutoUpdateConfig(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform,
   arch: string,
 ): DesktopAutoUpdateConfig
-
-/**
- * Resolve the public updater URL and private COS destination for one upload target.
- * @param env - Upload environment.
- * @param platform - Target Node.js platform.
- * @param arch - Target Node.js architecture.
- * @returns Resolved upload configuration.
- * @throws When the selected deployment lacks a bucket or valid updater configuration.
- */
-export function resolveDesktopUploadConfig(
-  env: NodeJS.ProcessEnv,
-  platform: NodeJS.Platform,
-  arch: string,
-): DesktopUploadConfig
 
 /**
  * Resolve the packaged update channel, defaulting omitted local settings to nightly.
@@ -115,7 +80,7 @@ export function resolveDesktopUpdateChannel(env: NodeJS.ProcessEnv): 'nightly' |
 
 /**
  * Read a required nonempty deployment setting.
- * @param env Packaging or upload settings.
+ * @param env Packaging settings.
  * @param name Setting name included in missing-value diagnostics.
  * @returns Trimmed setting value.
  */

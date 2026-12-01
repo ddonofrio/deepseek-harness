@@ -388,7 +388,6 @@ Test lanes, fixtures, and verification strategies.
 - [Frontend large-session performance budgets](testing/2026-09-06-frontend-performance-budgets.md)
 - [Qualify Desktop update downloads with an isolated local server](testing/2026-09-10-desktop-local-updater-qualification.md)
 - [Preserve installed Desktop update evidence across restarts](testing/2026-09-14-desktop-installed-update-journal.md)
-- [Isolate installed-update materials from releases and user data](testing/2026-09-14-desktop-installed-update-materials.md)
 - [Windows-lane observations wait on the state they read](testing/2026-09-27-observation-waits-on-observed-state.md)
 - [Plugin-manager Git children isolate the host's command-line configuration](testing/2026-09-27-plugin-manager-git-child-environment.md)
 - [Web lane moves spreadsheet selections by keyboard before reflow assertions](testing/2026-09-27-spreadsheet-selection-by-keyboard-before-reflow.md)

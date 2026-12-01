@@ -226,7 +226,6 @@ The welcome window follows system appearance with the design’s Platform light/
 ## Package
 
 <a id="release-versions"></a>
-<a id="upload-updates"></a>
 <a id="windows-ev-signing"></a>
 <a id="desktop-runtime-preparation"></a>
 <a id="runtime-file-selection"></a>
@@ -234,12 +233,10 @@ The welcome window follows system appearance with the design’s Platform light/
 <a id="local-macos-dmg-without-release-signing"></a>
 <a id="local-official-bundles-from-a-loopback-registry"></a>
 
-Use the dedicated guides for build and release operations. Shared Windows runners have accepted credential and device isolation limits; read them before signing or executing branch code.
+Use the dedicated guides for build operations. Hosting the resulting installers and update feeds is left to the operator.
 
-- [Desktop packaging](packaging/README.md): local and Actions builds, versions, deployment settings, artifacts, logs and verification.
-- [Windows signing and runner operations](windows-signing/README.md): machine setup, accepted isolation risks, signing credentials, token failures and cache maintenance.
-- [Desktop publication](publishing/README.md): upload credentials, release identity, fixed downloads, update feeds and upload recovery.
-- [Publisher workspace](../desktop-publisher/README.md): dependency ownership and isolated rollout installation.
+- [Desktop packaging](packaging/README.md): local builds, versions, deployment settings, artifacts, logs and verification.
+- [Windows signing](windows-signing/README.md): machine setup, signing credentials, token failures and cache maintenance.
 
 <a id="windows-uninstall-rules"></a>
 
@@ -376,7 +373,7 @@ An unpackaged Electron process uses `.desktop-build/development/project` under i
 
 - Windows material rendering still requires platform QA.
 
-- Release signing, notarization, update hosting, and previous-version installed-artifact qualification require the production release environment.
+- Release signing, notarization, and update hosting require the operator's own release environment.
 - Dependency lifecycle scripts follow pnpm’s build permissions; Desktop provides no separate approval dialog.
 - The desktop shell shares sessions, settings, credentials, workspaces, and storage under `$DSH_HOME` with CLI dsh, while executable packages, plugin activation, and lockfiles remain separate.
 - Unpackaged startup on an Electron win32-arm64 host now succeeds, but the payload remains x64: the architecture check in `packages/skill/tool-workspace-dependencies/src/index.ts` compares the recorded payload architecture against the host `process.arch`, so the `load_workspace_dependencies` tool can still reject the primary runtime.
