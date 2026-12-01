@@ -1,14 +1,12 @@
 /**
- * DeepSeek request authentication (`ctx.deepseekAuth`). DeepSeek APIs accept two kinds of credential, the API key and
- * the account sign-in, and each API accepts one or both. A consumer names the kinds its API accepts and the billing
- * its settings choose; this service orders the kinds, binds each to the deployment its credential belongs to, and
- * releases the request headers of the first kind that has a credential. Model route plugins connect the deployment
- * their settings name; without a connection the API key is `DEEPSEEK_API_KEY` at the official API and the account
- * sign-in goes to the deployment `DEEPSEEK_BASE_URL` names.
+ * DeepSeek request authentication (`ctx.deepseekAuth`). DeepSeek APIs authenticate with the API key. A consumer names
+ * the kinds its API accepts and the billing its settings choose; this service binds the key to the deployment it
+ * belongs to and releases the request headers. Model route plugins connect the deployment their settings name;
+ * without a connection the API key is `DEEPSEEK_API_KEY` at the official API.
  *
  * ```ts
  * const authorization = await ctx.deepseekAuth.authorize({
- *   consumer: name, accepts: ['account', 'api-key'], billing: 'auto', route, destination: { path: '/v1/tools/search' },
+ *   consumer: name, accepts: ['api-key'], route, destination: { path: '/v1/tools/search' },
  * }, signal)
  * ```
  *
@@ -17,9 +15,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import { credentialRef, credentialRefConfigured, normalizeApiKey, resolveCredentialRef } from '@deepseek-ai/dsh-credentials'
 import type { ApiKeyRejection } from '@deepseek-ai/dsh-credentials'
-import type {} from '@deepseek-ai/dsh-deepseek-account'
 import { HarnessError } from '@deepseek-ai/dsh-error'
-import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
 import type {
   DeepSeekAuthCandidate, DeepSeekAuthConnection, DeepSeekAuthKind, DeepSeekAuthRequest, DeepSeekAuthUnresolved,
   DeepSeekAuthorization,
@@ -36,12 +32,6 @@ const OFFICIAL_BASE_URL = 'https://api.deepseek.com'
 
 /** Credential reference of the official DeepSeek API key. */
 const DEEPSEEK_API_KEY = credentialRef('DEEPSEEK_API_KEY')
-
-/**
- * Launch-environment variable naming the DeepSeek deployment the model routes default to. Without a connected account
- * route, its origin receives the account sign-in.
- */
-const DEEPSEEK_BASE_URL_ENV = 'DEEPSEEK_BASE_URL'
 
 /** Failure codes of {@link DeepSeekAuthError}. */
 export type DeepSeekAuthErrorCode =
@@ -87,17 +77,11 @@ function unusableKey(reason: ApiKeyRejection, owner: string, reference: string):
   return `${owner}: the API key resolved from ${reference} ${defect[reason]}`
 }
 
-/** Marks a failure of the launch-environment deployment, apart from a failure of a connected route's settings. */
-class DeploymentError extends Error {
-  /** @param cause - why the variable's value is no deployment URL. */
-  constructor(cause: unknown) { super('unresolved deployment', { cause }) }
-}
-
-/** `ctx.deepseekAuth`: the two DeepSeek credential kinds behind one request-authorization operation. */
+/** `ctx.deepseekAuth`: the DeepSeek API key behind one request-authorization operation. */
 export class DeepSeekAuth extends Service {
   private readonly connections = new Map<DeepSeekAuthKind, { route: string; connection: () => DeepSeekAuthConnection }>()
 
-  /** @param ctx - Host context; the credentials service and the account service are read when mounted. */
+  /** @param ctx - Host context; the credentials service is read when mounted. */
   constructor(ctx: Context) {
     super(ctx, 'deepseekAuth')
   }
@@ -167,24 +151,14 @@ export class DeepSeekAuth extends Service {
   /** The kinds the billing tries, in order, before the destination's accepted kinds narrow them. */
   private order(request: DeepSeekAuthRequest): DeepSeekAuthKind[] {
     const billing = request.billing ?? 'auto'
-    if (billing !== 'auto') return [billing]
-    switch (this.routeKind(request.route)) {
-      // A conversation on the account route falls back to the API key.
-      case 'account': return ['account', 'api-key']
-      case 'api-key': return ['api-key']
-      // Every route no plugin connected, whatever its id, and an operation outside a conversation.
-      default: return ['api-key', 'account']
-    }
+    return billing === 'auto' ? ['api-key'] : [billing]
   }
 
   /** Bind one kind to the request's destination; empty when the kind does not serve an absolute destination. */
   private candidate(kind: DeepSeekAuthKind, request: DeepSeekAuthRequest): (DeepSeekAuthCandidate | DeepSeekAuthUnresolved)[] {
     let connection: DeepSeekAuthConnection
-    try { connection = request.connections?.[kind] ?? this.connections.get(kind)?.connection() ?? this.unconnected(kind) }
-    catch (error: unknown) {
-      const unresolved = error instanceof DeploymentError ? 'deployment' : 'connection'
-      return [{ kind, unresolved, error: error instanceof DeploymentError ? error.cause : error }]
-    }
+    try { connection = request.connections?.[kind] ?? this.connections.get(kind)?.connection() ?? { baseURL: OFFICIAL_BASE_URL } }
+    catch (error: unknown) { return [{ kind, unresolved: 'connection', error }] }
     let endpoint: string
     try {
       const deployment = new URL(connection.baseURL)
@@ -195,21 +169,7 @@ export class DeepSeekAuth extends Service {
         endpoint = request.destination.url
       }
     } catch (error: unknown) { return [{ kind, unresolved: 'connection', error }] }
-    return [kind === 'api-key' ? this.apiKey(connection, endpoint, request) : this.account(endpoint)]
-  }
-
-  /** The connection of a kind no model route plugin connected. */
-  private unconnected(kind: DeepSeekAuthKind): DeepSeekAuthConnection {
-    if (kind === 'api-key') return { baseURL: OFFICIAL_BASE_URL }
-    const configured = launchEnvironmentOf(this.ctx).get(DEEPSEEK_BASE_URL_ENV)?.value
-    if (configured === undefined || configured.length === 0) return { baseURL: OFFICIAL_BASE_URL }
-    try {
-      const url = new URL(configured)
-      if (!/^https?:$/u.test(url.protocol) || url.username.length > 0 || url.password.length > 0) {
-        throw new Error(`${DEEPSEEK_BASE_URL_ENV} must be an HTTP(S) URL without credentials`)
-      }
-    } catch (error: unknown) { throw new DeploymentError(error) }
-    return { baseURL: configured }
+    return [this.apiKey(connection, endpoint, request)]
   }
 
   /** The API key read under the connection's reference, sent in the headers the request names. */
@@ -231,24 +191,6 @@ export class DeepSeekAuth extends Service {
           headers[header] = header === 'authorization' ? `Bearer ${checked.value}` : checked.value
         }
         return { kind: 'api-key', endpoint, reference, headers }
-      },
-    }
-  }
-
-  /** The account sign-in the account service releases for the endpoint; absent without that service. */
-  private account(endpoint: string): DeepSeekAuthCandidate {
-    const { ctx } = this
-    return {
-      kind: 'account', endpoint,
-      configured: async () => (await ctx.get('deepseekAccount')?.resolveRequestCredential(endpoint)) !== undefined,
-      resolve: async (signal) => {
-        signal?.throwIfAborted()
-        const credential = await ctx.get('deepseekAccount')?.resolveRequestCredential(endpoint)
-        if (credential === undefined) return undefined
-        return {
-          kind: 'account', endpoint, headers: credential.headers, revoked: credential.revoked,
-          reject: () => credential.reject(),
-        }
       },
     }
   }

@@ -195,15 +195,14 @@ describe('web e2e: plugin configuration pages', () => {
     expect(await panel.getByRole('link', { name: 'Search & Fetch guide', exact: true }).getAttribute('href'))
       .toBe('https://api-docs.deepseek.com/guides/search')
     // Each section shows the description its selected provider registered with the Host, in the active language.
-    expect(await searchSection.getByText('Incurs charges, paid by the account or API key chosen under Billing.', { exact: true }).count()).toBe(1)
+    expect(await searchSection.getByText('Incurs charges, paid by the DeepSeek API key.', { exact: true }).count()).toBe(1)
     expect(await fetchSection.getByText('Free, and can reach intranet and local addresses. Does not support pages that need JavaScript or sign-in, or PDFs.', { exact: true }).count()).toBe(1)
     // The Fetch API suggestion is text, not an action.
     expect(await fetchSection.getByRole('button').count()).toBe(1)
     expect(await save.isDisabled()).toBe(true)
 
-    // The Search panel holds the result count and the billing menu, automatic by default.
+    // The Search panel holds the result count.
     expect(await searchSection.getByRole('textbox').count()).toBe(1)
-    expect(await panel.locator('#plugin-config-web-search-billing').textContent()).toBe('Automatic')
     expect(await count.inputValue()).toBe('10')
     await count.fill('51')
     await panel.getByText('Enter an integer from 1 to 50, or leave blank to use the default.', { exact: true }).waitFor()
@@ -212,22 +211,14 @@ describe('web e2e: plugin configuration pages', () => {
     await count.fill('10')
     expect(await save.isDisabled()).toBe(true)
 
-    // The Fetch API shows only its billing menu, and the page saves the billing with the selection.
+    // The Fetch API shows no settings panel, and the page saves the selection.
     await choose(fetchMenu, 'DeepSeek Fetch API')
-    expect(await fetchSection.getByText("Can't reach intranet or local addresses. Incurs charges, paid by the account or API key chosen under Billing.", { exact: true }).count()).toBe(1)
+    expect(await fetchSection.getByText("Can't reach intranet or local addresses. Incurs charges, paid by the DeepSeek API key.", { exact: true }).count()).toBe(1)
     expect(await fetchSection.getByRole('textbox').count()).toBe(0)
-    expect(await fetchSection.getByRole('button').count()).toBe(2)
-    const fetchBilling = panel.locator('#plugin-config-web-fetch-billing')
-    await choose(fetchBilling, 'DeepSeek API key')
-    await fetchSection.getByText('Uses the API key from the Models page; set one first.', { exact: true }).waitFor()
+    expect(await fetchSection.getByRole('button').count()).toBe(1)
     await save.click()
     await expect.poll(() => save.isDisabled()).toBe(true)
     await expect.poll(settingsDocument).toContain('fetchProvider: deepseek-fetch-api')
-    await expect.poll(settingsDocument).toContain('fetchBilling: api-key')
-    await choose(fetchBilling, 'Automatic')
-    await save.click()
-    await expect.poll(() => save.isDisabled()).toBe(true)
-    await expect.poll(settingsDocument).not.toContain('fetchBilling:')
 
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })

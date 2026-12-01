@@ -14,8 +14,6 @@ export type WebSearchSettingsLocaleKey =
   | 'count' | 'countHint'
   | 'overridden' | 'reset' | 'readOnly' | 'unavailable'
   | 'save' | 'saving' | 'saveFailed' | 'invalidNumber' | 'invalidCount'
-  | 'billing' | 'billingAuto' | 'billingAutoHint' | 'billingAccount' | 'billingAccountHint' | 'billingApiKey' | 'billingApiKeyHint'
-  | 'billingAdvancedOverride'
 
 /** English copy. */
 export const en: Record<WebSearchSettingsLocaleKey, string> = {
@@ -25,7 +23,7 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
   fetchSection: 'Web fetch provider',
   providerDeepSeek: 'DeepSeek Search API',
   providerLegacy: 'DeepSeek server-side search',
-  legacyKeyHint: 'Uses the signed-in account on account-model requests; otherwise uses this API key ({ref}), shared with Models by default.',
+  legacyKeyHint: 'Uses this API key ({ref}), shared with Models by default.',
   maxUses: 'Maximum searches per request',
   maxUsesHint: 'Maximum server-side searches per Messages request: a positive integer, default 5.',
   invalidMaxUses: 'Enter a positive integer, or leave blank to use the default.',
@@ -55,14 +53,6 @@ export const en: Record<WebSearchSettingsLocaleKey, string> = {
   saveFailed: 'The deployment did not accept these values; they were left for you to correct.',
   invalidNumber: 'Enter a number, or leave blank to use the default.',
   invalidCount: 'Enter an integer from 1 to 50, or leave blank to use the default.',
-  billing: 'Billing',
-  billingAuto: 'Automatic',
-  billingAutoHint: "Follows the conversation's DeepSeek account or API key; with other models, uses the API key first, then the signed-in account.",
-  billingAccount: 'Signed-in DeepSeek account',
-  billingAccountHint: 'Requires signing in to DeepSeek.',
-  billingApiKey: 'DeepSeek API key',
-  billingApiKeyHint: 'Uses the API key from the Models page; set one first.',
-  billingAdvancedOverride: 'Overridden by {fields}',
 }
 
 /**

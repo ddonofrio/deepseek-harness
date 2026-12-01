@@ -29,18 +29,18 @@ describe.skipIf(MODE === 'record')('web e2e: catalog model badges', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
-      extraOverlayPath: fileURLToPath(new URL('./fixtures/model-badge/account.overlay.yml', import.meta.url)),
+      extraOverlayPath: fileURLToPath(new URL('./fixtures/model-badge/default-model.overlay.yml', import.meta.url)),
       replayFixture: FIXTURE,
       replayProvidersOnly: true,
       replayProviders: [
-        { id: 'deepseek-account', name: 'DeepSeek Account', models: [
-          listedModel('deepseek-flash', NAME, { text: ' 1017 ', tone: 'info' }),
-        ] },
         { id: 'deepseek-official', name: 'DeepSeek', models: [
           listedModel('deepseek-flash', NAME, { text: { en: ' New ' }, tone: 'success' }),
           { id: 'deepseek-v4-pro', name: 'DeepSeek-V4-Pro' },
           listedModel('long', LONG_NAME, { text: 'Preview', tone: 'future-tone' }),
           listedModel('invalid-badge', 'Invalid badge model', { text: { en: '\u200b' } }),
+        ] },
+        { id: 'badge-route', name: 'Badge Route', models: [
+          listedModel('deepseek-flash', NAME, { text: ' 1017 ', tone: 'info' }),
         ] },
         { id: 'external', name: 'External', models: [{ id: 'deepseek-flash', name: NAME }] },
       ],
@@ -73,12 +73,12 @@ describe.skipIf(MODE === 'record')('web e2e: catalog model badges', () => {
       expect(await menu.getByRole('group', { name: 'External', exact: true }).locator('[data-tone]').count()).toBe(0)
       expect(await menu.getByRole('menuitemradio', { name: 'Invalid badge model', exact: true }).locator('[data-tone]').count()).toBe(0)
       expect(await menu.getByRole('menuitemradio', { name: `${LONG_NAME} Preview`, exact: true }).locator('[data-tone]').getAttribute('data-tone')).toBe('neutral')
-      const account = menu.getByRole('group', { name: 'DeepSeek Account', exact: true })
-      expect(await account.getByText('1017', { exact: true }).getAttribute('data-tone')).toBe('info')
-      await account.getByRole('menuitemradio', { name: `${NAME} 1017`, exact: true }).click()
-      await expect.poll(() => scaffold.ctx.agentDefaultModel.currentSelection()).toEqual({ provider: 'deepseek-account', model: 'deepseek-flash' })
+      const other = menu.getByRole('group', { name: 'Badge Route', exact: true })
+      expect(await other.getByText('1017', { exact: true }).getAttribute('data-tone')).toBe('info')
+      await other.getByRole('menuitemradio', { name: `${NAME} 1017`, exact: true }).click()
+      await expect.poll(() => scaffold.ctx.agentDefaultModel.currentSelection()).toEqual({ provider: 'badge-route', model: 'deepseek-flash' })
       await expect.poll(() => trigger.textContent()).toContain(`1017 ${NAME}`)
-      const catalog = await scaffold.ctx.llm.listModels('deepseek-account')
+      const catalog = await scaffold.ctx.llm.listModels('badge-route')
       expect(catalog.map(model => ({ id: model.id, name: model.name }))).toEqual([{ id: 'deepseek-flash', name: NAME }])
     } finally {
       await page.keyboard.press('Escape')

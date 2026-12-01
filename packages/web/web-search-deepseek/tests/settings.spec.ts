@@ -72,7 +72,7 @@ describe('web-search-deepseek settings section', () => {
     expect(listed).toMatchObject({ id: 'deepseek-official' })
     expect(listed).not.toHaveProperty('title')
     expect(listed?.description).toMatchObject({
-      en: 'No per-search charge, but every search uses extra model tokens. Requires a DeepSeek account or API key.',
+      en: 'No per-search charge, but every search uses extra model tokens. Requires a DeepSeek API key.',
     })
     await bench.ctx.fiber.dispose()
   })

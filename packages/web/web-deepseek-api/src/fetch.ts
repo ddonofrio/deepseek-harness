@@ -29,7 +29,7 @@ export class DeepSeekFetchApiProvider implements WebFetchProvider {
   readonly id = DEEPSEEK_FETCH_API_PROVIDER_ID
   /** Picker description: what this provider suits and what it costs or cannot do. */
   readonly description: NonNullable<WebFetchProvider['description']> = {
-    en: "Can't reach intranet or local addresses. Incurs charges, paid by the account or API key chosen under Billing.",
+    en: "Can't reach intranet or local addresses. Incurs charges, paid by the DeepSeek API key.",
   }
 
   /** @param resolveOptions - the options for the NEXT fetch, read once at each fetch's entry. */

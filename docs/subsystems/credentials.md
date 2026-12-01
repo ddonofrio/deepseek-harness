@@ -4,7 +4,7 @@ The credential seam of [dsh-credentials](../../packages/credentials/credentials)
 
 Source: [`packages/credentials/credentials/src/index.ts`](../../packages/credentials/credentials/src/index.ts)
 
-The DeepSeek account grant is one such record; its sign-in, request credentials, and Platform session are documented in [account.md](account.md).
+The DeepSeek API key is one such record; how it authenticates requests to DeepSeek APIs is documented in [deepseek-auth.md](deepseek-auth.md).
 
 ## Identity
 

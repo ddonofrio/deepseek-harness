@@ -23,7 +23,7 @@ import type { ShareablePluginCatalog } from './viewer-capability-types.ts'
  * management Remote. A method that is not listed stays governed by the existing share roles.
  */
 export const EXCLUDED_SHARE_NAMESPACES: ReadonlySet<string> = new Set([
-  'session', 'workspace', 'workspaceFiles', 'terminal', 'settings', 'credentials', 'account',
+  'session', 'workspace', 'workspaceFiles', 'terminal', 'settings', 'credentials',
   'job', 'goals', 'schedule', 'subagents', 'userQuestions', 'messageFeedback', 'llm',
   'pluginManager', 'pluginMarket', 'pluginRegistryProbe', 'directoryPicker', 'fileUploads',
   'skills', 'toolResults', 'remoteAccess', 'sessionFeedback', 'sessionReferenceResolver',

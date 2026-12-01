@@ -448,14 +448,13 @@ export function conversationContextKey(kind: string, id: string): string {
   return `${kind.length}:${kind}${id}`
 }
 
-/** Open Settings through the sidebar account menu.
+/** Open Settings through the sidebar Settings button.
  * @param page - browser page with the mounted sidebar.
  * @param locale - current UI language.
  */
 export async function openSettings(page: Page, locale: 'en' = 'en'): Promise<void> {
-  const labels = { en: ['Account menu', 'Settings'] } as const
   const trigger = page.getByRole('button', {
-    name: labels[locale][0], exact: true, includeHidden: true,
+    name: { en: 'Settings' }[locale], exact: true, includeHidden: true,
   })
   await trigger.waitFor({ state: 'attached' })
   await revealNavigationDrawer(page, locale)
@@ -463,7 +462,6 @@ export async function openSettings(page: Page, locale: 'en' = 'en'): Promise<voi
     await page.getByRole('button', { name: { en: 'Open sidebar' }[locale], exact: true }).click()
   }
   await trigger.click()
-  await page.getByRole('menuitem', { name: labels[locale][1], exact: true }).click()
 }
 
 /** localStorage key of the Session panel's docking preference, which the header toggle flips. */

@@ -23,3 +23,7 @@ The original Session keeps `plugin:translator/request`, the [shared translation 
 ## Consequences
 
 Paid queries consume additional input and output tokens. The GUI discloses billing for uncached fragments. Reopening reuses persisted successful results, including when native credentials or model configuration are unavailable. Failures never choose another route. Local audit retention is independent of provider log delivery, and anonymous translation remains the default.
+
+## Related
+
+The DeepSeek account and its sign-in were later removed; [the removal decision](2026-12-01-deepseek-account-removal.md) records what remains.

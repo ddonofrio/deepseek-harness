@@ -66,4 +66,6 @@ Provider tests exercise real loopback callbacks, invalid state, delayed exchange
 
 ## Related
 
+The DeepSeek account and its sign-in were later removed; [the removal decision](2026-12-01-deepseek-account-removal.md) records what remains.
+
 [Credential records and flows](2026-08-13-credential-records-and-authorization-flows.md) remains the generic credential authority. [Desktop wrapper](2026-09-10-desktop-web-wrapper.md) owns the transport composition.

@@ -26,3 +26,7 @@ This partially supersedes the per-run override policy in stored credential prece
 - Environment and external provider credential chains remain available. Sessions, settings and tools stay composed; omission of the store does not deny filesystem reads by tools.
 - Web, SDK and ACP retain the credential store. Their authentication, login and refresh implementations are unchanged.
 - Profile-level process tests cover all three environment layers, named and native pi-ai authentication, missing keys, ignored malformed storage, restoration and preservation of the document. Existing headless transcripts and real-model workspace tests cover the remaining composition.
+
+## Related
+
+The DeepSeek account and its sign-in were later removed; [the removal decision](2026-12-01-deepseek-account-removal.md) records what remains.

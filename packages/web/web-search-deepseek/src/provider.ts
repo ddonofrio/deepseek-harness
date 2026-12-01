@@ -94,12 +94,9 @@ declare module '@deepseek-ai/dsh-session/types' {
 /** Resolved provider options (the plugin's `apply` supplies credential and constant defaults). */
 export interface DeepSeekSearchProviderOptions {
   /**
-   * Release the credential `ctx.deepseekAuth` binds to one search endpoint: the account sign-in in a
-   * conversation the account bills, otherwise the referenced API key. A released credential takes
-   * precedence over the literal {@link apiKey} and is sent only through its headers. An account
-   * sign-in is invalidated through `reject` after HTTP 401; a failure of that invalidation is
-   * contained, and the search reports the HTTP rejection. Its `revoked` signal ends the search when
-   * the account signs out. `undefined` selects the literal key.
+   * Release the referenced API key `ctx.deepseekAuth` binds to one search endpoint. A released credential takes
+   * precedence over the literal {@link apiKey} and is sent only through its headers. `undefined` selects the literal
+   * key.
    */
   authorize?: (endpoint: string, signal?: AbortSignal) => Promise<SearchAuth | undefined>
   /** Literal DeepSeek API key, sent when {@link authorize} releases no credential. */
@@ -189,9 +186,9 @@ export function mapAnthropicResponse(response: AnthropicResponse): WebSearchResu
 
 /**
  * The credential one search sends, tagged by its kind: the fields the search reads of an authorization
- * `ctx.deepseekAuth` releases. `reject` invalidates a sent account sign-in, and `revoked` ends the request at sign-out.
+ * `ctx.deepseekAuth` releases.
  */
-type SearchAuth = Pick<DeepSeekAuthorization, 'kind' | 'headers' | 'reject' | 'revoked'>
+type SearchAuth = Pick<DeepSeekAuthorization, 'kind' | 'headers'>
 
 /**
  * The DeepSeek-backed search provider. HTTP redirects fail as `WEB_PROVIDER_ERROR`;
@@ -201,7 +198,7 @@ export class DeepSeekSearchProvider implements WebSearchProvider {
   readonly id = DEEPSEEK_PROVIDER_ID
   /** Picker description: what this provider suits and what it costs or cannot do. */
   readonly description: NonNullable<WebSearchProvider['description']> = {
-    en: 'No per-search charge, but every search uses extra model tokens. Requires a DeepSeek account or API key.',
+    en: 'No per-search charge, but every search uses extra model tokens. Requires a DeepSeek API key.',
   }
 
   /**
@@ -246,17 +243,13 @@ export class DeepSeekSearchProvider implements WebSearchProvider {
     })
     throwIfSearchAborted(signal)
     let response: Response
-    const live = requestSignal(signal, auth.revoked)
     /**
-     * The failure of an interrupted request: the caller's cancellation first, then the sign-out of the sent account.
+     * The failure of an interrupted request.
      * @param error - what the interrupted fetch or body read threw.
      * @returns the failure to report, or undefined when `error` is no interruption.
      */
-    const interrupted = (error: unknown): WebError | undefined => {
-      if (signal?.aborted === true) return searchAborted(signal, error)
-      if (auth.revoked?.aborted === true) return accountSignedOutError(error)
-      return isAbortError(error) ? searchAborted(signal, error) : undefined
-    }
+    const interrupted = (error: unknown): WebError | undefined =>
+      signal?.aborted === true || isAbortError(error) ? searchAborted(signal, error) : undefined
     try {
       response = await fetch(endpoint, {
         method: 'POST',
@@ -269,7 +262,7 @@ export class DeepSeekSearchProvider implements WebSearchProvider {
           'user-agent': USER_AGENT,
         },
         body: JSON.stringify(body),
-        ...live !== undefined ? { signal: live } : {},
+        ...signal !== undefined ? { signal } : {},
       })
     } catch (error: unknown) {
       throw interrupted(error) ?? searchEndpointError(
@@ -280,8 +273,7 @@ export class DeepSeekSearchProvider implements WebSearchProvider {
     }
 
     if (!response.ok) {
-      const status = response.status
-      let message = `DeepSeek API error (HTTP ${status})`
+      let message = `DeepSeek API error (HTTP ${response.status})`
       let aborted: WebError | undefined
       try {
         const parsed = await response.json() as AnthropicError
@@ -295,15 +287,6 @@ export class DeepSeekSearchProvider implements WebSearchProvider {
         // Otherwise: the HTTP status is already captured in `message` above; a
         // malformed/non-JSON error body (normal for gateway 5xx/429s) can only
         // cost a richer provider message, never the real error.
-      }
-      // The account service released this credential only for its inference
-      // origin, so the endpoint is not what the user must change.
-      if (status === 401 && auth.kind === 'account') {
-        // Invalidation can cancel this Session; finish reading the HTTP failure before it does. A cancelled read
-        // still invalidates the credential the status rejected.
-        try { await auth.reject?.() }
-        catch (_invalidationFailed) { /* The HTTP rejection stays the reported failure when the invalidation itself fails. */ }
-        throw aborted ?? accountRejectedError(message)
       }
       if (aborted !== undefined) throw aborted
       throw searchEndpointError(endpoint, message)
@@ -345,8 +328,7 @@ export class DeepSeekSearchProvider implements WebSearchProvider {
     throw new WebError(
       `DeepSeek search has no API key for "${ref}"; store it through the credentials service`
       + ' (the web Models page writes it), export it in the launching environment, or set a literal'
-      + ' "apiKey" in the web-search-deepseek config; a conversation using a DeepSeek Account model'
-      + ' searches with the account sign-in instead',
+      + ' "apiKey" in the web-search-deepseek config',
       'WEB_PROVIDER_CREDENTIAL_MISSING',
     )
   }
@@ -372,41 +354,6 @@ async function resolveCredential<T>(resolve: () => Promise<T>, signal?: AbortSig
       { cause: error },
     )
   }
-}
-
-/**
- * The signal one search runs under: the caller's cancellation and the sign-out of the account credential it carries.
- * @param signal - caller cancellation, when the caller supplies one.
- * @param revoked - sign-out of the sent account credential, when its authorization offers one.
- * @returns the composed signal, or undefined when neither exists.
- */
-function requestSignal(signal: AbortSignal | undefined, revoked: AbortSignal | undefined): AbortSignal | undefined {
-  if (signal === undefined || revoked === undefined) return signal ?? revoked
-  return AbortSignal.any([signal, revoked])
-}
-
-/**
- * Report a search that ended because the account it authenticated with signed out. The caller did not cancel, so the
- * failure is the provider's.
- * @param cause - what the interrupted fetch or body read threw.
- * @returns the provider failure with sign-in guidance.
- */
-function accountSignedOutError(cause: unknown): WebError {
-  return new WebError(
-    'The DeepSeek account signed out before this web search finished. Guide the user to sign in to DeepSeek again;'
-    + ' the search endpoint does not need changing.',
-    'WEB_PROVIDER_ERROR',
-    { cause },
-  )
-}
-
-/** Replace endpoint guidance with sign-in guidance when DeepSeek rejects the account token. */
-function accountRejectedError(message: string): WebError {
-  return new WebError(
-    `${message}\n\nDeepSeek rejected the account sign-in used for this web search. `
-    + 'Guide the user to sign in to DeepSeek again; the search endpoint does not need changing.',
-    'WEB_PROVIDER_ERROR',
-  )
 }
 
 /** Add endpoint recovery instructions to failures that occur after request dispatch begins. */

@@ -91,16 +91,7 @@ export interface DeepSeekConnectionOptions {
 export interface DeepSeekRequestAuth {
   /** Request headers carrying the credential. */
   readonly headers: Readonly<Record<string, string>>
-  /**
-   * Aborts when the owner withdraws the credential while the request may carry it, as an account sign-out does. It
-   * ends the request and its file operations as the caller's cancellation does. Absent for credentials that are
-   * never withdrawn.
-   */
-  readonly revoked?: AbortSignal
-  /**
-   * Classify a failure using the captured credential; callback failure preserves the original error. The end a
-   * withdrawn credential causes arrives here too, for the provider plugin to name.
-   */
+  /** Classify a failure using the captured credential; callback failure preserves the original error. */
   onRequestError?: (error: unknown) => Promise<unknown>
 }
 

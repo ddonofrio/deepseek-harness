@@ -10,7 +10,6 @@
 
 /** English dictionary (the key-set source of truth). */
 export const en = {
-  'provider.account': 'DeepSeek Account',
   'command.label': 'Model',
   'command.description': 'Select the model for this conversation',
   'option.loadError': 'Catalog failed to load: {message}',

@@ -32,8 +32,8 @@ it('fails a request without a credential before any network I/O, with the defaul
 
 it('fails a request without a credential with the provider\'s own diagnostic', async () => {
   vi.stubGlobal('fetch', vi.fn())
-  const missing = adapterWithout((_connection, provider) => new LlmError(`sign in for ${provider}`, 'ACCOUNT_SIGN_IN_REQUIRED'))
+  const missing = adapterWithout((_connection, provider) => new LlmError(`configure a key for ${provider}`, 'AUTH'))
   await expect(chunks(missing.stream(request({ provider: 'fixture-route' })))).rejects.toMatchObject({
-    code: 'ACCOUNT_SIGN_IN_REQUIRED', message: 'sign in for fixture-route',
+    code: 'AUTH', message: 'configure a key for fixture-route',
   })
 })

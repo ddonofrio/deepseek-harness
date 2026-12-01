@@ -80,9 +80,9 @@ describe.skipIf(!existsSync(preload('preload-app')))('built sandboxed Desktop pr
       expect(exposed.has('__DSH_LOCALE__')).toBe(false)
     } else {
       expect(exposed.has('dshWelcome')).toBe(true)
-      const bridge = exposed.get('dshWelcome') as { takeNotice(): Promise<unknown> }
-      void bridge.takeNotice()
-      expect(invoke).toHaveBeenCalledWith('dsh-welcome:take-notice')
+      const bridge = exposed.get('dshWelcome') as { analyticsEnabled(): Promise<unknown> }
+      void bridge.analyticsEnabled()
+      expect(invoke).toHaveBeenCalledWith('dsh-welcome:analytics-enabled')
     }
   })
 })

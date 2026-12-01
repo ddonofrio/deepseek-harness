@@ -5,8 +5,8 @@
  */
 import type { CredentialRef } from '@deepseek-ai/dsh-credentials'
 
-/** A way to authenticate a DeepSeek API request: the API key, or the account sign-in. */
-export type DeepSeekAuthKind = 'api-key' | 'account'
+/** A way to authenticate a DeepSeek API request; the API key is the only kind. */
+export type DeepSeekAuthKind = 'api-key'
 
 /** Which credential pays for an operation: one kind only, or `auto`, which follows the conversation's model route. */
 export type DeepSeekAuthBilling = 'auto' | DeepSeekAuthKind
@@ -50,7 +50,7 @@ export interface DeepSeekAuthRequest {
    * generation a model route captured for one request, or a consumer's own endpoint and key.
    */
   readonly connections?: Readonly<Partial<Record<DeepSeekAuthKind, DeepSeekAuthConnection>>>
-  /** Headers an API key is sent in; `authorization` when omitted. The account sign-in chooses its own header. */
+  /** Headers an API key is sent in; `authorization` when omitted. */
   readonly apiKeyHeaders?: readonly DeepSeekApiKeyHeader[]
 }
 
@@ -64,19 +64,6 @@ export interface DeepSeekAuthorization {
   readonly headers: Readonly<Record<string, string>>
   /** API key only: the reference the key was read under, for diagnostics that tell the user where to configure it. */
   readonly reference?: CredentialRef
-  /**
-   * Invalidate this exact credential after the destination rejected it with HTTP 401, so no later request resends
-   * it. Absent for kinds without invalidation. The owner contains storage failures: the caller reports the
-   * destination's rejection, never a failure of this call.
-   * @returns settlement after the invalidation attempt.
-   */
-  reject?(): Promise<void>
-  /**
-   * Aborts when the owner withdraws the credential while requests may carry it, as an account sign-out does. A
-   * consumer ends each request it authenticated with this authorization and reports that end as its own failure,
-   * not as the caller's cancellation. Absent for kinds that are never withdrawn.
-   */
-  readonly revoked?: AbortSignal
 }
 
 /** One kind a request can authenticate with, in the order the billing chose. Nothing is read until asked. */
@@ -105,11 +92,8 @@ export interface DeepSeekAuthCandidate {
 export interface DeepSeekAuthUnresolved {
   /** Kind of the credential. */
   readonly kind: DeepSeekAuthKind
-  /**
-   * What did not resolve: the `connection` a model route plugin connected or the caller supplied, or the `deployment`
-   * the launch environment names for the account sign-in without a connected account route.
-   */
-  readonly unresolved: 'connection' | 'deployment'
+  /** What did not resolve: the `connection` a model route plugin connected or the caller supplied. */
+  readonly unresolved: 'connection'
   /** The failure. */
   readonly error: unknown
 }

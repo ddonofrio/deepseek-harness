@@ -3,7 +3,6 @@
 /** English strings (the key-set source of truth). */
 export const en = {
   nav: 'Models',
-  deepSeekAccount: 'DeepSeek Account',
   title: 'Models',
   intro: 'Enter your API keys to use models from the following providers.',
   edit: 'Edit',
@@ -31,7 +30,6 @@ export const en = {
   savedProvider: 'Saved {provider}.',
   credentialConfigured: 'API key configured',
   credentialMissing: 'API key missing',
-  accountSignedIn: 'Signed in',
   readOnly: 'The settings document is read-only in this deployment.',
   loadFailed: 'Loading the provider directory failed',
   conflict: 'Someone else changed these settings while this card was open. Close it and reopen to edit the current values.',

@@ -75,3 +75,7 @@ The following capabilities remain outside the implemented integration:
 - Expose search syntax in provider-appropriate tool guidance and define a bounded localization input before forwarding it. API `localization` is an IP address, not an inferred city or UI language.
 - Retain quality metadata before defining selection policies. `rerank_score` and `authority` describe service assessments, not guarantees of truth; a hard cutoff can discard useful niche sources.
 - Add cancellation-aware scheduling and bounded retry ownership. The guide recommends waiting before retrying 408, 429, and 5xx; 402 requires funding first, and other 4xx require a changed request. Local pacing cannot enforce an account-wide quota across unrelated processes.
+
+## Related
+
+The DeepSeek account and its sign-in were later removed; [the removal decision](../architecture/2026-12-01-deepseek-account-removal.md) records what remains.
