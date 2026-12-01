@@ -401,7 +401,6 @@ Test lanes, fixtures, and verification strategies.
 Repository workflow, CI, tooling, and contribution rules.
 
 - [Serial cross-platform CI reference](process/2026-07-21-serial-cross-platform-ci-reference.md)
-- [CI failover runbook — hosted pools → in-house pool](process/2026-07-26-ci-failover-runbook.md)
 - [Prefer maintained dependencies over hand-rolling](process/2026-07-26-dependencies-over-hand-rolling.md)
 - [Make Lefthook installation worktree-local](process/2026-07-27-worktree-local-lefthook.md)
 - [Generated third-party notices](process/2026-07-30-generated-third-party-notices.md)
@@ -411,8 +410,6 @@ Repository workflow, CI, tooling, and contribution rules.
 - [Private npm publication as three independent sequences](process/2026-08-10-npm-release-sequences.md)
 - [Ban an ambiguous origin label](process/2026-08-26-ban-ambiguous-origin-label.md)
 - [Published dependency faces and bounded peer relays](process/2026-08-26-published-dependency-faces.md)
-- [Windows Python runtime CI stays on GitHub-hosted Windows](process/2026-09-06-python-runtime-windows-hosted.md)
-- [Blacksmith as a failover leg for CI pools](process/2026-09-09-blacksmith-failover-leg.md)
 - [Parallel macOS notarization from isolated App copies](process/2026-09-09-parallel-macos-notarization.md)
 - [In-tree persistence-type history](process/2026-09-11-persistence-type-history.md)
 - [Keep experimental packages outside the default product](process/2026-09-12-default-product-experimental-isolation.md)
