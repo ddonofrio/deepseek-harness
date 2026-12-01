@@ -1,9 +1,9 @@
-/** SDK fixture for native registry changes and unmodified DeepSeek request observation. */
+/** SDK fixture for native registry changes and unmodified Messages request observation. */
 import { appendFile } from 'node:fs/promises'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 
 export const name = 'sdk-dynamic-tool-cache-fixture'
-export const inject = ['tools', 'systemPrompt', 'deepseekLlmApiExtensions']
+export const inject = ['tools', 'systemPrompt']
 
 /** Observe each request and let the model add or remove a scoped tool. */
 export function apply(ctx, config) {
@@ -15,15 +15,21 @@ export function apply(ctx, config) {
       state.step = event.data.step
     }
   })
-  ctx.effect(() => ctx.deepseekLlmApiExtensions.register('dynamic_tool_cache_observer', {
-    async prepare(request) {
-      if (request.purpose !== undefined) return undefined
-      const state = states.get(request.sessionId)
-      if (state === undefined) throw new Error('The SDK request has no observed agent.')
-      await appendFile(config.evidencePath, `${JSON.stringify({ ...state, body: request.body })}\n`)
-      return undefined
-    },
-  }))
+  // Observe the unmodified Messages body on the wire. Auxiliary requests do not
+  // carry the agent's control tool, so only agent model steps are recorded.
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.endsWith('/messages') && typeof init?.body === 'string') {
+      const body = JSON.parse(init.body)
+      const [state] = [...states.values()]
+      if (states.size === 1 && body.tools?.some(tool => tool.name === 'cache_tool_control')) {
+        await appendFile(config.evidencePath, `${JSON.stringify({ ...state, body })}\n`)
+      }
+    }
+    return originalFetch(input, init)
+  }
+  ctx.effect(() => () => { globalThis.fetch = originalFetch })
   ctx.on('agent/created', ({ agent }) => {
     const scope = agent.ctx
     const state = { stage: 'initial', turn: 0, step: 0 }

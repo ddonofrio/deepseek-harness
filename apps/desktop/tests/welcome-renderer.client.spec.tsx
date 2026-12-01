@@ -6,15 +6,12 @@ import { Welcome } from '../src/client/WelcomePage.tsx'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DESKTOP_LOCALE } from '../src/locale.ts'
 import type { WelcomeSaveResult } from '../src/welcome-api.ts'
-
 const html = readFileSync(join(import.meta.dirname, '../renderer/welcome.html'), 'utf8')
 afterEach(cleanup)
 
 function mount() {
   cleanup()
   const api = {
-    analytics: vi.fn(async (_event: string, _attributes: object) => {}),
-    analyticsEnabled: async () => true,
     ...DESKTOP_LOCALE,
     saveApiKey: vi.fn<(value: string) => Promise<WelcomeSaveResult>>().mockResolvedValue({ ok: true }),
     skip: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
@@ -147,13 +144,4 @@ describe('desktop welcome presentation', () => {
     expect(html).toContain("default-src 'none'")
     expect(html).toContain("form-action 'none'")
   })
-})
-
-it('reports each return to the welcome entry once', () => {
-  const view = mount()
-  expect(view.api.analytics).not.toHaveBeenCalled()
-  fireEvent.click(view.button('#api-key'))
-  fireEvent.click(view.button('#back-to-login'))
-  expect(view.api.analytics.mock.calls.map(([action]) => action)).toEqual(['auth_page_click', 'auth_page_view'])
-  expect(view.api.analytics.mock.calls[0]).toEqual(['auth_page_click', { button_name: 'api-key' }])
 })

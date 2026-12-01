@@ -122,14 +122,12 @@ vi.mock('../src/host-process.ts', () => ({
 }))
 vi.mock('../src/welcome-backend.ts', () => ({
   connectDesktopWelcome: () => ({
-    analyticsEnabled: async () => false,
     read: async () => {
       await state.beforeRead()
       return { hasApiKey: state.hasApiKey, writable: true,
         themePreference: state.themePreference }
     },
     save: async () => ({ ok: true }),
-    watchAnalyticsPolicy: () => () => {},
   }),
 }))
 vi.mock('node:fs/promises', async importOriginal => ({

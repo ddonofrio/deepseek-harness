@@ -1,8 +1,6 @@
-import type { ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 /** Native welcome operations using the shared Web authentication and RPC APIs. */
 
 import { randomUUID } from 'node:crypto'
-import { watchAnalyticsPolicy } from './analytics-policy.ts'
 
 /** Metadata needed before the native entry or workspace becomes visible. */
 export interface WelcomeState {
@@ -14,15 +12,6 @@ export interface WelcomeState {
 
 /** Narrow operations available to the native welcome flow. */
 export interface DesktopWelcomeBackend {
-  /** @returns the current Host policy; every read observes live configuration. */
-  analyticsEnabled(): Promise<boolean>
-  /**
-   * @param onEnabledChanged - live collection-policy recipient; a disconnected stream publishes false.
-   * @returns stream disposer.
-   */
-  watchAnalyticsPolicy(onEnabledChanged: (enabled: boolean) => void): () => void
-  /** @param event - desktop-owned fields. @returns after local Host intake. */
-  report(event: ProductEvent): Promise<void>
   /** @returns Configured-key presence and the shared theme preference, without credential values. */
   read(): Promise<WelcomeState>
   /**
@@ -120,13 +109,6 @@ export function connectDesktopWelcome(
   }
   return {
     read,
-    watchAnalyticsPolicy: onEnabledChanged => watchAnalyticsPolicy(origin, cookie, onEnabledChanged),
-    async analyticsEnabled() {
-      const enabled = await invoke({ namespace: 'productAnalytics', method: 'enabled', args: {} }, AbortSignal.timeout(1000))
-      if (typeof enabled !== 'boolean') throw new Error('desktop analytics: invalid collection policy')
-      return enabled
-    },
-    async report(event) { await invoke({ namespace: 'productAnalytics', method: 'report', args: { event } }, AbortSignal.timeout(1000)) },
     async save(apiKey) {
       if (!/^[\x21-\x7e]+$/.test(apiKey)) return { ok: false }
       try {

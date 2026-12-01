@@ -7,9 +7,6 @@ permissions:
 
 env:
   PRIMARY_NODE_VERSION: '^24.22.3'
-  # CI runs must never report to the production telemetry endpoint baked
-  # into apps/cli/cordis.yml (AppCLIEntry disables the row when set).
-  DSH_TELEMETRY_DISABLED: '1'
 
 # Cancel a superseded pull-request run on a new push so a fresh head does not
 # queue a second full run behind a stale one (paid enterprise runners
@@ -54,7 +51,6 @@ jobs:
       - name: Load publisher without Desktop or root development dependencies
         working-directory: publisher-isolated/apps/desktop-publisher
         run: node --import tsx tests/isolated-install.mjs
-
 
   # Enterprise jobs isolate coverage, static analysis, and the build-backed
   # tail. Coverage runs two file shards on separate runners and merges them on

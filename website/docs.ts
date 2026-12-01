@@ -266,7 +266,6 @@ const subsystemGroups = [
     ['session-projection.md', 'Session projections'],
     ['persistence.md', 'Session persistence'],
     ['spill.md', 'Spill storage'],
-    ['session-telemetry.md', 'SessionTelemetryBackend'],
   ]],
   ['Model and context', [
     ['llm-streaming.md', 'LLM streaming'],

@@ -225,7 +225,7 @@ type FeedbackCategory =
 /**
  * One recorded human remark about a Session. Both members are optional: a
  * submission with neither still records that the human asked for the
- * Session to be reviewed, which is what authorizes log delivery.
+ * Session to be reviewed.
  */
 interface FeedbackRecord {
   /** Free-text remark with surrounding whitespace removed; never empty when present. */
@@ -288,7 +288,7 @@ Successful message-feedback mutations await canonical persistence: live operatio
 
 Plugin disposal closes operation admission and drains accepted per-Session queue work.
 
-By default, [`session-log-deepseek`](../../packages/session/session-log-deepseek/README.md) carries feedback as part of the ordinary `dsh_session_log` suffix on subsequent eligible DeepSeek requests; a composition disables it with `enabled: false`. Recording feedback does not trigger an LLM request or a separate `dsh_feedback` upload. For non-DeepSeek routes, the [OTel backend](../../packages/session/session-telemetry-otel/README.md) can release the canonical prefix through recorded feedback. The command acknowledgement confirms recording and identifies the Session and anonymous user; it reports neither telemetry policy nor delivery.
+Feedback stays in the local Session log; no component uploads it, and recording feedback does not trigger an LLM request. The command acknowledgement identifies the Session.
 
 ## Web surface
 
@@ -303,7 +303,7 @@ Either unrecorded rating opens the Session's feedback dialog, the `feedback-dial
 ## Boundaries and limitations
 
 - The operation queue is process-local; cold writer exclusion relies on the selected persistence provider.
-- Deletion removes the current item, not earlier note text from the append-only log or an already delivered suffix.
+- Deletion removes the current item, not earlier note text from the append-only log.
 - A request in the narrow interval after live detach but before the persistence catalog materializes the header can receive `session-not-found`; callers retry after retirement materialization.
 - Cold requests read the complete log; the service has no item-count or aggregate-byte cap. `maxNoteBytes` bounds only each note.
 - The Host contract records no authenticated actor or audit identity and therefore assumes a trusted caller boundary.
@@ -314,7 +314,7 @@ Either unrecorded rating opens the Session's feedback dialog, the `feedback-dial
 
 ## Feedback in exported Session logs
 
-This section is for consumers that select rated Sessions from exported logs. The [OTel backend](../../packages/session/session-telemetry-otel/README.md#use-this-package) owns the record fields and the feedback that releases a log prefix; the [session-telemetry subsystem](session-telemetry.md) owns deduplication, and [the redact waterfall](session-telemetry.md#session-telemetryrecord--waterfall) owns how exported `data` can differ from the canonical log. The feedback-specific `data` fields are:
+This section is for consumers that select rated Sessions from exported logs. The feedback-specific `data` fields are:
 
 | Event | Target | `data` | Meaning |
 |---|---|---|---|

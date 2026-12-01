@@ -370,7 +370,7 @@ describe('docsPages routes', () => {
   it('projects every published subsystem page from its source', () => {
     const pages = docsPages.filter(page => page.route.startsWith('reference/subsystems/'))
 
-    expect(pages).toHaveLength(47)
+    expect(pages).toHaveLength(46)
     expect(pages.every(page => page.source.startsWith('docs/subsystems/'))).toBe(true)
   })
 

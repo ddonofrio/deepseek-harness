@@ -22,7 +22,7 @@ export type FeedbackCategory =
 /**
  * One recorded human remark about a Session. Both members are optional: a
  * submission with neither still records that the human asked for the
- * Session to be reviewed, which is what authorizes log delivery.
+ * Session to be reviewed.
  */
 export interface FeedbackRecord {
   /** Free-text remark with surrounding whitespace removed; never empty when present. */
