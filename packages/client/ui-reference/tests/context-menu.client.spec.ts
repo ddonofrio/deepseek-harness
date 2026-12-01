@@ -22,7 +22,7 @@ async function bench() {
   locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
   runtime.ctx.effect(() => locale.register('reference', {
     en,
-    'en-XA': { 'menu.addToChat': '[Add to chat]', 'menu.addToChatFailed': '[Couldn’t add file.]' },
+    'en-XA': { ...en, 'menu.addToChat': '[Add to chat]', 'menu.addToChatFailed': '[Couldn’t add file.]' },
   }))
   await runtime.declare({ 'contextMenu.icon': { kind: 'keyed', scope: 'root', inline: true } })
   await runtime.sessions.add({ id, summary: { cwd: '/workspace' } })

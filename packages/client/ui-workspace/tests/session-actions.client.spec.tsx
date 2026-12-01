@@ -443,7 +443,7 @@ describe('RowActionToast', () => {
   /** The notice surface over a test-owned notice source; dismissal clears the notice the way apply does. */
   async function toastSurface(
     viewState: { archivedFilter?: 'default' | 'show' | 'only' } = { archivedFilter: 'default' },
-    translate = t,
+    _translate = t,
   ) {
     const toast = createSnapshotStore<RowToastState | null>(null)
     const instance = createWorkspaceViewStore().create()

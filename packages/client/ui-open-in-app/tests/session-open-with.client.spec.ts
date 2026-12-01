@@ -16,7 +16,7 @@ function bench(apps: readonly string[] | null = ['finder', 'cursor'], cwd: strin
   const locale = new LocaleRuntime(ctx)
   ctx.provide('locale', locale)
   locale.addLanguage({ id: 'en-XA', label: '[!! English !!]', fallback: 'en' })
-  locale.register(NS, { en, 'en-XA': { 'menu.openIn': '[Open in]', 'app.finder': '[Finder]' } })
+  locale.register(NS, { en, 'en-XA': { ...en, 'menu.openIn': '[Open in]', 'app.finder': '[Finder]' } })
   const failed = vi.fn(), report = vi.fn()
   const registry = new MenuRegistry(failed)
   onTestFinished(() => { registry.dispose() })

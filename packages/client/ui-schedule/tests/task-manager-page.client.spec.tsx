@@ -56,7 +56,7 @@ function installStyles(selectors: Record<string, string | undefined>): void {
 }
 
 type Entry = ScheduleCatalogEntry
-type Dictionary = typeof en
+type Dictionary = Record<keyof typeof en, string>
 
 const alpha = 'session-alpha' as SessionId
 const beta = 'session-beta' as SessionId
@@ -577,7 +577,7 @@ describe('Task manager catalog', () => {
 
   it('uses exact frequency units in the list and matching editable controls in the detail', () => {
     const hourly = { ...every, rrule: 'DTSTART;TZID=UTC:20261001T093000\nRRULE:FREQ=HOURLY;INTERVAL=1' }
-    const h = mount({ records: [hourly] })
+    mount({ records: [hourly] })
     expect(screen.getByText('Every 1 hour')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Check metrics' }))
     expect(within(screen.getByRole('complementary')).getByRole('button', { name: `${en['rule.repeat']} ${en['rule.everyHours']}` })).toBeDefined()

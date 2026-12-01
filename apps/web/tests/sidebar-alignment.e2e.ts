@@ -301,7 +301,7 @@ describe('web e2e: sidebar search alignment and row action targets', () => {
       else await input.press('Escape')
     }
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
-    await expect.poll(() => page.getByRole('button', { name: 'Settings', exact: true }).evaluate(element => /rail/u.test(element.className))).toBe(true)
+    await expect.poll(() => page.getByRole('button', { name: 'Settings', exact: true }).evaluate(element => /rail/u.test(element.getAttribute('class') ?? ''))).toBe(true)
     const add = page.getByRole('button', { name: 'Add workspace', exact: true })
     const samples = await add.evaluate(async (button, entry) => {
       const header = button.closest<HTMLElement>('[class*="sectionHeader"]')

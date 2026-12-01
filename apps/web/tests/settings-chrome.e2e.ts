@@ -920,7 +920,7 @@ describe('web e2e: Host-backed collapse timing preference', () => {
       title: 'When to Collapse Work Details', completion: 'On completion', nextInput: 'On next message',
       description: 'Choose when to automatically collapse work details',
     },
-  ] as const)('persists $locale collapse timing on $theme across Clients', async (copy) => {
+  ] as { locale: 'en'; browserLocale: string; theme: 'light' | 'dark'; settings: string; close: string; details: string; compact: string; detailed: string; title: string; completion: string; nextInput: string; description: string }[])('persists $locale collapse timing on $theme across Clients', async (copy) => {
     const contextOptions = {
       viewport: { width: 1680, height: 1000 }, locale: copy.browserLocale,
       colorScheme: copy.theme, timezoneId: 'Asia/Shanghai',
