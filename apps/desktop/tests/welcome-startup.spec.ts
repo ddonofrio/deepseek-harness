@@ -212,6 +212,8 @@ it.each([false, true])('starts welcome onboarding without carrying update focus 
   state.loadWorkspace.mockClear()
   expect(state.welcomeLocale).toMatchObject({ id: 'en' })
   expect(state.dialogLocale!().id).toBe('en')
+  // Let the welcome window finish opening before the renderer could skip it.
+  await vi.advanceTimersByTimeAsync(0)
   await state.operations!.skip()
   expect(state.loadWorkspace).not.toHaveBeenCalled()
   expect(state.showWorkspace).toHaveBeenCalledOnce()
