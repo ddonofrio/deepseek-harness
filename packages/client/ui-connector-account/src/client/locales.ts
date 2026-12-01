@@ -15,3 +15,9 @@ export const en = {
 
 /** Every key the shared account surfaces translate. */
 export type ConnectorAccountKey = keyof typeof en
+
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface LocaleNamespaceMap {
+    connectorAccount: ConnectorAccountKey
+  }
+}

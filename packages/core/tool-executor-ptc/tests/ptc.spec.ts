@@ -38,7 +38,7 @@ declare module '@deepseek-ai/dsh-llm' {
 const testToolSignal = new AbortController().signal
 
 /**
- * PTC mode unit tier (per the Agent Note's plan): provider contribution per mode,
+ * PTC mode unit tier (per the design decision's plan): provider contribution per mode,
  * misconfiguration rejections, the run_code dispatch bridge (serialization,
  * abort, JSON normalization, error mapping, events, quiescence), and HMR
  * safety — all against an in-repo fake runtime, exactly the

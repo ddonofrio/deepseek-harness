@@ -105,7 +105,7 @@ interface PwshForegroundResult {
   sandbox?: { mode: string; denied: boolean; enforcement?: string; runnerFailed?: boolean }
 }
 
-/* jscpd:ignore-start -- minimal mirror of dsh-tool-bash's validation and execute plumbing (Agent Note). */
+/* jscpd:ignore-start -- minimal mirror of dsh-tool-bash's validation and execute plumbing (design decision). */
 /** Which optional argument groups the registered schema advertises in this composition. */
 interface AdvertisedArgs {
   /** `sandbox_permissions` and `justification`; advertised only with a sandboxing executor. */
@@ -166,7 +166,7 @@ function pwshDescription(windowsSandbox: boolean): string {
   // (escalation fields advertised). Every shipped composition pairing tool-pwsh
   // with a confining executor is win32-only, so the gate is equivalent. A POSIX
   // pwsh-sandbox composition must gate both sentences on the platform instead
-  // (tracked in the pwsh-tool-and-executor Agent Note).
+  // (tracked in the pwsh-tool-and-executor design decision).
   return base + ' Under the Windows sandbox, read-only pwsh runs in PowerShell ConstrainedLanguage mode, while '
     + 'workspace-write stays in FullLanguage unless host policy says otherwise. In read-only, prefer cmdlets and core types (`[string]`, `[datetime]`, `[regex]`, `[guid]`); '
     + '.NET static calls (`[System.IO.*]::`, `[math]::`), `Add-Type`, COM objects, and reflection fail '
@@ -203,7 +203,7 @@ function canonicalPwshResult(result: ShellRunResult, cwd: string): PwshForegroun
     timedOut: result.timedOut,
     aborted: result.aborted,
     timeoutMs: result.timeoutMs,
-    /* jscpd:ignore-start -- the canonical projection and background-handle shape mirror dsh-tool-bash's by design (Agent Note). */
+    /* jscpd:ignore-start -- the canonical projection and background-handle shape mirror dsh-tool-bash's by design (design decision). */
     stdout: output(result.stdout),
     stderr: output(result.stderr),
     ...result.sandbox !== undefined ? {
@@ -252,7 +252,7 @@ const BACKGROUND_OUTPUT_PROPERTIES = {
 } as const
 /* jscpd:ignore-end */
 
-/* jscpd:ignore-start -- deliberate mirror of dsh-tool-bash's apply() preamble (pwsh-tool-and-executor Agent Note). */
+/* jscpd:ignore-start -- deliberate mirror of dsh-tool-bash's apply() preamble (pwsh-tool-and-executor design decision). */
 export function apply(ctx: Context, config: Config = {}): void {
   const backgroundEnabled = config.enableRunInBackground ?? true
   // Keeping a timed-out command needs the whole background surface: the job
@@ -269,7 +269,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   const resolveSandboxPolicy = (exec: ToolExecution): SandboxExecutionPolicy | undefined =>
     sandboxPolicy?.resolve(exec.agent === undefined ? {} : { session: exec.agent.session })
 
-  /* jscpd:ignore-start -- deliberate mirror of dsh-tool-bash's escalation resolver (pwsh-tool-and-executor Agent Note). */
+  /* jscpd:ignore-start -- deliberate mirror of dsh-tool-bash's escalation resolver (pwsh-tool-and-executor design decision). */
   /**
    * Resolve a sandbox-escalation request through `ctx.approval` BEFORE
    * anything executes, delegating the shared fail-closed sequence (strict
@@ -316,7 +316,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   const pwshTool = (jobs: JobRegistry | undefined): ToolDefinition => {
     const background = jobs !== undefined
     const promote = background && promoteOnTimeout
-    /* jscpd:ignore-start -- the job start and wait mirror dsh-tool-bash's by design (pwsh-tool-and-executor Agent Note). */
+    /* jscpd:ignore-start -- the job start and wait mirror dsh-tool-bash's by design (pwsh-tool-and-executor design decision). */
     /** Register the command as a job; the process spawns inside the starter, after admission. */
     const startJob = (registry: JobRegistry, args: PwshToolArgs, exec: ToolExecution, spec: ShellExecSpec): StartedJob => {
       let proc: ShellExecution | undefined
@@ -429,7 +429,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     return defineTool({
       name: 'pwsh',
       description: pwshDescription(escalationModes.length > 0),
-      /* jscpd:ignore-start -- deliberate mirror of dsh-tool-bash's parameter surface (pwsh-tool-and-executor Agent Note). */
+      /* jscpd:ignore-start -- deliberate mirror of dsh-tool-bash's parameter surface (pwsh-tool-and-executor design decision). */
       parameters: {
         description: {
           type: 'string',
@@ -466,7 +466,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       output: {
         // The foreground result wire shape mirrors dsh-tool-bash's by contract —
         // consumers of one must accept the other (see the pwsh-tool-and-executor
-        // Agent Note).
+        // design decision).
         /* jscpd:ignore-start -- deliberate result-schema symmetry with dsh-tool-bash. */
         schema: {
           oneOf: [
@@ -543,7 +543,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         }],
         presentationMeta: (_args, value) => ({ cwd: value.cwd }),
       },
-      /* jscpd:ignore-start -- the execute path mirrors dsh-tool-bash's by design (see the pwsh-tool-and-executor Agent Note). */
+      /* jscpd:ignore-start -- the execute path mirrors dsh-tool-bash's by design (see the pwsh-tool-and-executor design decision). */
       async execute(args: PwshToolArgs, exec) {
         validatePwshArgs(args, { escalation: escalationModes.length > 0, background: backgroundEnabled })
         // Description is display metadata; workdir defaults to the caller's session.
@@ -598,7 +598,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         return canonicalPwshResult(result, spec.workdir)
       },
       /* jscpd:ignore-end */
-      /* jscpd:ignore-start -- the background call card mirrors presentBashCall's by design (Agent Note). */
+      /* jscpd:ignore-start -- the background call card mirrors presentBashCall's by design (design decision). */
       presentCall: (args: PwshToolArgs): TerminalCallView | GenericCallView => {
         // Background acknowledgements carry no terminal exit status; the generic
         // card mirrors the bash tool's background presentation.
@@ -619,7 +619,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         }
       },
       /* jscpd:ignore-end */
-      /* jscpd:ignore-start -- the completed-result presentation mirrors presentBashResult's by design (Agent Note). */
+      /* jscpd:ignore-start -- the completed-result presentation mirrors presentBashResult's by design (design decision). */
       presentResult: (args: unknown, result: ToolResult): ToolResultView | undefined => {
         const block = result.content.length === 1 ? result.content[0] : undefined
         if (block === undefined || block.type !== 'text') return undefined

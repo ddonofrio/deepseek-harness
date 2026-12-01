@@ -123,7 +123,7 @@ Read these pages when the package-level contract is not enough. They move from t
 - [Credentials package map](../README.md) — the credential-reference, local-store, and authorization packages.
 - [Credential-reference seam](../credentials/README.md) — the record store every flow commits through.
 - [Capability seams](../../../docs/capability-seams.md) — the Service Definition / Service Provider / Consumer split this seam follows.
-- [Credential records and authorization flows](../../../.agents/notes/implemented/architecture/2026-08-13-credential-records-and-authorization-flows.md) — the rationale and decisions behind the record half and this seam.
+- [Credential records and authorization flows](../../../docs/decisions/architecture/2026-08-13-credential-records-and-authorization-flows.md) — the rationale and decisions behind the record half and this seam.
 
 -----
 
@@ -153,7 +153,7 @@ These limits define when this package is a poor fit or needs special care. They 
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-This Dev Note is working context for maintainers: open questions and undecided directions. It is explicitly non-authoritative — shipped behavior, limits, and accepted rationale live in the sections above, the package code, and the linked Agent Note.
+This Dev Note is working context for maintainers: open questions and undecided directions. It is explicitly non-authoritative — shipped behavior, limits, and accepted rationale live in the sections above, the package code, and the linked design decision.
 
 The limitations above name the open directions — resumable attempts, server-side revocation, orphaned-record discovery — each needing its own design and store before landing.
 

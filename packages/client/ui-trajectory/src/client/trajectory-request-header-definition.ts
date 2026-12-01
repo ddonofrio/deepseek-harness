@@ -15,7 +15,7 @@ export interface TrajectorySystemMessageState extends SystemPromptState {
 }
 
 /* jscpd:ignore-start -- Target-owned Definitions intentionally keep their event
- * state machines independent; see ../../../../../.agents/notes/implemented/
+ * state machines independent; see ../../../../../docs/decisions/
  * architecture/2026-08-09-client-conversation-node-assembly.md. */
 /**
  * Definition retaining each `system/message` surface node for the Trajectory

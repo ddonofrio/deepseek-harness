@@ -124,7 +124,7 @@ function throwUnknown(value: unknown): never {
   throw value
 }
 
-describe('the session-persistence Agent Note: AgentLoop factory create/resume', () => {
+describe('the session-persistence design decision: AgentLoop factory create/resume', () => {
   it('normalizes a non-Error resume publication failure for rollback and releases the write handle', async () => {
     const sessionId = brandString<SessionId>('unknown-resume-failure-s')
     const root = await persistSession(sessionId)

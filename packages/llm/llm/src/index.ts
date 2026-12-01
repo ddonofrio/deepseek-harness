@@ -70,7 +70,7 @@ declare module '@deepseek-ai/cordis' {
      * @param options - the full request. A LOOP-built request carries the
      *   process-local {@link markAgentLoopRequest} identity and arrives deep-frozen
      *   (mutation throws): its content is a pure function of the session log (the
-     *   reconstructability Agent Note), so listeners read it, never rewrite it.
+     *   reconstructability design decision), so listeners read it, never rewrite it.
      *   Hand-built calls do not carry that marker; callers own their request
      *   inputs and must keep them unchanged until the stream settles.
      * @mode waterfall

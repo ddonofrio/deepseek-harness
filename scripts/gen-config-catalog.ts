@@ -955,7 +955,7 @@ const TEXT: {
   ],
   seam: [
     '## Seam packages (not directly loadable)',
-    'Abstract service classes — a deployment loads a concrete implementation package instead ([capability seams](../.agents/notes/implemented/architecture/2026-06-13-capability-seams.md)).',
+    'Abstract service classes — a deployment loads a concrete implementation package instead ([capability seams](../docs/decisions/architecture/2026-06-13-capability-seams.md)).',
   ],
   library: [
     '## Library packages (no plugin entry)',

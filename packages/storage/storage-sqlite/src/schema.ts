@@ -31,7 +31,7 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 /* jscpd:ignore-start -- deliberately mirrors the session-query-sqlite open
    sequence. Each package owns a distinct database identity and schema, so a
    shared helper would couple otherwise independent storage providers (see the
-   domain KV storage Agent Note's reuse audit). */
+   domain KV storage design decision's reuse audit). */
 /**
  * Exclusively create a missing database file with owner-only permissions.
  * Existing files retain their modes, and errors other than `EEXIST` propagate.

@@ -1,6 +1,6 @@
 /**
  * Plugin market index format 1: JSON validation, relative icon resolution, and install arguments.
- * The format is defined by the plugin market index format Agent Note; readers and generators share this validator.
+ * The format is defined by the plugin market index format design decision; readers and generators share this validator.
  * @module @deepseek-ai/dsh-plugin-market-index
  */
 

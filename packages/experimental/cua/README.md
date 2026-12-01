@@ -136,8 +136,7 @@ The detail page reads the effective default (`selectedDefault ?? default`) from 
 
 - [macOS provider](../cua-macos/README.md)
 - [Object interfaces](src/types.ts)
-- [Scoped surfaces and keyboard input](../../../.agents/notes/implemented/architecture/2026-11-05-cua-scoped-surfaces-and-input.md)
-- [Consent storage migration](../../../docs/upgrade-guide/v0.2.1-rc.2/cua-consent-storage/guide.md)
+- [Scoped surfaces and keyboard input](../../../docs/decisions/architecture/2026-11-05-cua-scoped-surfaces-and-input.md)
 
 -----
 
@@ -166,7 +165,7 @@ Results append to history. Retaining objects does not rewrite previous messages;
 - Native behavior and desktop validation are platform-owned; consult each provider for supported applications, input restrictions and measured coverage.
 - `agentPreset` selects one preset ID and does not inspect executors. A custom PTC preset with a different ID receives `tools.cua_run_code` inside its outer `run_code`. The nested program uses the separate CUA environment and `standaloneRunCode` limits; the outer program’s deadline and cancellation still apply. Set `agentPreset` to the custom ID to expose raw `tools.cua` there. Only the matching ID receives the raw form. A Host that mounts the PTC tool executor without presets receives the same nested form; set `agentPreset: false` there.
 - `cua_run_code` state is in memory only and is separate from PTC state. Process loss, Agent disposal, or provider unload discards it; application consent remains independently stored.
-- Persistent variables do not reserve an application across a sequence of operations. Other Agents and the user can change its state. Pointer movement and observations do not restore the previous pointer position; [continuous interaction](../../../.agents/notes/implemented/architecture/2026-10-13-cua-continuous-hover.md) uses no cross-call ownership.
+- Persistent variables do not reserve an application across a sequence of operations. Other Agents and the user can change its state. Pointer movement and observations do not restore the previous pointer position; [continuous interaction](../../../docs/decisions/architecture/2026-10-13-cua-continuous-hover.md) uses no cross-call ownership.
 - Element IDs are opaque strings from the application's current accessibility snapshot. A later read on any window of the same application replaces the current snapshot, so callers must use IDs from the latest tree; an old string may be reused for a different control. Screenshots or pointer input require an explicitly selected window.
 
 -----

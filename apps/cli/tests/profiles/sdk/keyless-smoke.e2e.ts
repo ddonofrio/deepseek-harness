@@ -272,10 +272,18 @@ describe('Python SDK dsh profile keyless smoke', () => {
       await writeFile(editorPatch, yaml!)
     }
     if (optOut) {
-      const guide = await readFile(join(repoRoot, 'docs/upgrade-guide/v0.2.1-alpha.2/sdk-minimal-image-compaction/guide.md'), 'utf8')
-      const yaml = guide.match(/```yaml\n([\s\S]*?)```/)?.[1]
-      expect(yaml).toBeDefined()
-      await writeFile(editorPatch, yaml!)
+      await writeFile(editorPatch, [
+        '- id: tool-fs',
+        '  config:',
+        '    read: false',
+        '    readImage: false',
+        '    write: false',
+        '    edit: false',
+        '- id: compaction-basic',
+        '  config:',
+        '    auto: false',
+        '',
+      ].join('\n'))
     }
     if (offloadEnabled) await writeFile(editorPatch, [
       '- id: llm-deepseek',

@@ -150,7 +150,7 @@ Stages appear in a fixed order. The criteria below cover assist through auto; ju
 - pair: a human sets quantified targets or required scenarios, such as a trigger condition or a before-and-after contrast that must be covered, or, for documentation-only changes, content requirements; the Agent designs the concrete cases.
 - assist: a human defines the test matrix, its dimensions or rows, and runs or tries the result to check it; the Agent may fill in the values and cases.
 
-**implementation**: human intervention in the changed content, including production code, documentation (READMEs, JSDoc, Agent Notes, comments), CI, and release scripts.
+**implementation**: human intervention in the changed content, including production code, documentation (READMEs, JSDoc, design decisions, comments), CI, and release scripts.
 
 - auto: the Agent writes every change, and the records show no human diff review.
 - copilot: a human reviews the diff, including staging it piece by piece, and accepts it or makes a few comments that do not require redoing work.
@@ -238,7 +238,7 @@ Filled in from the session and review records of #6013:
 | breakdown | pair | 40% | The author identified two process-specific values that do not belong in the system prompt and pointed to the custom model route; the Agent traced the root cause. |
 | design | assist | 20% | The author supplied the design structure: runtime context, frozen legacy sections for old sessions, and a separate package; the Agent filled in the projection matching. |
 | testing | pair | 40% | The author required two scenarios: restoring an old session after upgrade, and changing ports after upgrade; the Agent wrote the cases and snapshots. |
-| implementation | pair | 35% | The Agent wrote the code and the Agent Note; the author required one revert and specified 3 approaches, such as getOrigin() instead of an origin property. |
+| implementation | pair | 35% | The Agent wrote the code and the design decision; the author required one revert and specified 3 approaches, such as getOrigin() instead of an origin property. |
 | review | pair | 40% | The author decided each bot comment, such as no upgrade guide and keeping a devDependency; the Agent fixed and replied. |
 ```
 

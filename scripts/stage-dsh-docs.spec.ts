@@ -91,7 +91,10 @@ describe('documentation staging', () => {
     const destination = join(temporaryRoot(), 'cli', 'docs')
     await stageDshDocs(join(import.meta.dirname, '..', 'docs'), destination)
     const index = readFileSync(join(destination, 'upgrade-guide/README.md'), 'utf8')
-    for (const file of readdirSync(join(import.meta.dirname, '..', 'docs/upgrade-guide'), { recursive: true, encoding: 'utf8' })) {
+    expect(index).toMatch(/^# Upgrade guides\n/)
+    const guides = join(import.meta.dirname, '..', 'docs/upgrade-guide')
+    if (!existsSync(guides)) return
+    for (const file of readdirSync(guides, { recursive: true, encoding: 'utf8' })) {
       if (file.endsWith('guide.md')) expect(index).toContain(`](${file.split('\\').join('/')})`)
     }
   })

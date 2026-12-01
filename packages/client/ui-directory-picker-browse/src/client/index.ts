@@ -9,6 +9,8 @@
  * package owns its own strings.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-ui-slots'
 // Type-only: pulls the SlotMap merge declaring the directory-flow holes.
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 // Type-only: pulls the SlotRegistry service merge (ctx.slots).
@@ -18,6 +20,18 @@ import { BrowseDirectoryFlow } from './flow.ts'
 
 /** Locale namespace owning the browser dialog's copy. */
 const LOCALE_NS = 'directory-browser'
+
+/** Keys of the browser dialog's copy. */
+type DirectoryBrowserKey =
+  | 'browser.title' | 'browser.home' | 'browser.newFolder' | 'browser.folderName' | 'browser.createIn'
+  | 'browser.untitledFolder' | 'browser.create' | 'browser.cancel' | 'browser.open' | 'browser.editPath'
+  | 'browser.loading' | 'browser.truncated' | 'browser.showHidden'
+
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface LocaleNamespaceMap {
+    'directory-browser': DirectoryBrowserKey
+  }
+}
 
 /** Required services (cordis fiber inject): the slot registry, workspace UI service, and locale. */
 export const inject = ['slots', 'uiWorkspace', 'locale']

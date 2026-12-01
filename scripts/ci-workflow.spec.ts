@@ -1949,27 +1949,6 @@ describe('Documentation site publication', () => {
   })
 })
 
-describe('Git hooks', () => {
-  it('runs the archive verifier for staged frozen Agent Notes', () => {
-    const lefthook = loadWorkflow('lefthook.yml')
-
-    for (const hookName of ['pre-commit', 'pre-merge-commit']) {
-      const hook = lefthook[hookName]
-      if (!isRecord(hook) || !Array.isArray(hook.jobs)) {
-        throw new TypeError(`lefthook must define ${hookName} jobs`)
-      }
-      const archive: unknown = hook.jobs.find(
-        (job: unknown) => isRecord(job) && job.name === 'archived agent notes',
-      )
-
-      expect(archive).toMatchObject({
-        glob: '.agents/notes/archived/**',
-        run: 'node_modules/.bin/tsx scripts/verify-archived-agent-notes.ts',
-      })
-    }
-  })
-})
-
 function loadWorkflow(path: string): Record<string, unknown> {
   const workflow: unknown = yaml.load(readFileSync(resolve(root, path), 'utf8'))
   if (!isRecord(workflow)) throw new TypeError(`${path} must define a workflow`)

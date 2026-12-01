@@ -5,7 +5,7 @@
  *
  * The release command is the release boundary: it runs without credentials, produces
  * every tarball from one commit, and hands the publish step exactly those bytes
- * ([rationale](../../.agents/notes/implemented/process/2026-08-10-npm-release-sequences.md)).
+ * ([rationale](../../docs/decisions/process/2026-08-10-npm-release-sequences.md)).
  */
 
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'

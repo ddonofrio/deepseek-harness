@@ -1,5 +1,5 @@
 /**
- * Property-based tests for the BlockAssembler (the property-testing Agent Note).
+ * Property-based tests for the BlockAssembler (the property-testing design decision).
  *
  * The assembler is protocol-shaped: arbitrary interleavings of block-start,
  * deltas, block-end, usage, and finish — valid and malformed (duplicate

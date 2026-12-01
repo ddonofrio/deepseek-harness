@@ -21,7 +21,7 @@ export interface ProcessJobHooks extends JobHooks {
   failure(): { error: unknown } | undefined
 }
 
-/* jscpd:ignore-start -- deliberate twin of dsh-tool-bash/background.ts (Agent Note). */
+/* jscpd:ignore-start -- deliberate twin of dsh-tool-bash/background.ts (design decision). */
 
 /**
  * Sandbox facts worth the terminal detail: a runner that never ran the

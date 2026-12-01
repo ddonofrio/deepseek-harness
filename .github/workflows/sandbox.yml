@@ -1,7 +1,7 @@
 # Sandbox CI: the keyless real-kernel confinement proofs, plus the darwin
 # unit-parity job (unit-darwin) that needs the matrix's macOS image. This
 # master-only reference stays outside the pull-request verdict; rationale lives in
-# .agents/notes/implemented/process/2026-07-21-serial-cross-platform-ci-reference.md.
+# docs/decisions/process/2026-07-21-serial-cross-platform-ci-reference.md.
 # A separate workflow from ci.yml because the axis is different — the e2e jobs
 # fan out over OS×runner (kernel capabilities), not node versions. The Landlock
 # launcher is built from native/system on each Landlock leg and installed
@@ -25,7 +25,7 @@ env:
   DSH_TELEMETRY_DISABLED: '1'
 
 jobs:
-  # Keyless real-kernel sandbox proofs (sandbox Agent Note § Testing): each ladder
+  # Keyless real-kernel sandbox proofs (sandbox design decision § Testing): each ladder
   # rung is only provable on a host where it enforces, so this job fans out
   # an OS×runner matrix — bwrap and Landlock on Linux (separate legs: the
   # Landlock files force the bwrap rung off, so each leg proves exactly one
@@ -50,7 +50,7 @@ jobs:
           # not enforce Landlock (the run-guard would turn the leg red) and
           # its macOS image is unverified, so those legs stay on GitHub's
           # images under every failover value — see
-          # .agents/notes/implemented/process/2026-09-09-blacksmith-failover-leg.md.
+          # docs/decisions/process/2026-09-09-blacksmith-failover-leg.md.
           - os: ubuntu-latest
             runner: bwrap
           - os: ubuntu-24.04

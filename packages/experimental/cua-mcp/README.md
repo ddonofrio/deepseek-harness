@@ -140,7 +140,7 @@ The [patch](cordis.patch.yml) composes the whole profile over the empty root: se
 - [Windows provider](../cua-windows/README.md) — helper setup, interaction rules, and platform limits.
 - [Computer use](../../../docs/subsystems/computer-use.md) and [MCP](../../../docs/subsystems/mcp.md) — subsystem references.
 - [Profile composition](../../boot/app-boot/README.md) — bundle layers and patch lifetimes.
-- [Decision record](../../../.agents/notes/implemented/architecture/2026-11-09-computer-use-mcp-server.md) — why the server runs inside a profile and owns one Agent per connection.
+- [Decision record](../../../docs/decisions/architecture/2026-11-09-computer-use-mcp-server.md) — why the server runs inside a profile and owns one Agent per connection.
 
 -----
 

@@ -126,7 +126,6 @@ The service holds only the connections model route plugins registered; each disp
 
 - [Account package map](../README.md) — this service.
 - [Credential-reference seam](../../credentials/credentials/README.md) — how a key reference is read and checked.
-- [DeepSeek request authentication](../../../.agents/notes/implemented/architecture/2026-11-10-deepseek-request-authentication.md) — the decision and its rejected alternatives.
 
 -----
 
@@ -154,7 +153,7 @@ These limits define when this package is a poor fit or needs special care. They 
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-This Dev Note is working context for maintainers: open questions and undecided directions. It is explicitly non-authoritative — shipped behavior, limits, and accepted rationale live in the sections above, the package code, and the linked Agent Note.
+This Dev Note is working context for maintainers: open questions and undecided directions. It is explicitly non-authoritative — shipped behavior, limits, and accepted rationale live in the sections above, the package code, and the linked design decision.
 
 None.
 

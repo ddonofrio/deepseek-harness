@@ -73,7 +73,7 @@ export const SERVED_EVENTS: ReadonlySet<string> = new Set([
 ])
 
 /** Where the deferred argument-rewrite mechanism is specified. */
-const REWRITE_NOTE = '.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.md'
+const REWRITE_NOTE = 'docs/decisions/proposed/feature/2026-06-30-pre-tool-input-rewrite.md'
 
 function assertPositive(field: string, value: number): void {
   if (!Number.isFinite(value) || value <= 0) throw new Error(`claude-code-mods: ${field} must be a positive number of milliseconds`)

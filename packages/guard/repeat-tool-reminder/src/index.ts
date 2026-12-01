@@ -2,7 +2,7 @@
  * Advisory per-agent detector for model-direct repeat calls. It enriches post-execute decisions
  * with logged model context without vetoing or rewriting calls. Configuration
  * and chain semantics live in the package README; rationale lives in the
- * repeat-tool-reminder Agent Note.
+ * repeat-tool-reminder design decision.
  * @module @deepseek-ai/dsh-repeat-tool-reminder
  */
 

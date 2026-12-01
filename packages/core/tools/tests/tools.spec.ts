@@ -2824,7 +2824,7 @@ describe('ToolRuntime.get', () => {
   })
 })
 
-describe('validateArgs (the runtime-validation Agent Note, part 1)', () => {
+describe('validateArgs (the runtime-validation design decision, part 1)', () => {
   it('returns [] for valid args and is total over malformed input', () => {
     const spec = {
       path: { type: 'string', required: true },
@@ -2926,7 +2926,7 @@ describe('validateArgs (the runtime-validation Agent Note, part 1)', () => {
   })
 })
 
-describe('defineTool validation (the runtime-validation Agent Note, part 1)', () => {
+describe('defineTool validation (the runtime-validation design decision, part 1)', () => {
   it('returns an isError result with the violations when the model sends bad args', async () => {
     const ctx = await setup()
     ctx.tools.register(defineContentToolFixture({

@@ -52,5 +52,5 @@ None.
 
 - One row per direct package; role text states the package's contribution, never its internals.
 - Add a `ctx key`, package shape, or npm-name column only when that distinction helps readers choose among the direct packages.
-- Related documentation links adjacent owners (group maps, subsystem pages, Agent Notes) with a short phrase per link.
+- Related documentation links adjacent owners (group maps, subsystem pages, design decisions) with a short phrase per link.
 - Do not add a Model Experience or Known Limitations section; the group map owns no runtime behavior.

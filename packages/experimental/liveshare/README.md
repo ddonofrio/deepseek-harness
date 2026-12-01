@@ -137,8 +137,8 @@ The external Liveshare server's service, stores, OAuth provider, and deployment 
 ## Further Exploration
 
 - [LiveShare subsystem](../../../docs/subsystems/liveshare.md)
-- [Owner decision record](../../../.agents/notes/implemented/feature/2026-09-13-liveshare-protocol-and-owner-surfaces.md)
-- [One host claims the owner state](../../../.agents/notes/implemented/feature/2026-11-11-liveshare-owner-state-host-claim.md)
+- [Owner decision record](../../../docs/decisions/feature/2026-09-13-liveshare-protocol-and-owner-surfaces.md)
+- [One host claims the owner state](../../../docs/decisions/feature/2026-11-11-liveshare-owner-state-host-claim.md)
 - [Web bundle](../../bundle/web-app/README.md)
 
 -----

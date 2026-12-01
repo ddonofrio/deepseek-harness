@@ -5,7 +5,7 @@
  * is that of the mounted `deepseek-official` route, sent to its origin, or `DEEPSEEK_API_KEY` sent to the official
  * base without that route. An operation whose mounted route settings do not resolve fails instead of changing its
  * endpoint or credential. A capability with its own `*BaseURL` or `*ApiKeyEnv` uses only that endpoint and key instead
- * ([rationale](../../../../.agents/notes/implemented/architecture/2026-10-29-web-provider-selection.md#credential-resolution)).
+ * ([rationale](../../../../docs/decisions/architecture/2026-10-29-web-provider-selection.md#credential-resolution)).
  * Both providers report themselves not ready when their next operation would have no credential.
  * @module @deepseek-ai/dsh-web-deepseek-api
  */

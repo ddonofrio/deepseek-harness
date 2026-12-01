@@ -91,10 +91,6 @@ describe('product identifiers', () => {
     'apps/web/tests/developer-tools-settings.e2e.ts',
     'docs/subsystems/extensions.md',
     'docs/tool-catalog.md',
-    'docs/upgrade-guide/v0.2.0-rc.2/schedule-bundle-retired/guide.md',
-    'docs/upgrade-guide/v0.2.1-alpha.1/subagent-preset-composition/guide.md',
-    'docs/upgrade-guide/v0.2.2-alpha.2/fs-observation-policy-default-off/guide.md',
-    'docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.md',
     'docs/user/guide/schedule.md',
     'packages/bundle/web-app/cordis.patch.yml',
     'packages/client/ui-agent-preset/src/client/CreatePluginMenuItem.tsx',
@@ -130,7 +126,7 @@ describe('product identifiers', () => {
 
   it.each([
     'apps/web/tests/creator-persona.e2e.ts',
-    'docs/upgrade-guide/v0.2.2-rc.1/subagent-interrupt-default/guide.md',
+    'docs/user/guide/schedule.md',
   ])('still rewrites package imports in %s', (file) => {
     const source = "const preset = 'cordis'\nimport { Context } from 'cordis'\n"
     const text = file.endsWith('.md') ? `The \`cordis\` preset.\n\`\`\`ts\n${source}\`\`\`\n` : source

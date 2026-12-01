@@ -5,6 +5,8 @@ description: Use when a deepseek-harness change breaks an externally perceptible
 
 # DSH Create Upgrade Guide
 
+**Paused.** The version is frozen at `1.0.0` and no upgrade guides are written until the maintainer starts semantic-versioned releases; record breaking changes in the [development log](../../notes/README.md) instead. The rules below apply once releases resume.
+
 An upgrade guide tells a reader who runs release vT what to change to run the next release. Write it in the change that introduces the break, as soon as the break is recognized; do not defer it to release preparation.
 
 ## Scope
@@ -41,7 +43,7 @@ Start from the [upgrade-guide template](../dsh-doc-writing/templates/upgrade-gui
 
 `Change` states the old and new behavior of the surface and who is affected. `Migration` lists ordered steps that name exact files, keys, commands, or symbols, and states how to confirm the migration worked.
 
-When a guide needs more than 500 words, the extra text belongs elsewhere: link source files or symbols instead of restating code, move rationale into an [Agent Note](../../notes/README.md), and turn repeated mechanical steps into a script or `dsh` command that the guide invokes.
+When a guide needs more than 500 words, the extra text belongs elsewhere: link source files or symbols instead of restating code, move rationale into an [Design decision](../../../docs/decisions/README.md), and turn repeated mechanical steps into a script or `dsh` command that the guide invokes.
 
 Follow [dsh-prose-standard](../dsh-prose-standard/SKILL.md).
 

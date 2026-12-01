@@ -41,7 +41,7 @@ import {
   IconPlusOutlineRegular, Modal,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { DirectoryEntry, DirectoryListing } from '@deepseek-ai/dsh-api-remotes/client'
-import type { Translate } from '@deepseek-ai/dsh-client-locale/client'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import css from './DirectoryBrowser.module.css'
 
 /** Owner-supplied browser props: browse calls, pick semantics, and copy. */
@@ -68,7 +68,7 @@ export interface DirectoryBrowserProps {
   /** The owner's confirm is in flight: Open disables, the view freezes. */
   busy: boolean
   /** Localized copy. */
-  t: Translate
+  t: TranslateNS<'directory-browser'>
 }
 
 /** Failure text from the injected directory operation. */
@@ -127,7 +127,7 @@ function displayCrumbs(listing: DirectoryListing, homeLabel: string): DirectoryE
  * home directory whose own name contains a backslash would misread.
  * TODO: replace with a host-stamped `separator` field on the wire
  * DirectoryListing so the platform fact travels verbatim (the trade-off is
- * recorded in the directory-picker capability seam Agent Note).
+ * recorded in the directory-picker capability seam design decision).
  */
 function separatorOf(listing: DirectoryListing): '\\' | '/' {
   return listing.home.includes('\\') ? '\\' : '/'

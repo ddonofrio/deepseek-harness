@@ -370,7 +370,7 @@ export function unrelatedRead(): void {
         expect(output).toContain(`\`${method}\` is deprecated`)
       }
       expect(output).toContain(
-        'See the [Agent Note](../../../../.agents/notes/implemented/architecture/2026-09-09-deprecate-synchronous-session-event-reads.md).',
+        'See the [Design decision](../../../../.agents/notes/implemented/architecture/2026-09-09-deprecate-synchronous-session-event-reads.md).',
       )
     } finally {
       await Promise.all([

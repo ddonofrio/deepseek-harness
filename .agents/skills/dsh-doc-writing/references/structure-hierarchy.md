@@ -16,7 +16,7 @@ Each page gives a newcomer a short front door before it exposes operational or i
 
 ## Page order
 
-Use this order for authored human-facing pages when the format owner permits it. Generated artifacts may generate the same entry sections, while Agent Notes and postmortems retain their repository-defined skeletons.
+Use this order for authored human-facing pages when the format owner permits it. Generated artifacts may generate the same entry sections, while design decisions and postmortems retain their repository-defined skeletons.
 
 1. YAML metadata.
 2. H1 title.
@@ -79,7 +79,7 @@ Use this optional section for a newcomer who finished the page and wants adjacen
 
 End authored pages with Dev Note, but keep it explicitly non-authoritative. Active hypotheses, compatibility concerns, rough alternatives, progress pointers, and unresolved questions may live there; stable behavior, required limitations, and accepted rationale belong in their ordinary owners.
 
-Dev Note may mirror or link task progress but must not become a second writable queue. When work closes, promote durable conclusions, move reusable rationale to an Agent Note, keep incident chronology in a postmortem, and delete resolved chatter. Git history preserves old iterations.
+Dev Note may mirror or link task progress but must not become a second writable queue. When work closes, promote durable conclusions, move reusable rationale to a design decision, keep incident chronology in a postmortem, and delete resolved chatter. Git history preserves old iterations.
 
 ## Dev Note
 

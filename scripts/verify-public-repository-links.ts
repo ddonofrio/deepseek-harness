@@ -52,7 +52,7 @@ export interface UnavailableRepositoryReference {
  * Locate unavailable-repository references in one active text file.
  * @param file - Repository-relative path used in diagnostics.
  * @param source - Text to inspect.
- * @returns every matching source line, excluding frozen archived Agent Notes.
+ * @returns every matching source line, excluding frozen archived design decisions.
  */
 export function findUnavailableRepositoryReferences(file: string, source: string): UnavailableRepositoryReference[] {
   if (file.startsWith(archivedAgentNotePrefix)) return []
